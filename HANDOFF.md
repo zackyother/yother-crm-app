@@ -1,0 +1,24 @@
+# Handoff (Dec 18, 2026)
+
+## Built so far
+- Database layout: `supabase/migrations/0001_crm_schema.sql` (contacts, touch history, buyer homes, listings, sellers, listing activity, reports, deals, deal clients, deal steps, offers, texts, settings). Row level security: only the agent profile sees CRM data; a client sees only their own deal, steps and offers.
+- Sign-in with a texted code (`/login`), for Zack and clients.
+- Console: Today, Contacts (filters, card, Send text), Deals (create and update what clients see), Listings, Buyers, Messages. Reports tab not built yet.
+- Client deal page (`/deal`): steps, next deadline, latest update, checklist, offers side by side with net to seller.
+- Texting: `/api/texts/send` sends only to opted-in contacts, after Zack confirms. `/api/twilio/inbound` checks Twilio's signature, records replies and delivery status, handles STOP and START.
+- Import script: `scripts/import-claude-crm.mjs` copies contacts.json, properties.json and meta.json exported from the Claude CRM. Safe to run twice (matches on legacy_id).
+- Builds clean with `next build`.
+
+## Next
+1. Supabase (connected): create the project on the free plan, run the migration, turn on phone sign-in (Twilio as SMS provider once Twilio exists).
+2. Export the Claude CRM data (contacts, properties, meta) and run the import.
+3. Make Zack's own phone the only `agent` profile. Confirm the number with him in his own words.
+4. Vercel: Zack imports this repo on vercel.com and enters the values from `.env.example` himself. Never ask him to paste keys into chat.
+5. Twilio: Zack opens the account; A2P 10DLC registration, a Messaging Service with Advanced Opt-Out, webhook at `/api/twilio/inbound`. Test on Zack's own phone first. RCS sender later.
+6. Still to build: Reports tab, content hub (local guide, moving checklist, market note), scheduled sends, deal steps editor, opt-in flow for contacts.
+
+## Open decisions (Zack's)
+- Paying for Twilio (about $20 setup, $2 to $11 a month, about 1.3 cents a text, 3 cents with a picture) and a branded RCS sender (carrier fee not published; the Nov 25 proposal estimated about $500, then $200 a year).
+- When to move off the Claude CRM; it stays as a backup until he's happy.
+- How contacts opt in to texts before any send (TCPA).
+- Branding: Capstone Realty on client pages (Alabama rules, per the proposal) alongside Yother Realty.

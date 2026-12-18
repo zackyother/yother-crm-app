@@ -12,9 +12,10 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
         <p className="brand">Yother Realty</p>
         <Link href="/console">Today</Link>
         <Link href="/console/contacts">Contacts</Link>
-        <span className="soon">Listings</span>
-        <span className="soon">Buyers</span>
-        <span className="soon">Messages</span>
+        <Link href="/console/deals">Deals</Link>
+        <Link href="/console/listings">Listings</Link>
+        <Link href="/console/buyers">Buyers</Link>
+        <Link href="/console/messages">Messages</Link>
         <span className="soon">Reports</span>
       </nav>
       <section>{children}</section>
