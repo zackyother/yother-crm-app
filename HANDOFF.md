@@ -33,6 +33,11 @@ Zack asked for an owner-only view so every change is checked before clients see 
 - Go live only after Zack says the staging copy looks right: merge `staging` into `main`, which deploys production.
 - Staging link that always shows the newest staging build: https://yother-crm-app-git-staging-zack-yothers-projects.vercel.app
 
+## Scheduled texts (Dec 18, on staging)
+- Contact page has "Send later" (Central time). Saved as messages.status = 'scheduled'; Messages tab lists them with Cancel.
+- /api/cron/send-scheduled runs every 5 min on production only (vercel.json), guarded by CRON_SECRET (set in Vercel production env). It claims each row (scheduled -> sending), re-checks opt-in, then sends via src/lib/outbound.ts. Until Twilio env vars and SUPABASE_SERVICE_ROLE_KEY are set it does nothing and texts wait.
+- On staging, sending only records status 'test'; nothing ever reaches Twilio.
+
 ## Next
 1. Turn on phone sign-in in Supabase (Twilio as SMS provider once Twilio exists).
 2. (done) Import.

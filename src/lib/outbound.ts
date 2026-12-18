@@ -1,0 +1,40 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { canText, toE164, twilioClient } from "@/lib/texting";
+import { centralToday } from "@/lib/time";
+import { isStaging } from "@/lib/staging";
+
+type Contact = { id: string; phone: string | null; sms_opted_in_at: string | null; sms_opted_out_at: string | null };
+
+// True once the live site has its Twilio settings. Until then nothing can go out.
+export function textingReady() {
+  return !isStaging() && !!process.env.TWILIO_ACCOUNT_SID && !!process.env.TWILIO_AUTH_TOKEN && !!process.env.TWILIO_MESSAGING_SERVICE_SID;
+}
+
+// Sends one text to one opted-in contact and logs it as a touch. On the test copy it only
+// records the text as "test", so sample clients never get a real message.
+// Returns the Twilio status, or an error message.
+export async function deliver(db: SupabaseClient, c: Contact, body: string, mediaUrl?: string | null) {
+  if (!canText(c)) return { error: "This contact hasn't opted in to texts" };
+  const to = toE164(c.phone ?? "");
+  if (!to) return { error: "Phone number looks wrong" };
+
+  let sid: string | null = null;
+  let status = "test";
+  if (!isStaging()) {
+    if (!textingReady()) return { error: "Texting isn't connected yet" };
+    // Sent through the Messaging Service, so once an approved RCS sender is added to that
+    // service, Twilio tries RCS first and falls back to SMS by itself.
+    const msg = await twilioClient().messages.create({
+      messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID!,
+      to,
+      body,
+      ...(mediaUrl ? { mediaUrl: [mediaUrl] } : {}),
+      statusCallback: `${process.env.APP_URL}/api/twilio/inbound?status=1`,
+    });
+    sid = msg.sid;
+    status = msg.status;
+  }
+  await db.from("touches").insert({ contact_id: c.id, happened_on: centralToday(), kind: "text", note: body.slice(0, 200) });
+  await db.from("contacts").update({ last_touch: centralToday() }).eq("id", c.id);
+  return { sid, status };
+}

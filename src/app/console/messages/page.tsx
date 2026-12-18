@@ -1,10 +1,13 @@
 import { requireAgent } from "@/lib/supabase-server";
+import { showCentral } from "@/lib/time";
+import { cancelScheduled } from "./actions";
 
 // Messages: every text in and out, newest first, with who it was and delivery status.
 export default async function Messages() {
   const { sb } = await requireAgent();
   const { data: signups } = await sb.from("sms_signups").select("id,name,phone,created_at,contact_id").order("created_at", { ascending: false }).limit(50);
-  const { data } = await sb.from("messages").select("id,direction,body,status,created_at,contact_id,contacts(name)").order("created_at", { ascending: false }).limit(100);
+  const { data: queued } = await sb.from("messages").select("id,body,scheduled_for,contact_id,contacts(name)").eq("status", "scheduled").order("scheduled_for");
+  const { data } = await sb.from("messages").select("id,direction,body,status,created_at,contact_id,contacts(name)").neq("status", "scheduled").order("created_at", { ascending: false }).limit(100);
   return (
     <>
       <h1>Messages</h1>
@@ -18,6 +21,16 @@ export default async function Messages() {
           <span className="muted">{new Date(s.created_at).toLocaleString("en-US", { timeZone: "America/Chicago", dateStyle: "short", timeStyle: "short" })}</span>
         </li>
       )) : <li><span className="muted">No sign-ups yet.</span></li>}</ul>
+      <h2>Scheduled texts</h2>
+      <p className="muted">These go out at the time shown, only if the person is still opted in. Schedule one from a contact&rsquo;s page.</p>
+      <ul className="rows">{queued?.length ? queued.map((m) => (
+        <li key={m.id}>
+          <span>{m.contact_id ? <a href={`/console/contacts?id=${m.contact_id}`}>{(m.contacts as unknown as { name: string } | null)?.name}</a> : "Unknown"}</span>
+          <span className="tag">{showCentral(m.scheduled_for)}</span>
+          <span>{m.body}</span>
+          <form action={cancelScheduled} className="inline"><input type="hidden" name="id" value={m.id} /><button className="link">Cancel</button></form>
+        </li>
+      )) : <li><span className="muted">Nothing scheduled.</span></li>}</ul>
       <h2>Texts</h2>
       <ul className="rows">{data?.map((m) => (
         <li key={m.id}>
