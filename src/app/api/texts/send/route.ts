@@ -17,6 +17,9 @@ export async function POST(req: Request) {
   const to = toE164(c.phone!);
   if (!to) return NextResponse.json({ error: "Phone number looks wrong" }, { status: 400 });
 
+  // Sent through the Messaging Service, so once an approved RCS sender is added to that
+  // service, Twilio tries RCS first and falls back to SMS by itself. Rich cards later go
+  // through a Content Template (contentSid + contentVariables) on this same call.
   const msg = await twilioClient().messages.create({
     messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID!,
     to,

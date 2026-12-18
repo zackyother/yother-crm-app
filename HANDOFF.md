@@ -16,13 +16,20 @@
 - No contact is opted in to texts (sms_opted_in_at is empty for all).
 - Not imported: the old CRM stays untouched as a backup. The sandbox can't reach supabase.co, so the import ran through SQL, not the script; the script is kept for a re-run from a normal computer.
 
+## Hosting and texting (Dec 18)
+- Vercel Pro (his pick; Hobby is personal use only). Project yother-crm-app, team zack-yothers-projects, live at yother-crm-app.vercel.app. Env vars set: NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (holds the sb_publishable key). SUPABASE_SERVICE_ROLE_KEY not set yet; only the Twilio inbound route needs it. Add it at Twilio time.
+- Twilio: Zack files under his SSN, so 10DLC Sole Proprietor (brand $4, campaign vetting $15, $2/mo; number $1.15/mo; about 1.3 cents per SMS incl. carrier fees, per twilio.com Dec 18).
+- Opt-in: public /text-signup page (exact consent words in src/lib/consent.ts), /privacy and /terms. Migration 0004 adds sms_signups; a sign-up whose phone matches a contact marks it opted in ('web form'). Nothing sends automatically. Sign-ups show on Console > Messages.
+- RCS: Zack wants it soon after SMS works. Sends already go through the Messaging Service, so adding an approved RCS sender gives RCS-first with automatic SMS fallback (twilio.com/docs/rcs/send-an-rcs-message). RCS sender approval costs money (Matt estimated about $500): needs Zack's yes first.
+
 ## Next
 1. Turn on phone sign-in in Supabase (Twilio as SMS provider once Twilio exists).
 2. (done) Import.
 3. Make Zack's own phone the only `agent` profile. Confirm the number with him in his own words.
 4. Vercel: Zack imports this repo on vercel.com and enters the values from `.env.example` himself. Never ask him to paste keys into chat.
 5. Twilio: Zack opens the account; A2P 10DLC registration, a Messaging Service with Advanced Opt-Out, webhook at `/api/twilio/inbound`. Test on Zack's own phone first. RCS sender later.
-6. Still to build: Reports tab, content hub (local guide, moving checklist, market note), scheduled sends, deal steps editor, opt-in flow for contacts.
+6. Still to build: Reports tab, content hub (local guide, moving checklist, market note), scheduled sends, deal steps editor. (Opt-in page done.)
+7. RCS sender approval right after SMS works, on Zack's yes to its cost.
 
 ## Open decisions (Zack's)
 - Paying for Twilio (about $20 setup, $2 to $11 a month, about 1.3 cents a text, 3 cents with a picture) and a branded RCS sender (carrier fee not published; the Nov 25 proposal estimated about $500, then $200 a year).

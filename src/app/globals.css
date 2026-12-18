@@ -30,3 +30,5 @@ button:disabled { opacity:.5; }
 .offers { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.5rem; } .big { font-size:1.4rem; font-weight:700; margin:.2rem 0; }
 @media (max-width:760px) { .console { grid-template-columns:1fr; } .console nav { flex-direction:row; flex-wrap:wrap; border-right:0; border-bottom:1px solid var(--line); } .split { grid-template-columns:1fr; } .console section { padding:1rem; } }
 .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 .75rem; } @media (max-width:760px){ .grid2{grid-template-columns:1fr;} }
+.check { display:flex; gap:.6rem; align-items:flex-start; color:var(--ink); }
+.check input { width:auto; margin-top:.2rem; flex:none; }
