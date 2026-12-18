@@ -18,14 +18,15 @@ const contacts = await load("contacts.json");
 const idMap = {};
 for (const c of contacts) {
   const row = must(await db.from("contacts").upsert({
-    legacy_id: c.id, name: c.name || "(no name)", company: c.company, type: c.type, stage: c.stage,
+    legacy_id: c.id, name: c.name || "(no name)", company: c.company, type: c.type || "Sphere", stage: c.stage || "Sphere",
     tier: ["A","B","C","P","L"].includes(c.tier) ? c.tier : null,
     email: c.email, email2: c.email2, phone: c.phone, household: c.household,
     tags: Array.isArray(c.tags) ? c.tags : (c.tags ? String(c.tags).split(",").map((s) => s.trim()).filter(Boolean) : []),
-    source: c.source, cadence: c.cadence, last_touch: day(c.lastTouch), next_touch: day(c.nextTouch),
+    source: c.source, cadence: Number.isFinite(+c.cadence) ? +c.cadence : 0, last_touch: day(c.lastTouch), next_touch: day(c.nextTouch),
     birthday: day(c.birthday), home_anniv: day(c.homeAnniv), address: c.address,
-    criteria: c.criteria ?? {}, attrs: c.attrs ?? [], ford: c.ford ?? {}, e8: c.e8 ?? {},
-    notes: c.notes, draft: c.draft, report_draft: c.reportDraft, not_dup: !!c.notDup,
+    criteria: c.criteria ?? {}, attrs: c.attrs ?? [], ford: c.ford ?? {}, e8: c.e8 ?? {}, created_on: day(c.created),
+    notes: c.notes, draft: c.draft ?? null, report_draft: c.reportDraft ?? null,
+    not_dup: Array.isArray(c.notDup) ? c.notDup.length > 0 : !!c.notDup, not_dup_ids: Array.isArray(c.notDup) ? c.notDup : [],
   }, { onConflict: "legacy_id" }).select("id").single());
   idMap[c.id] = row.id;
   await db.from("touches").delete().eq("contact_id", row.id);

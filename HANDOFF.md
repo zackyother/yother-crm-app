@@ -9,9 +9,16 @@
 - Import script: `scripts/import-claude-crm.mjs` copies contacts.json, properties.json and meta.json exported from the Claude CRM. Safe to run twice (matches on legacy_id).
 - Builds clean with `next build`.
 
+## Database (done Dec 18)
+- Supabase project `yother-crm` (ref rjppyyfdebkpqafaxukn), free plan, org "Yother Realty", region us-east-1. URL https://rjppyyfdebkpqafaxukn.supabase.co. Keys live in the Supabase dashboard only.
+- Migrations 0001 to 0003 applied (0002 = real data shapes, 0003 = rules for signed-in users only + foreign key indexes).
+- Imported from the Claude CRM: 1,098 contacts, 93 touches, 1 buyer home, 98 message drafts, 8 weekly report drafts, 3 meta rows (changelog, two Ninja days). Checked row by row against the original with an md5 over names, phones, emails, notes, tags, drafts and touch notes. The Claude CRM had 0 listings and no separate reports collection.
+- No contact is opted in to texts (sms_opted_in_at is empty for all).
+- Not imported: the old CRM stays untouched as a backup. The sandbox can't reach supabase.co, so the import ran through SQL, not the script; the script is kept for a re-run from a normal computer.
+
 ## Next
-1. Supabase (connected): create the project on the free plan, run the migration, turn on phone sign-in (Twilio as SMS provider once Twilio exists).
-2. Export the Claude CRM data (contacts, properties, meta) and run the import.
+1. Turn on phone sign-in in Supabase (Twilio as SMS provider once Twilio exists).
+2. (done) Import.
 3. Make Zack's own phone the only `agent` profile. Confirm the number with him in his own words.
 4. Vercel: Zack imports this repo on vercel.com and enters the values from `.env.example` himself. Never ask him to paste keys into chat.
 5. Twilio: Zack opens the account; A2P 10DLC registration, a Messaging Service with Advanced Opt-Out, webhook at `/api/twilio/inbound`. Test on Zack's own phone first. RCS sender later.
