@@ -9,7 +9,7 @@ export default async function Messages() {
     <>
       <h1>Messages</h1>
       <h2>Text sign-ups</h2>
-      <p className="muted">People who agreed to texts on your <a href="/text-signup">sign-up page</a>. A sign-up that matches a contact's phone marks that contact as opted in.</p>
+      <p className="muted">People who agreed to texts on your <a href="/text-signup">sign-up page</a>. A sign-up that matches a contact&rsquo;s phone marks that contact as opted in.</p>
       <ul className="rows">{signups?.length ? signups.map((s) => (
         <li key={s.id}>
           <span>{s.contact_id ? <a href={`/console/contacts?id=${s.contact_id}`}>{s.name}</a> : s.name}</span>

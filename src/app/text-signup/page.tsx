@@ -30,7 +30,7 @@ export default function TextSignup() {
       <p className="brand">Zack Yother <span>· Capstone Realty</span></p>
       <h1>Get updates by text</h1>
       {done ? (
-        <p>Thanks, you're signed up. You can reply STOP to any message to opt out.</p>
+        <p>Thanks, you&rsquo;re signed up. You can reply STOP to any message to opt out.</p>
       ) : (<>
         <p className="muted">Texts about your home purchase or sale, sign-in codes for your client page, and occasional local market updates.</p>
         <label>Your name<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
