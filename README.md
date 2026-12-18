@@ -1,36 +1,23 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Yother Realty CRM and client portal
 
-## Getting Started
+Your CRM as its own web app, with texting and client deal pages. Blueprint: Matt Cronin's Nov 25, 2026 proposal (Core), built in house.
 
-First, run the development server:
+## What's here
+- `supabase/migrations/0001_crm_schema.sql`: the database. Contacts, touches, listings, deals, offers, texts. Only you can see CRM data; a client sees only their own deal.
+- `src/app/console`: your command center (Today, Contacts so far).
+- `src/app/deal`: the page a client opens from a text link.
+- `src/app/login`: sign in with a code texted to your phone.
+- `src/app/api/texts/send`: sends a text to one opted-in contact (RCS when the phone supports it, plain text otherwise, through a Twilio Messaging Service).
+- `src/app/api/twilio/inbound`: records replies, STOP and START.
+- `scripts/import-claude-crm.mjs`: copies your Claude CRM data in.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Accounts (all in your name)
+1. GitHub: holds this code.
+2. Supabase: database and phone sign-in. Run the migration, then add your own phone as the 'agent' profile.
+3. Vercel: runs the site. Add the values from `.env.example`.
+4. Twilio: number, A2P 10DLC registration, Messaging Service with Advanced Opt-Out. RCS sender added later.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Rules built in
+- No text goes to anyone who hasn't opted in, or who texted STOP.
+- Every send needs you to press Send.
+- Capstone Realty appears on client pages.
