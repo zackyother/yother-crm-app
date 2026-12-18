@@ -22,6 +22,17 @@
 - Opt-in: public /text-signup page (exact consent words in src/lib/consent.ts), /privacy and /terms. Migration 0004 adds sms_signups; a sign-up whose phone matches a contact marks it opted in ('web form'). Nothing sends automatically. Sign-ups show on Console > Messages.
 - RCS: Zack wants it soon after SMS works. Sends already go through the Messaging Service, so adding an approved RCS sender gives RCS-first with automatic SMS fallback (twilio.com/docs/rcs/send-an-rcs-message). RCS sender approval costs money (Matt estimated about $500): needs Zack's yes first.
 
+## Test first, then go live (Zack's rule, Dec 18)
+Zack asked for an owner-only view so every change is checked before clients see it. Every session follows this:
+- Work on the `staging` branch, never straight on `main`. Push to `staging`; Vercel builds a preview.
+- The staging preview uses a separate free Supabase project, `yother-crm-staging` (ref ztdniqebvwxnfcplvcch), filled with sample clients named "Sample: ..." and 256-555-01xx numbers. Real contacts live only in `yother-crm` (ref rjppyyfdebkpqafaxukn).
+- Staging-only Vercel env vars (preview, branch `staging`): NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY for the staging project, NEXT_PUBLIC_STAGING=1, STAGING_OWNER_PASSWORD and STAGING_CLIENT_PASSWORD (sensitive; sample accounts owner@staging.invalid and client@staging.invalid). Never set these for production.
+- On staging, /login shows "Open my CRM" and "View as a client" buttons that skip the texted code. `src/lib/staging.ts` refuses this on production or on any build pointed at the real database.
+- Preview links require Zack's Vercel login (Vercel Authentication, all except custom domains). The live site stays yother-crm-app.vercel.app.
+- Apply each new migration to staging first, then to production when the change goes live.
+- Go live only after Zack says the staging copy looks right: merge `staging` into `main`, which deploys production.
+- Staging link that always shows the newest staging build: https://yother-crm-app-git-staging-zack-yothers-projects.vercel.app
+
 ## Next
 1. Turn on phone sign-in in Supabase (Twilio as SMS provider once Twilio exists).
 2. (done) Import.
