@@ -32,3 +32,14 @@ button:disabled { opacity:.5; }
 .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 .75rem; } @media (max-width:760px){ .grid2{grid-template-columns:1fr;} }
 .check { display:flex; gap:.6rem; align-items:flex-start; color:var(--ink); }
 .check input { width:auto; margin-top:.2rem; flex:none; }
+.deal summary { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; cursor:pointer; }
+.deal[open] summary { margin-bottom:.75rem; }
+form.inline { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; margin:0; flex:1; }
+form.inline input, form.inline select { width:auto; flex:1; min-width:8rem; margin:0; }
+.rows li form { margin:0; }
+button.link { background:none; color:var(--accent); padding:.2rem .4rem; font-weight:500; }
+button.tick { background:none; color:var(--accent); padding:0 .3rem; font-size:1.1rem; }
+.report pre { white-space:pre-wrap; font:inherit; margin:.5rem 0; }
+.rows li > form:first-child:not(.inline) { flex:none; }
+.inline-actions { display:flex; gap:.5rem; align-items:center; } .inline-actions form { margin:0; }
+.staging-bar { background:#fff3c4; color:#6b5400; text-align:center; font-size:.85rem; padding:.35rem; font-weight:600; }

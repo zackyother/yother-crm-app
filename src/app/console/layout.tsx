@@ -16,7 +16,8 @@ export default async function ConsoleLayout({ children }: { children: React.Reac
         <Link href="/console/listings">Listings</Link>
         <Link href="/console/buyers">Buyers</Link>
         <Link href="/console/messages">Messages</Link>
-        <span className="soon">Reports</span>
+        <Link href="/console/reports">Reports</Link>
+        <form action="/logout" method="post"><button className="link">Sign out</button></form>
       </nav>
       <section>{children}</section>
     </div>

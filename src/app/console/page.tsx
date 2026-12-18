@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { requireAgent } from "@/lib/supabase-server";
+import { centralToday } from "@/lib/time";
 
 // Today: who's due for a touch, open deals, and new texts. Mirrors the Claude CRM's Today tab.
 export default async function Today() {
   const { sb } = await requireAgent();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = centralToday();
   const [{ data: due }, { data: deals }, { data: inbox }] = await Promise.all([
     sb.from("contacts").select("id,name,tier,next_touch,phone").lte("next_touch", today).order("next_touch").limit(25),
     sb.from("deals").select("id,address,stage,next_deadline_label,next_deadline_at").eq("status", "active").order("next_deadline_at"),

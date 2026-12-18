@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAgent } from "@/lib/supabase-server";
 import { canText, toE164, twilioClient } from "@/lib/texting";
+import { centralToday } from "@/lib/time";
 
 // Zack sends one text to one contact from the console. Only the signed-in agent can call this,
 // and only to a contact who opted in. Twilio's Messaging Service handles RCS with SMS fallback.
@@ -32,8 +33,8 @@ export async function POST(req: Request) {
     contact_id: c.id, direction: "out", body, media_url: mediaUrl ?? null,
     twilio_sid: msg.sid, status: msg.status, approved_by_agent: true,
   });
-  await sb.from("touches").insert({ contact_id: c.id, happened_on: new Date().toISOString().slice(0, 10), kind: "text", note: body.slice(0, 200) });
-  await sb.from("contacts").update({ last_touch: new Date().toISOString().slice(0, 10) }).eq("id", c.id);
+  await sb.from("touches").insert({ contact_id: c.id, happened_on: centralToday(), kind: "text", note: body.slice(0, 200) });
+  await sb.from("contacts").update({ last_touch: centralToday() }).eq("id", c.id);
 
   return NextResponse.json({ ok: true, sid: msg.sid });
 }
