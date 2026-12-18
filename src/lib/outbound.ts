@@ -38,3 +38,20 @@ export async function deliver(db: SupabaseClient, c: Contact, body: string, medi
   await db.from("contacts").update({ last_touch: centralToday() }).eq("id", c.id);
   return { sid, status };
 }
+
+// The one text that may go to someone who isn't opted in yet: the "reply YES to confirm"
+// message right after they sign up on the web form. Twilio itself still blocks it if that
+// number ever texted STOP to this sender. Returns true only if Twilio accepted it.
+export async function sendConfirmRequest(to: string) {
+  if (isStaging() || !textingReady()) return false;
+  try {
+    await twilioClient().messages.create({
+      messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID!,
+      to,
+      body: "Zack Yother, Capstone Realty: reply YES to confirm texts about your home purchase or sale. Msg & data rates may apply. Reply STOP to opt out.",
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}

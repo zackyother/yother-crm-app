@@ -59,3 +59,9 @@ Zack asked for an owner-only view so every change is checked before clients see 
 - When to move off the Claude CRM; it stays as a backup until he's happy.
 - How contacts opt in to texts before any send (TCPA).
 - Branding: Capstone Realty on client pages (Alabama rules, per the proposal) alongside Yother Realty.
+
+## Dec 18: text sign-up now needs a YES reply (staging only)
+- Web form posts to /api/text-signup, which saves the sign-up and texts "reply YES to confirm" once (live site only, after Twilio is connected).
+- The form alone never opts anyone in and never clears a STOP. Only a YES/START reply from that phone opts in (Twilio webhook), and it marks the sign-up confirmed.
+- Max 3 sign-ups per number per day (trigger), so the form can't be used to text-bomb a stranger.
+- Migration 0006_signup_confirm applied to STAGING ONLY. Apply 0005 and 0006 to production before merging staging -> main.

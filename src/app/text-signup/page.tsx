@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { supabaseBrowser } from "@/lib/supabase-browser";
 import { CONSENT_TEXT } from "@/lib/consent";
 
 // Public page where a client agrees to get texts from Zack.
@@ -20,9 +19,10 @@ export default function TextSignup() {
     if (!e164) return setErr("Please enter a 10-digit US mobile number.");
     if (!agree) return setErr("Please tick the box to agree to texts.");
     setBusy(true);
-    const { error } = await supabaseBrowser().from("sms_signups").insert({ name: name.trim(), phone: e164, consent_text: CONSENT_TEXT });
+    const res = await fetch("/api/text-signup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name.trim(), phone: e164 }) });
+    const out = await res.json().catch(() => ({}));
     setBusy(false);
-    if (error) setErr("Something went wrong. Please try again."); else setDone(true);
+    if (!res.ok) setErr(out.error ?? "Something went wrong. Please try again."); else setDone(true);
   }
 
   return (
@@ -30,7 +30,7 @@ export default function TextSignup() {
       <p className="brand">Zack Yother <span>· Capstone Realty</span></p>
       <h1>Get updates by text</h1>
       {done ? (
-        <p>Thanks, you&rsquo;re signed up. You can reply STOP to any message to opt out.</p>
+        <p>Almost done. We&rsquo;ll text you to confirm. Reply YES to that text to finish signing up. You can reply STOP to any message to opt out.</p>
       ) : (<>
         <p className="muted">Texts about your home purchase or sale, sign-in codes for your client page, and occasional local market updates.</p>
         <label>Your name<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
