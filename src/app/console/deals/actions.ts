@@ -34,6 +34,7 @@ export async function saveDeal(form: FormData) {
     next_deadline_at: fromCentral(text(form, "next_deadline_at")),
     latest_update: update || null,
     closing_on: text(form, "closing_on") || null,
+    market_area: text(form, "market_area") || null,
     status: text(form, "status") || "active",
   };
   // Only stamp the update time when the wording changed, so the client page shows when you last wrote.
@@ -99,6 +100,9 @@ export async function addOffer(form: FormData) {
   await sb.from("offers").insert({
     deal_id: text(form, "deal_id"), label: text(form, "label") || null, financing: text(form, "financing") || null,
     price, concessions, est_costs: est, net_to_seller: price - concessions - est,
+    earnest_money: money(form, "earnest_money"),
+    inspection_days: Number(text(form, "inspection_days")) || null,
+    close_on: text(form, "close_on") || null,
   });
   done();
 }

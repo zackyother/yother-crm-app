@@ -38,6 +38,13 @@ Zack asked for an owner-only view so every change is checked before clients see 
 - /api/cron/send-scheduled runs every 5 min on production only (vercel.json), guarded by CRON_SECRET (set in Vercel production env). It claims each row (scheduled -> sending), re-checks opt-in, then sends via src/lib/outbound.ts. Until Twilio env vars and SUPABASE_SERVICE_ROLE_KEY are set it does nothing and texts wait.
 - On staging, sending only records status 'test'; nothing ever reaches Twilio.
 
+## Client portal look and Market tab (Dec 18, on staging)
+- Zack asked for the client side to look like the Seller Portal Prototype (design artifact da7439d7-6ce2-44e1-9c75-7dc1634e4109): navy #16324F, Inter + Space Grotesk, phone-width page, bottom tabs.
+- /deal has tabs: Home (progress header, next deadline, latest update, step checklist, agent card), Offers (sell deals; offer picker + terms table + net), Market (recent sales for the deal's market_area with middle price and $/sq ft, Zack's published market notes, Huntsville Business Journal real estate headlines via RSS, cached 1 hour, headline + link only).
+- Migration 0005_portal_market.sql: offers.earnest_money/inspection_days/close_on, deals.market_area, market_notes, area_sales. Applied to STAGING only. Apply to production before merging staging -> main.
+- CRM Market screen (/console/market): write notes (publish toggle, optional area), add sales one at a time or paste rows from a spreadsheet/MLS export.
+- Automatic sold data would need a ValleyMLS data license (via the SourceRE marketplace; ValleyMLS sets the price) or a paid data API such as ATTOM. Zack decides; nothing paid is set up. Check ValleyMLS rules on showing sold data to clients.
+
 ## Next
 1. Turn on phone sign-in in Supabase (Twilio as SMS provider once Twilio exists).
 2. (done) Import.

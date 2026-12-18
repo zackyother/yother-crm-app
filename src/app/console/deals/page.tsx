@@ -9,7 +9,7 @@ type Offer = { id: string; label: string | null; price: number | null; financing
 type Deal = {
   id: string; kind: string; address: string | null; price: number | null; stage: number; stage_names: string[];
   next_deadline_label: string | null; next_deadline_at: string | null; latest_update: string | null;
-  latest_update_at: string | null; closing_on: string | null; status: string;
+  latest_update_at: string | null; closing_on: string | null; status: string; market_area: string | null;
   deal_clients: { contact_id: string; contacts: { name: string } | null }[];
   deal_steps: Step[]; offers: Offer[];
 };
@@ -20,14 +20,16 @@ const fmt = (n?: number | null) => (n == null ? "" : n.toLocaleString("en-US", {
 export default async function Deals({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
   const { show = "active" } = await searchParams;
   const { sb } = await requireAgent();
-  const [{ data }, { data: people }] = await Promise.all([
+  const [{ data }, { data: people }, { data: saleAreas }] = await Promise.all([
     sb.from("deals")
       .select("*, deal_clients(contact_id, contacts(name)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status)")
       .eq("status", show === "closed" ? "closed" : "active")
       .order("created_at", { ascending: false }),
     sb.from("contacts").select("id,name").in("type", ["Buyer", "Seller"]).order("name"),
+    sb.from("area_sales").select("area").limit(1000),
   ]);
   const deals = (data ?? []) as Deal[];
+  const areas = [...new Set((saleAreas ?? []).map((r) => r.area as string))].sort();
 
   const ClientPicker = ({ name = "contact_id" }: { name?: string }) => (
     <select name={name}><option value="">Pick a client</option>{people?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
@@ -40,6 +42,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
         <label>Address<input name="address" defaultValue={d?.address ?? ""} required /></label>
         <label>Buying or selling<select name="kind" defaultValue={d?.kind ?? "sell"}><option value="sell">Selling</option><option value="buy">Buying</option></select></label>
         <label>Price<input name="price" inputMode="numeric" defaultValue={d?.price ?? ""} /></label>
+        <label>Area for recent sales<input name="market_area" defaultValue={d?.market_area ?? ""} placeholder="Madison" list="areas" /></label>
         <label>Where it stands<select name="stage" defaultValue={String(d?.stage ?? 1)}>
           {(d?.stage_names ?? ["Prep", "Listed", "Under contract", "Inspection", "Appraisal", "Closing"]).map((s, i) => <option key={s} value={i + 1}>{i + 1}. {s}</option>)}
         </select></label>
@@ -62,6 +65,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
   return (
     <>
       <h1>Deals</h1>
+      <datalist id="areas">{areas.map((a) => <option key={a} value={a} />)}</datalist>
       <p className="muted">
         {show === "closed" ? <><a href="/console/deals">Active deals</a> · Closed</> : <>Active · <a href="?show=closed">Closed deals</a></>}
       </p>
@@ -135,6 +139,9 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
                     <input name="financing" placeholder="Conventional, FHA, cash" />
                     <input name="concessions" placeholder="Concessions" inputMode="numeric" />
                     <input name="est_costs" placeholder="Your est. costs" inputMode="numeric" />
+                    <input name="earnest_money" placeholder="Earnest money" inputMode="numeric" />
+                    <input name="inspection_days" placeholder="Inspection days" inputMode="numeric" />
+                    <label className="mini">Closing date<input name="close_on" type="date" /></label>
                     <button>Add offer</button>
                   </form>
                 </li>

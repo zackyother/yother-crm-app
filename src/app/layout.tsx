@@ -1,12 +1,17 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { isStaging } from "@/lib/staging";
 
+const inter = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" });
+const grotesk = Space_Grotesk({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-display", display: "swap" });
+
 export const metadata: Metadata = { title: "Zack Yother · Capstone Realty", robots: { index: false } };
+export const viewport: Viewport = { themeColor: "#16324F", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${inter.variable} ${grotesk.variable}`}>
       <body>
         {isStaging() && <div className="staging-bar">Test copy · sample data · only you can see this</div>}
         {children}
