@@ -20,8 +20,12 @@ export async function Documents({ sb }: { sb: SB }) {
 
   if (!docs.length) {
     return (
-      <section className="p-card">
-        <p className="p-body">Your contract, inspection, appraisal and closing papers will show up here as Zack adds them. They stay here after closing, so you can find them anytime.</p>
+      <section className="p-card c-empty-sm">
+        <span className="c-empty-ic" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 6.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" /></svg>
+        </span>
+        <h2>No documents yet</h2>
+        <p className="p-sub">Your contract, inspection, appraisal and closing papers will show up here as Zack adds them. They stay here after closing, so you can find them anytime.</p>
       </section>
     );
   }

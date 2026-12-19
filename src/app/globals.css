@@ -515,3 +515,13 @@ body:has(.p-shell[data-theme=dark]) { background:#0B121A; }
 .p-note-ok { margin:0; font-size:13px; color:var(--green); }
 .p-card .p-row button.link { padding:.5rem .1rem; min-height:40px; }
 .p-card .p-row button.link:disabled { color:var(--muted); opacity:1; }
+/* Client page: one-time home-screen tip */
+.c-tip { flex-direction:row !important; align-items:center; gap:12px !important; padding:12px 8px 12px 14px !important; }
+.c-tip > div { flex:1; display:flex; flex-direction:column; gap:2px; } .c-tip b { font-size:14.5px; } .c-tip .p-sub { font-size:13px; line-height:1.4; }
+.c-tip-ic { flex:none; width:38px; height:38px; border-radius:12px; background:var(--tint); color:var(--accent-ink); display:flex; align-items:center; justify-content:center; }
+.p-card button.c-tip-x { flex:none; width:40px !important; min-height:40px; color:var(--muted); display:flex; align-items:center; justify-content:center; }
+/* Friendly error and not-found pages */
+.p-oops { align-items:center; text-align:center; padding:28px 22px; }
+.p-oops h1 { margin:6px 0 0; font-size:22px; } .p-oops .p-sub { font-size:14.5px; line-height:1.5; }
+.p-oops .p-btn, .p-oops .p-btn2 { width:100%; flex:none; }
+.p-signed-out { margin:0; padding:10px 14px; border-radius:12px; background:var(--tint); color:var(--accent-ink); font-size:14px; }

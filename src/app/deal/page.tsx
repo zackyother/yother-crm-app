@@ -8,6 +8,7 @@ import { ListingPhoto, StatusBadge } from "@/components/idx";
 import { shownAddress } from "@/lib/mls";
 import { stageHelp, stageNames, stageNeed } from "@/lib/stages";
 import { Documents } from "./documents";
+import { HomeScreenTip } from "@/components/home-screen-tip";
 import { ListingReach } from "./reach";
 import { Vendors } from "./vendors";
 import {
@@ -94,7 +95,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
         {current === "offers" && await Offers({ sb, dealId: deal.id, picked: pickedOffer, keep })}
         {current === "docs" && await Documents({ sb })}
         {current === "market" && await Market({ sb, area: deal.market_area, selling })}
-        {current === "vendors" && ((await Vendors({ sb, dealId: deal.id, bare: true, focus: deal.status === "closed" ? null : stageNeed(deal.kind, stageNames(deal.kind, deal.stage_names)[Math.min(Math.max(deal.stage, 1), deal.stage_names?.length || 6) - 1]) })) ?? <section className="p-card"><p className="p-body">Zack&rsquo;s go-to lenders, inspectors and movers will show up here.</p></section>)}
+        {current === "vendors" && ((await Vendors({ sb, dealId: deal.id, bare: true, focus: deal.status === "closed" ? null : stageNeed(deal.kind, stageNames(deal.kind, deal.stage_names)[Math.min(Math.max(deal.stage, 1), deal.stage_names?.length || 6) - 1]) })) ?? <section className="p-card c-empty-sm"><span className="c-empty-ic"><Icon d={ICON.phone} size={22} /></span><h2>Coming soon</h2><p className="p-sub">Zack&rsquo;s go-to lenders, inspectors and movers will show up here.</p></section>)}
       </main>
       <PortalTabs current={current} selling={selling && !closed} dealParam={deal.id !== deals[0]?.id ? deal.id : undefined} />
     </div>
@@ -210,6 +211,19 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
         </div>
       </div>
     </section>
+
+    {!deal.latest_update && !closed && (
+      <section className="p-card c-update c-welcome" aria-label="Welcome from Zack">
+        <div className="c-update-head">
+          <Avatar size="sm" />
+          <div><b>Zack Yother</b><span className="p-sub">Your agent</span></div>
+        </div>
+        <p className="c-bubble">{`Welcome${firstName ? `, ${firstName}` : ""}! This is your page for ${street}. I'll post updates, key dates and documents here as we go, so you always know what step we're on. Text me anytime.`}</p>
+        <a className="c-reply" href={ask("Hi Zack, ")}>Text Zack</a>
+      </section>
+    )}
+
+    <HomeScreenTip />
 
     {deal.latest_update && (
       <section className="p-card c-update" aria-label="Latest from Zack">

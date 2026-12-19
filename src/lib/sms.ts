@@ -101,11 +101,13 @@ export function inviteText(first: string, address: string, link: string) {
 
 export function inviteEmail(first: string, address: string, link: string, email: string) {
   return {
-    subject: `Your page for ${address}`,
+    subject: `Your page for ${address} is ready`,
     body:
       `Hi ${first},\n\n` +
-      `Your page for ${address} is ready. It shows every step, date and document in one place.\n\n` +
-      `To sign in, open ${link}/login, tap Email and enter ${email}. You'll get a 6-digit code at this address. No password needed.\n\n` +
+      `Your page for ${address} is ready. It shows every step, key date and document in one place, so you always know where things stand.\n\n` +
+      `Open this link and tap "Email me a code". A 6-digit code will come to this address. No password needed.\n` +
+      `${link}/login?email=${encodeURIComponent(email)}\n\n` +
+      `Text or call me anytime with questions.\n\n` +
       `Zack Yother\nCapstone Realty | 256-783-5077`,
   };
 }

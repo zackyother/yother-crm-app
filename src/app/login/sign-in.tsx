@@ -8,10 +8,10 @@ type Mode = "phone" | "email";
 // One sign-in for Zack and clients: a texted code (or, until texting is approved, an emailed one).
 // Everyone sees the same next screen, whether or not their number is on file, so the page never
 // says who is a client. If no code comes, "Let's connect" is right there.
-export default function SignIn({ next, linkExpired }: { next?: string; linkExpired?: boolean }) {
-  const [mode, setMode] = useState<Mode>("phone");
+export default function SignIn({ next, linkExpired, prefillEmail }: { next?: string; linkExpired?: boolean; prefillEmail?: string }) {
+  const [mode, setMode] = useState<Mode>(prefillEmail ? "email" : "phone");
   const [phone, setPhone] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(prefillEmail ?? "");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [connect, setConnect] = useState(false);
