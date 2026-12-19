@@ -94,7 +94,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
         {current === "offers" && await Offers({ sb, dealId: deal.id, picked: pickedOffer, keep })}
         {current === "docs" && await Documents({ sb })}
         {current === "market" && await Market({ sb, area: deal.market_area, selling })}
-        {current === "vendors" && ((await Vendors({ sb, dealId: deal.id })) ?? <section className="p-card"><p className="p-body">Zack&rsquo;s go-to lenders, inspectors and movers will show up here.</p></section>)}
+        {current === "vendors" && ((await Vendors({ sb, dealId: deal.id, bare: true, focus: deal.status === "closed" ? null : stageNeed(deal.kind, stageNames(deal.kind, deal.stage_names)[Math.min(Math.max(deal.stage, 1), deal.stage_names?.length || 6) - 1]) })) ?? <section className="p-card"><p className="p-body">Zack&rsquo;s go-to lenders, inspectors and movers will show up here.</p></section>)}
       </main>
       <PortalTabs current={current} selling={selling && !closed} dealParam={deal.id !== deals[0]?.id ? deal.id : undefined} />
     </div>

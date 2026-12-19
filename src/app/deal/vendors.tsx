@@ -10,7 +10,7 @@ const initials = (s: string) => s.split(/\s+/).filter(Boolean).slice(0, 2).map((
 // "People Zack trusts": vendors he recommends, grouped by what they do. Anyone working on this
 // deal comes first. A short, scannable card beats a directory: name, company, one line on why,
 // and big tap targets, so a client can call the inspector from the parking lot.
-export async function Vendors({ sb, dealId, limit, focus }: { sb: SB; dealId: string; limit?: number; focus?: string | null }) {
+export async function Vendors({ sb, dealId, limit, focus, bare }: { sb: SB; dealId: string; limit?: number; focus?: string | null; bare?: boolean }) {
   const { data } = await sb.rpc("client_vendors", { p_deal: dealId });
   const vendors = (data ?? []) as Vendor[];
   if (!vendors.length) return null;
@@ -27,7 +27,7 @@ export async function Vendors({ sb, dealId, limit, focus }: { sb: SB; dealId: st
   return (
     <section className="p-card c-vendors" aria-labelledby="vendors-h">
       <div className="p-row">
-        <h2 id="vendors-h">People Zack trusts</h2>
+        <h2 id="vendors-h" className={bare ? "sr-only" : undefined}>People Zack trusts</h2>
         {limit && vendors.length > limit && <a className="c-more" href="/deal?tab=vendors">See all {vendors.length}</a>}
       </div>
       <p className="p-sub c-lead">Local pros Zack has worked with and recommends. You&rsquo;re always free to choose your own.</p>

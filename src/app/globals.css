@@ -432,3 +432,4 @@ body:has(.p-shell[data-theme=dark]) { background:#0B121A; }
 .vendor-row > div { flex:1; }
 .card.side summary { cursor:pointer; display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
 .card.side[open] summary { margin-bottom:.5rem; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
