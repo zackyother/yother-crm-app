@@ -9,7 +9,9 @@ const ICONS: Record<string, React.ReactNode> = {
   docs: <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
 };
 
-export function PortalTabs({ current, selling, hasDeal = true }: { current: string; selling?: boolean; hasDeal?: boolean }) {
+export function PortalTabs({ current, selling, hasDeal = true, dealParam }: { current: string; selling?: boolean; hasDeal?: boolean; dealParam?: string }) {
+  // Someone buying and selling at once keeps the home they picked as they move between tabs.
+  const d = (href: string) => (dealParam && href.startsWith("/deal") ? `${href}${href.includes("?") ? "&" : "?"}deal=${dealParam}` : href);
   const tabs = [
     ...(hasDeal ? [{ key: "home", label: "Home", href: "/deal" }] : []),
     ...(selling ? [{ key: "offers", label: "Offers", href: "/deal?tab=offers" }] : []),
@@ -21,7 +23,7 @@ export function PortalTabs({ current, selling, hasDeal = true }: { current: stri
   return (
     <nav className="p-tabs" aria-label="Main">
       {tabs.map((t) => (
-        <Link key={t.key} href={t.href} className={t.key === current ? "on" : ""} aria-current={t.key === current ? "page" : undefined}>
+        <Link key={t.key} href={d(t.href)} className={t.key === current ? "on" : ""} aria-current={t.key === current ? "page" : undefined}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">{ICONS[t.key]}</svg>{t.label}
         </Link>
       ))}

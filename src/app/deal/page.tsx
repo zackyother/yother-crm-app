@@ -6,43 +6,64 @@ import { localNews, NEWS_SOURCE } from "@/lib/news";
 import { PortalTabs } from "@/components/portal-tabs";
 import { ListingPhoto, StatusBadge } from "@/components/idx";
 import { shownAddress } from "@/lib/mls";
+import { stageHelp, stageNames } from "@/lib/stages";
 import { Documents } from "./documents";
 import { ListingReach } from "./reach";
+import { Vendors } from "./vendors";
+import {
+  Avatar, DateTile, daysUntil, greeting, HomeArt, Icon, ICON, inWords, splitAddress, tileParts, ZACK_SMS, ZACK_TEL,
+} from "./card-bits";
 
-const ZACK_SMS = "sms:+12567835077";
-const ZACK_TEL = "tel:+12567835077";
 const fmt = (n?: number | null) => (n == null ? "—" : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
 const short = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : `$${Math.round(n / 1000)}K`);
 const day = (d?: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "—");
 const ask = (text: string) => `${ZACK_SMS}?&body=${encodeURIComponent(text)}`;
 
-type Search = { tab?: string; offer?: string };
+type Search = { tab?: string; offer?: string; deal?: string; theme?: string };
+type SB = Awaited<ReturnType<typeof supabaseServer>>;
+type Deal = {
+  id: string; kind: string; status: string; address: string | null; price: number | null; stage: number; stage_names: string[];
+  next_deadline_at: string | null; next_deadline_label: string | null; latest_update: string | null; latest_update_at: string | null;
+  market_area: string | null; listing_key: string | null; photo_url: string | null; closing_on: string | null;
+};
 
-// What a client sees after opening the link in a text: their deal only (enforced by the database).
-// Laid out like the Seller Portal Prototype: Home, Offers and Market tabs on a phone-sized page.
+// What a client sees after opening the link in a text: their own deal(s) only (enforced by the
+// database). The Home tab opens on one big deal card (photo, where we are, what's next, a way to
+// reach Zack), then smaller cards. Everything is a card; nothing reads like a form.
 export default async function DealPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const { tab = "home", offer: pickedOffer } = await searchParams;
+  const { tab = "home", offer: pickedOffer, deal: pickedDeal, theme } = await searchParams;
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect("/login?next=/deal");
+  const themeAttr = theme === "dark" || theme === "light" ? theme : undefined;
 
-  const { data: deals } = await sb.from("deals")
-    .select("id,kind,status,address,price,stage,stage_names,next_deadline_at,next_deadline_label,latest_update,latest_update_at,market_area,listing_key,photo_url,closing_on")
-    .in("status", ["active", "closed"])
-    .order("status", { ascending: true })            // "active" sorts before "closed"
-    .order("closing_on", { ascending: false, nullsFirst: false });
+  const [{ data: dealRows }, { data: firstName }] = await Promise.all([
+    sb.from("deals")
+      .select("id,kind,status,address,price,stage,stage_names,next_deadline_at,next_deadline_label,latest_update,latest_update_at,market_area,listing_key,photo_url,closing_on")
+      .in("status", ["active", "closed"])
+      .order("status", { ascending: true })            // "active" sorts before "closed"
+      .order("closing_on", { ascending: false, nullsFirst: false }),
+    sb.rpc("my_first_name"),
+  ]);
+  const deals = (dealRows ?? []) as Deal[];
   // An active deal comes first. Once everything has closed, the hub stays open on the latest closed
-  // deal, so clients can still reach their documents.
-  const deal = deals?.[0];
+  // deal, so clients can still reach their documents. Someone buying and selling at once can switch.
+  const deal = deals.find((d) => d.id === pickedDeal) ?? deals[0];
   const closed = deal?.status === "closed";
   const selling = deal?.kind === "sell";
+  const keep = (q: string) => (deal && deal.id !== deals[0]?.id ? `${q}${q.includes("?") ? "&" : "?"}deal=${deal.id}` : q);
 
   if (!deal) {
     return (
-      <div className="p-shell">
-        <header className="p-hero"><span className="p-eyebrow">Zack Yother · Capstone Realty</span><span className="p-title">Nothing active right now</span></header>
-        <main className="p-main">
-          <section className="p-card"><p className="p-body">When you and Zack start a sale or purchase, every step shows up here. In the meantime you can browse homes.</p></section>
+      <div className="p-shell" data-theme={themeAttr}>
+        <main className="p-main c-main">
+          <Hello name={firstName as string | null} line="Nothing active right now." />
+          <section className="p-card c-empty">
+            <div className="c-empty-art"><HomeArt /></div>
+            <h2>When you and Zack start a sale or purchase, every step shows up here.</h2>
+            <p className="p-sub">In the meantime you can browse homes and tap ♥ on the ones you like.</p>
+            <Link className="p-btn" href="/homes">Browse homes</Link>
+          </section>
           <AgentCard />
         </main>
         <PortalTabs current="none" hasDeal={false} />
@@ -50,147 +71,300 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
     );
   }
 
-  const stages: string[] = deal.stage_names;
-  const pct = Math.round((deal.stage / stages.length) * 100);
-  const listing = deal.listing_key
-    ? (await sb.from("listings").select("listing_key,standard_status,primary_photo_url,bedrooms_total,bathrooms_total_integer,living_area,unparsed_address,city,internet_address_display_yn").eq("listing_key", deal.listing_key).maybeSingle()).data
-    : null;
-  const photo = listing?.primary_photo_url ?? deal.photo_url;
-  const valid = ["home", "market", "docs", ...(selling && !closed ? ["offers"] : [])];
+  const valid = ["home", "market", "docs", "vendors", ...(selling && !closed ? ["offers"] : [])];
   const current = valid.includes(tab) ? tab : "home";
+  const title = { offers: "Offers", docs: "Your documents", market: "Your market", vendors: "People Zack trusts" }[current];
+  const sub = {
+    offers: "Presented by Zack Yother",
+    docs: "Kept here for good, even after closing",
+    market: deal.market_area ? `${deal.market_area} and around Huntsville` : "Around Huntsville",
+    vendors: "Local pros for every step",
+  }[current];
 
   return (
-    <div className="p-shell">
-      {current === "home" && (photo || listing) && (
-        <div className="p-hero-photo">
-          <ListingPhoto url={photo ?? null} alt={deal.address ?? "Your home"} className="p-hero-img" />
-          {listing && <span className="p-hero-status"><StatusBadge status={listing.standard_status} /></span>}
-        </div>
-      )}
-      {current === "home" && (
-        <header className="p-hero">
-          <div className="p-row"><span className="p-eyebrow">{closed ? (selling ? "Sold" : "Your home") : selling ? "Your listing" : "Your purchase"}</span>{deal.price && <span className="p-pill">{fmt(deal.price)}</span>}</div>
-          <span className="p-title">{deal.address}</span>
-          {closed ? (
-            <div className="p-row p-small"><span>Closed{deal.closing_on ? ` ${day(deal.closing_on)}` : ""}. Your papers stay in Documents.</span></div>
-          ) : (<>
-            <div className="p-row p-small"><span>Stage {deal.stage} of {stages.length} · {stages[deal.stage - 1]}</span><span>{pct}%</span></div>
-            <div className="p-track"><div style={{ width: `${pct}%` }} /></div>
-          </>)}
-          {listing && <Link className="p-hero-link" href={`/homes/${encodeURIComponent(listing.listing_key)}`}>{[listing.bedrooms_total && `${listing.bedrooms_total} bd`, listing.bathrooms_total_integer && `${listing.bathrooms_total_integer} ba`, listing.living_area && `${Number(listing.living_area).toLocaleString()} sq ft`].filter(Boolean).join(" · ")} · See the listing ›</Link>}
-        </header>
-      )}
+    <div className="p-shell" data-theme={themeAttr}>
       {current !== "home" && (
         <header className="p-head">
-          <div><h1>{current === "offers" ? "Offers" : current === "docs" ? "Your documents" : "Your market"}</h1>
-            <span className="p-sub">{current === "offers" ? "Presented by Zack Yother" : current === "docs" ? "Kept here for good, even after closing" : deal.market_area ? `${deal.market_area} and around Huntsville` : "Around Huntsville"}</span></div>
-          <Avatar small />
+          <div><h1>{title}</h1><span className="p-sub">{sub}</span></div>
+          <Avatar size="sm" />
         </header>
       )}
-
-      <main className="p-main">
-        {current === "home" && await Home({ sb, deal, reach: selling && !closed })}
-        {current === "offers" && await Offers({ sb, dealId: deal.id, picked: pickedOffer })}
+      <main className={`p-main${current === "home" ? " c-main" : ""}`}>
+        {current === "home" && await Home({ sb, deal, deals, firstName: firstName as string | null, keep })}
+        {current === "offers" && await Offers({ sb, dealId: deal.id, picked: pickedOffer, keep })}
         {current === "docs" && await Documents({ sb })}
         {current === "market" && await Market({ sb, area: deal.market_area, selling })}
+        {current === "vendors" && ((await Vendors({ sb, dealId: deal.id })) ?? <section className="p-card"><p className="p-body">Zack&rsquo;s go-to lenders, inspectors and movers will show up here.</p></section>)}
       </main>
-
-      <PortalTabs current={current} selling={selling && !closed} />
+      <PortalTabs current={current} selling={selling && !closed} dealParam={deal.id !== deals[0]?.id ? deal.id : undefined} />
     </div>
   );
 }
 
-type SB = Awaited<ReturnType<typeof supabaseServer>>;
-type TourListing = { listing_key: string; list_price: number | null; primary_photo_url: string | null; bedrooms_total: number | null; bathrooms_total_integer: number | null; standard_status: string | null; unparsed_address: string | null; city: string | null; internet_address_display_yn: boolean };
-type DealRow = { id: string; latest_update: string | null; latest_update_at: string | null; next_deadline_label: string | null; next_deadline_at: string | null };
+function Hello({ name, line }: { name: string | null; line: string }) {
+  return (
+    <div className="c-hello">
+      <div>
+        <span className="c-hello-hi">{greeting()}{name ? `, ${name}` : ""}</span>
+        <span className="p-sub">{line}</span>
+      </div>
+      <a href={ZACK_SMS} className="c-hello-av" aria-label="Text Zack"><Avatar size="sm" /></a>
+    </div>
+  );
+}
 
-async function Home({ sb, deal, reach }: { sb: SB; deal: DealRow; reach?: boolean }) {
-  const [{ data: steps }, { data: tours }] = await Promise.all([
+async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; deals: Deal[]; firstName: string | null; keep: (q: string) => string }) {
+  const closed = deal.status === "closed";
+  const selling = deal.kind === "sell";
+  const stages = stageNames(deal.kind, deal.stage_names);
+  const stageIdx = Math.min(Math.max(deal.stage, 1), stages.length) - 1;
+  const stage = stages[stageIdx];
+  const nextStage = stages[stageIdx + 1];
+
+  const [{ data: steps }, { data: tours }, { data: docs, count: docCount }, listing] = await Promise.all([
     sb.from("deal_steps").select("label,due_at,done,done_at").eq("deal_id", deal.id).order("sort"),
     sb.from("deal_homes").select("id,address,tour_at,note,listing_key,listings(listing_key,list_price,primary_photo_url,bedrooms_total,bathrooms_total_integer,standard_status,unparsed_address,city,internet_address_display_yn)").eq("deal_id", deal.id).order("sort"),
+    sb.from("deal_documents").select("id,label,category,uploaded_at", { count: "exact" }).eq("deal_id", deal.id).order("uploaded_at", { ascending: false }).limit(3),
+    deal.listing_key
+      ? sb.from("listings").select("listing_key,standard_status,primary_photo_url,bedrooms_total,bathrooms_total_integer,living_area").eq("listing_key", deal.listing_key).maybeSingle().then((r) => r.data)
+      : Promise.resolve(null),
   ]);
-  const open = (steps ?? []).filter((s) => !s.done);
-  const doneCount = (steps ?? []).length - open.length;
+  const photo = listing?.primary_photo_url ?? deal.photo_url;
+  const [street, town] = splitAddress(deal.address);
+
+  // Next thing with a date: Zack's own "next deadline" first, else the first open step with a date.
+  const openSteps = (steps ?? []).filter((s) => !s.done);
+  const nextDated = deal.next_deadline_at
+    ? { label: deal.next_deadline_label ?? "Next deadline", at: deal.next_deadline_at }
+    : openSteps.find((s) => s.due_at) ? { label: openSteps.find((s) => s.due_at)!.label, at: openSteps.find((s) => s.due_at)!.due_at! } : null;
+  const closingAt = deal.closing_on ?? (steps ?? []).find((s) => /closing/i.test(s.label) && s.due_at)?.due_at ?? null;
+  const dates = openSteps.filter((s) => s.due_at && daysUntil(s.due_at) >= 0).slice(0, 6);
+  if (closingAt && !dates.some((s) => /closing/i.test(s.label)) && daysUntil(closingAt) >= 0) dates.push({ label: "Closing", due_at: closingAt, done: false, done_at: null });
+
+  const line = closed
+    ? (selling ? "Congratulations on your sale." : "Welcome home.")
+    : closingAt && daysUntil(closingAt) >= 0
+      ? `${daysUntil(closingAt) === 0 ? "Closing is today" : `${daysUntil(closingAt)} day${daysUntil(closingAt) === 1 ? "" : "s"} to closing`}. Here's where things stand.`
+      : `Here's where your ${selling ? "sale" : "purchase"} stands.`;
+
   return (<>
-    {deal.next_deadline_label && (
-      <section className="p-note">
-        <Icon d="M12 8v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z" />
-        <span><b>Next: {deal.next_deadline_label}</b>{deal.next_deadline_at && <><br />{showCentral(deal.next_deadline_at)}</>}</span>
-      </section>
+    <Hello name={firstName} line={line} />
+
+    {deals.length > 1 && (
+      <nav className="c-switch" aria-label="Your homes">
+        {deals.map((d) => (
+          <Link key={d.id} href={d.id === deals[0].id ? "/deal" : `/deal?deal=${d.id}`} className={d.id === deal.id ? "on" : ""} aria-current={d.id === deal.id ? "page" : undefined}>
+            <span className="c-kicker">{d.status === "closed" ? "Closed" : d.kind === "sell" ? "Selling" : "Buying"}</span>
+            <span>{splitAddress(d.address)[0]}</span>
+          </Link>
+        ))}
+      </nav>
     )}
-    {deal.latest_update && (
-      <section className="p-card">
-        <span className="p-label">Latest from Zack{deal.latest_update_at ? ` · ${showCentral(deal.latest_update_at)}` : ""}</span>
-        <p className="p-body">{deal.latest_update}</p>
-      </section>
-    )}
-    {reach && await ListingReach({ sb, dealId: deal.id })}
-    {!!steps?.length && (
-      <section className="p-card p-flush">
-        <div className="p-row"><h2>Your next steps</h2><span className="p-sub">{doneCount} of {steps.length} done</span></div>
-        {steps.map((s, i) => (
-          <div key={i} className={`p-task${s.done ? " is-done" : ""}`}>
-            <span className="p-dot">{s.done && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>}</span>
-            <span className="p-task-text"><span>{s.label}</span>{s.due_at && !s.done && <span className="p-sub">Due {showCentral(s.due_at)}</span>}{s.done && s.done_at && <span className="p-sub">Done {new Date(s.done_at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}</span>}</span>
+
+    {/* The deal card: the one thing every client sees first. */}
+    <section className="c-hero" aria-label="Your deal">
+      <div className="c-hero-media">
+        {photo ? <ListingPhoto url={photo} alt={deal.address ?? "Your home"} className="c-hero-img" /> : <HomeArt />}
+        <div className="c-hero-top">
+          <span className="c-chip">{closed ? (selling ? "Sold" : "Yours") : selling ? "Selling" : "Buying"}</span>
+          {listing?.standard_status && !closed && <StatusBadge status={listing.standard_status} />}
+        </div>
+        <div className="c-hero-cap">
+          <h1 className="c-street">{street}</h1>
+          <span className="c-town">{[town, deal.price ? fmt(deal.price) : null].filter(Boolean).join(" · ")}</span>
+        </div>
+      </div>
+
+      <div className="c-hero-body">
+        {closed ? (
+          <div className="c-done">
+            <span className="c-done-badge"><Icon d={ICON.check} size={20} /></span>
+            <div><b>Closed{deal.closing_on ? ` ${day(deal.closing_on)}` : ""}</b><span className="p-sub">Your papers stay in Documents for good.</span></div>
           </div>
+        ) : (<>
+          <div className="c-steps" role="img" aria-label={`Step ${stageIdx + 1} of ${stages.length}: ${stage}`}>
+            {stages.map((s, i) => <span key={s} className={i < stageIdx ? "is-done" : i === stageIdx ? "is-now" : ""} />)}
+          </div>
+          <div className="c-stage">
+            <div><span className="c-kicker">Step {stageIdx + 1} of {stages.length}</span><b>{stage}</b></div>
+            {nextStage && <span className="c-then">Then: {nextStage}</span>}
+          </div>
+          {stageHelp(deal.kind, stage) && <p className="c-help">{stageHelp(deal.kind, stage)}</p>}
+          {nextDated && (
+            <div className={`c-next${daysUntil(nextDated.at) <= 2 ? " is-soon" : ""}`}>
+              <DateTile value={nextDated.at} strong />
+              <div className="c-next-text">
+                <span className="c-kicker">Up next</span>
+                <b>{nextDated.label}</b>
+                <span className="p-sub">{[tileParts(nextDated.at).weekday, tileParts(nextDated.at).time].filter(Boolean).join(", ")} · {inWords(daysUntil(nextDated.at))}</span>
+              </div>
+            </div>
+          )}
+        </>)}
+        <div className="c-quick">
+          <a href={ZACK_SMS}><Icon d={ICON.chat} /><span>Text Zack</span></a>
+          <a href={ZACK_TEL}><Icon d={ICON.phone} /><span>Call</span></a>
+          <Link href={keep("/deal?tab=docs")}><Icon d={ICON.folder} /><span>Documents{docCount ? ` · ${docCount}` : ""}</span></Link>
+        </div>
+      </div>
+    </section>
+
+    {deal.latest_update && (
+      <section className="p-card c-update" aria-label="Latest from Zack">
+        <div className="c-update-head">
+          <Avatar size="sm" />
+          <div><b>Zack Yother</b><span className="p-sub">{deal.latest_update_at ? showCentral(deal.latest_update_at) : "Your agent"}</span></div>
+        </div>
+        <p className="c-bubble">{deal.latest_update}</p>
+        <a className="c-reply" href={ask("Re: your update. ")}>Reply</a>
+      </section>
+    )}
+
+    {!closed && dates.length > 0 && (
+      <section className="p-card c-dates" aria-labelledby="dates-h">
+        <h2 id="dates-h">Key dates</h2>
+        <div className="c-date-row">
+          {dates.map((s, i) => (
+            <div key={i} className={`c-date${/closing/i.test(s.label) ? " is-closing" : ""}`}>
+              <DateTile value={s.due_at!} strong={/closing/i.test(s.label)} />
+              <b>{s.label}</b>
+              <span className="p-sub">{inWords(daysUntil(s.due_at!))}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {!closed && selling && await ListingReach({ sb, dealId: deal.id })}
+
+    {!!steps?.length && (
+      <section className="p-card c-timeline" aria-labelledby="steps-h">
+        <div className="p-row"><h2 id="steps-h">Your checklist</h2><span className="p-sub">{steps.length - openSteps.length} of {steps.length} done</span></div>
+        <ol>
+          {steps.map((s, i) => {
+            const isNext = !s.done && s === openSteps[0];
+            return (
+              <li key={i} className={s.done ? "is-done" : isNext ? "is-next" : ""}>
+                <span className="c-node">{s.done && <Icon d={ICON.check} size={13} />}</span>
+                <div>
+                  <span className="c-tl-label">{s.label}{isNext && <span className="c-now">Up next</span>}</span>
+                  {s.done && s.done_at && <span className="p-sub">Done {new Date(s.done_at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}</span>}
+                  {!s.done && s.due_at && <span className="p-sub">{showCentral(s.due_at)}</span>}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+    )}
+
+    {!closed && (
+      <details className="p-card c-journey">
+        <summary>
+          <span className="c-journey-ic"><Icon d={ICON.book} /></span>
+          <span><b>How your {selling ? "sale" : "purchase"} works</b><span className="p-sub">{stages.length} steps, in plain words</span></span>
+          <span className="c-chev"><Icon d={ICON.chevron} /></span>
+        </summary>
+        <ol>
+          {stages.map((s, i) => (
+            <li key={s} className={i < stageIdx ? "is-done" : i === stageIdx ? "is-now" : ""}>
+              <span className="c-num">{i < stageIdx ? <Icon d={ICON.check} size={13} /> : i + 1}</span>
+              <div><b>{s}{i === stageIdx && <span className="c-now">You are here</span>}</b>{stageHelp(deal.kind, s) && <span className="p-sub">{stageHelp(deal.kind, s)}</span>}</div>
+            </li>
+          ))}
+        </ol>
+      </details>
+    )}
+
+    {!!docCount && (
+      <section className="p-card c-docs" aria-labelledby="docs-h">
+        <div className="p-row"><h2 id="docs-h">Documents</h2><Link className="c-more" href={keep("/deal?tab=docs")}>See all {docCount}</Link></div>
+        {(docs ?? []).map((d) => (
+          <a key={d.id} className="c-doc" href={`/api/documents/${d.id}`} target="_blank" rel="noopener noreferrer">
+            <span className={`c-doc-ic c-cat-${d.category.toLowerCase().replace(/\W+/g, "")}`}><Icon d={ICON.file} /></span>
+            <span className="c-doc-text"><b>{d.label}</b><span className="p-sub">{d.category} · added {new Date(d.uploaded_at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}</span></span>
+            <Icon d={ICON.chevron} />
+          </a>
         ))}
       </section>
     )}
+
     {!!tours?.length && (
-      <section className="p-card p-flush">
-        <div className="p-row"><h2>Homes to see</h2><span className="p-sub">{tours.length} on your list</span></div>
-        {tours.map((t) => {
-          const l = (Array.isArray(t.listings) ? t.listings[0] : t.listings) as TourListing | null;
-          const inner = (<>
-            <ListingPhoto url={l?.primary_photo_url ?? null} alt={t.address ?? "Home"} className="p-thumb" />
-            <span className="p-task-text">
-              <span>{l ? shownAddress(l) : t.address}</span>
-              <span className="p-sub">{[l?.list_price && fmt(l.list_price), l?.bedrooms_total && `${l.bedrooms_total} bd`, l?.bathrooms_total_integer && `${l.bathrooms_total_integer} ba`, t.tour_at && `Tour ${showCentral(t.tour_at)}`].filter(Boolean).join(" · ")}</span>
-              {t.note && <span className="p-sub">{t.note}</span>}
-            </span>
-          </>);
-          return l ? <Link key={t.id} href={`/homes/${encodeURIComponent(l.listing_key)}`} className="p-task p-link">{inner}</Link> : <div key={t.id} className="p-task">{inner}</div>;
-        })}
+      <section className="p-card c-tours" aria-labelledby="tours-h">
+        <div className="p-row"><h2 id="tours-h">Homes to see</h2><span className="p-sub">{tours.length} on your list</span></div>
+        <div className="c-tour-row">
+          {tours.map((t) => {
+            const l = (Array.isArray(t.listings) ? t.listings[0] : t.listings) as TourListing | null;
+            const inner = (<>
+              <ListingPhoto url={l?.primary_photo_url ?? null} alt={t.address ?? "Home"} className="c-tour-img" />
+              <span className="c-tour-text">
+                <b>{l?.list_price ? fmt(l.list_price) : (l ? shownAddress(l) : t.address)}</b>
+                <span className="p-sub">{[l && shownAddress(l), l?.bedrooms_total && `${l.bedrooms_total} bd`, l?.bathrooms_total_integer && `${l.bathrooms_total_integer} ba`].filter(Boolean).join(" · ")}</span>
+                {t.tour_at && <span className="c-tour-when">Tour {showCentral(t.tour_at)}</span>}
+              </span>
+            </>);
+            return l ? <Link key={t.id} href={`/homes/${encodeURIComponent(l.listing_key)}`} className="c-tour">{inner}</Link> : <div key={t.id} className="c-tour">{inner}</div>;
+          })}
+        </div>
       </section>
     )}
-    {!deal.latest_update && !steps?.length && !tours?.length && (
-      <section className="p-card"><p className="p-body">Zack is setting up your page. Your steps, dates and updates will show here, and you&rsquo;ll get a text when something changes.</p></section>
-    )}
+
+    {await Vendors({ sb, dealId: deal.id, limit: 4 })}
+
     <AgentCard />
     <form action="/logout" method="post" className="p-signout"><button className="link">Sign out</button></form>
   </>);
 }
 
-async function Offers({ sb, dealId, picked }: { sb: SB; dealId: string; picked?: string }) {
+type TourListing = { listing_key: string; list_price: number | null; primary_photo_url: string | null; bedrooms_total: number | null; bathrooms_total_integer: number | null; standard_status: string | null; unparsed_address: string | null; city: string | null; internet_address_display_yn: boolean };
+
+async function Offers({ sb, dealId, picked, keep }: { sb: SB; dealId: string; picked?: string; keep: (q: string) => string }) {
   const { data: offers } = await sb.from("offers")
     .select("id,label,price,financing,concessions,est_costs,net_to_seller,status,earnest_money,inspection_days,close_on")
     .eq("deal_id", dealId).neq("status", "declined").order("price", { ascending: false });
   if (!offers?.length) {
     return (<>
       <Shield />
-      <section className="p-card"><p className="p-body">No offers yet. You&rsquo;ll get a text from Zack the moment one comes in.</p></section>
+      <section className="p-card c-empty-sm">
+        <span className="c-empty-ic"><Icon d={ICON.file} size={22} /></span>
+        <h2>No offers yet</h2>
+        <p className="p-sub">You&rsquo;ll get a text from Zack the moment one comes in, and it&rsquo;ll show up here side by side with any others.</p>
+      </section>
       <AgentCard />
     </>);
   }
   const cur = offers.find((o) => o.id === picked) ?? offers[0];
   const status = (s: string) => (s === "approved" ? "Accepted" : s === "countered" ? "Countered" : null);
+  const name = (o: typeof cur, i: number) => o.label || `Offer ${String.fromCharCode(65 + i)}`;
   return (<>
     <Shield />
-    <div className="p-offers">
-      {offers.map((o, i) => (
-        <Link key={o.id} href={`/deal?tab=offers&offer=${o.id}`} className={`p-offer${o.id === cur.id ? " on" : ""}`}>
-          <span className="p-sub">{[o.label || `Offer ${String.fromCharCode(65 + i)}`, status(o.status)].filter(Boolean).join(" · ")}</span>
-          <span className="p-offer-price">{o.price ? short(o.price) : "—"}</span>
-        </Link>
-      ))}
-    </div>
-    <section className="p-card p-table">
-      <div><span>Financing</span><span>{cur.financing || "—"}</span></div>
-      <div><span>Earnest money</span><span>{fmt(cur.earnest_money)}</span></div>
-      <div><span>You pay toward their costs</span><span>{fmt(cur.concessions)}</span></div>
-      <div><span>Inspection period</span><span>{cur.inspection_days ? `${cur.inspection_days} days` : "—"}</span></div>
-      <div><span>Closing date</span><span>{day(cur.close_on)}</span></div>
-      <div className="p-total"><span>Est. net before payoff</span><span>{fmt(cur.net_to_seller)}</span></div>
+    {offers.length > 1 && (
+      <div className="p-offers" role="tablist" aria-label="Offers">
+        {offers.map((o, i) => (
+          <Link key={o.id} href={keep(`/deal?tab=offers&offer=${o.id}`)} className={`p-offer${o.id === cur.id ? " on" : ""}`} role="tab" aria-selected={o.id === cur.id}>
+            <span className="p-sub">{[name(o, i), status(o.status)].filter(Boolean).join(" · ")}</span>
+            <span className="p-offer-price">{o.price ? short(o.price) : "—"}</span>
+          </Link>
+        ))}
+      </div>
+    )}
+    <section className="p-card c-offer">
+      <div className="p-row">
+        <span className="c-kicker">{name(cur, offers.indexOf(cur))}{status(cur.status) ? ` · ${status(cur.status)}` : ""}</span>
+        {cur.financing && <span className="c-chip c-chip-soft">{cur.financing}</span>}
+      </div>
+      <div className="c-offer-price">{fmt(cur.price)}</div>
+      <div className="c-net">
+        <span>You&rsquo;d net about</span>
+        <b>{fmt(cur.net_to_seller)}</b>
+        <span className="p-sub">before your mortgage payoff</span>
+      </div>
+      <div className="c-terms">
+        <div><span>Earnest money</span><b>{fmt(cur.earnest_money)}</b></div>
+        <div><span>Toward their costs</span><b>{fmt(cur.concessions)}</b></div>
+        <div><span>Inspection period</span><b>{cur.inspection_days ? `${cur.inspection_days} days` : "—"}</b></div>
+        <div><span>Closing date</span><b>{day(cur.close_on)}</b></div>
+      </div>
     </section>
     <span className="p-fine">Net = price − what you pay toward their costs − your estimated selling costs. Estimates only.</span>
     <div className="p-actions">
@@ -214,26 +388,28 @@ async function Market({ sb, area, selling }: { sb: SB; area: string | null; sell
   return (<>
     {!!sales?.length && (
       <section className="p-card">
-        <span className="p-label">Recent sales in {area}</span>
+        <span className="c-kicker">Recent sales in {area}</span>
         <div className="p-stats">
           {median && <div><b>{short(median)}</b><span>middle price</span></div>}
           {avgPpsf && <div><b>${avgPpsf}</b><span>per sq ft</span></div>}
           <div><b>{sales.length}</b><span>recent sales</span></div>
         </div>
-        <div className="p-table p-tight">
+        <div className="c-sales">
           {sales.map((s) => (
-            <div key={s.id}>
-              <span>Sold {day(s.sold_on)}{s.street ? ` · ${s.street}` : ""}<br /><span className="p-sub">{[s.beds && `${s.beds} bd`, s.baths && `${s.baths} ba`, s.sqft && `${Number(s.sqft).toLocaleString()} sf`].filter(Boolean).join(" / ")}</span></span>
-              <span><b>{fmt(s.sold_price)}</b></span>
+            <div key={s.id} className="c-sale">
+              <div><b>{s.street ?? "Nearby home"}</b><span className="p-sub">{[s.beds && `${s.beds} bd`, s.baths && `${s.baths} ba`, s.sqft && `${Number(s.sqft).toLocaleString()} sq ft`].filter(Boolean).join(" · ")}</span></div>
+              <div className="c-sale-price"><b>{fmt(s.sold_price)}</b><span className="p-sub">Sold {day(s.sold_on)}</span></div>
             </div>
           ))}
         </div>
       </section>
     )}
     {mine.map((n) => (
-      <section key={n.id} className="p-card">
-        <span className="p-label">From Zack · {new Date(n.created_at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}</span>
-        <h2>{n.title}</h2>
+      <section key={n.id} className="p-card c-update">
+        <div className="c-update-head">
+          <Avatar size="sm" />
+          <div><b>{n.title}</b><span className="p-sub">From Zack · {new Date(n.created_at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}</span></div>
+        </div>
         <p className="p-body">{n.body}</p>
       </section>
     ))}
@@ -243,7 +419,7 @@ async function Market({ sb, area, selling }: { sb: SB; area: string | null; sell
         {news.map((n) => (
           <a key={n.link} className="p-task p-link" href={n.link} target="_blank" rel="noopener noreferrer">
             <span className="p-task-text"><span>{n.title}</span><span className="p-sub">{NEWS_SOURCE}{n.date ? ` · ${new Date(n.date).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}` : ""}</span></span>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5B6672" strokeWidth="2" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            <Icon d={ICON.chevron} />
           </a>
         ))}
       </section>
@@ -253,16 +429,17 @@ async function Market({ sb, area, selling }: { sb: SB; area: string | null; sell
   </>);
 }
 
-function Avatar({ small }: { small?: boolean }) {
-  return <span className={`p-avatar${small ? " sm" : ""}`} aria-hidden="true">ZY</span>;
-}
-
 function AgentCard() {
   return (
-    <section className="p-card p-agent">
-      <Avatar />
-      <div className="p-task-text"><span className="p-sub">Your agent</span><b>Zack Yother</b><span className="p-sub">Capstone Realty · 256-783-5077</span></div>
-      <a className="p-btn2 p-btn-sm" href={ZACK_SMS}>Text</a>
+    <section className="p-card c-agent" aria-label="Your agent">
+      <div className="c-agent-top">
+        <Avatar size="lg" />
+        <div><span className="c-kicker">Your agent</span><b>Zack Yother</b><span className="p-sub">Capstone Realty · 256-783-5077</span></div>
+      </div>
+      <div className="p-actions">
+        <a className="p-btn2" href={ZACK_TEL}><Icon d={ICON.phone} /> Call</a>
+        <a className="p-btn" href={ZACK_SMS}><Icon d={ICON.chat} /> Text Zack</a>
+      </div>
     </section>
   );
 }
@@ -270,12 +447,8 @@ function AgentCard() {
 function Shield() {
   return (
     <section className="p-note">
-      <Icon d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z" />
+      <Icon d={ICON.shield} />
       <span>Zack receives and presents every offer and negotiates for you. Nothing is accepted without your OK.</span>
     </section>
   );
-}
-
-function Icon({ d }: { d: string }) {
-  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" style={{ flex: "none", marginTop: 1 }}><path d={d} /></svg>;
 }
