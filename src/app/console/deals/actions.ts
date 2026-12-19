@@ -18,7 +18,7 @@ const money = (form: FormData, k: string) => {
   const v = text(form, k).replace(/[$,\s]/g, "");
   return v && !Number.isNaN(Number(v)) ? Number(v) : null;
 };
-const done = () => { revalidatePath("/console/deals"); revalidatePath("/console"); revalidatePath("/deal"); };
+const done = () => { revalidatePath("/console/deals"); revalidatePath("/console"); revalidatePath("/deal"); revalidatePath("/homes"); };
 
 // Create a deal or update where it stands. Only you can run these.
 export async function saveDeal(form: FormData) {
@@ -36,7 +36,10 @@ export async function saveDeal(form: FormData) {
     closing_on: text(form, "closing_on") || null,
     market_area: text(form, "market_area") || null,
     status: text(form, "status") || "active",
+    mls_number: text(form, "mls_number") || null,
+    photo_url: /^https:\/\//.test(text(form, "photo_url")) ? text(form, "photo_url") : null,
   };
+  row.listing_key = await listingKeyFor(sb, row.mls_number as string | null);
   // Only stamp the update time when the wording changed, so the client page shows when you last wrote.
   if (id) {
     const { data: before } = await sb.from("deals").select("latest_update").eq("id", id).single();
@@ -51,6 +54,35 @@ export async function saveDeal(form: FormData) {
     const client = text(form, "contact_id");
     if (data && client) await sb.from("deal_clients").upsert({ deal_id: data.id, contact_id: client });
   }
+  done();
+}
+
+// The listing this MLS number points to, if the feed has brought it in yet. If not, the database
+// links it on its own the moment the listing arrives.
+async function listingKeyFor(sb: Awaited<ReturnType<typeof agentOnly>>, mls: string | null) {
+  if (!mls) return null;
+  const { data } = await sb.from("listings").select("listing_key").eq("listing_id", mls).maybeSingle();
+  return data?.listing_key ?? null;
+}
+
+// Homes a buyer plans to see. Shown on their page with photos once the feed has them.
+export async function addTourHome(form: FormData) {
+  const sb = await agentOnly();
+  const dealId = text(form, "deal_id");
+  const mls = text(form, "mls_number") || null;
+  const address = text(form, "address") || null;
+  if (!mls && !address) return;
+  const { data: last } = await sb.from("deal_homes").select("sort").eq("deal_id", dealId).order("sort", { ascending: false }).limit(1);
+  await sb.from("deal_homes").insert({
+    deal_id: dealId, mls_number: mls, address, listing_key: await listingKeyFor(sb, mls),
+    tour_at: fromCentral(text(form, "tour_at")), note: text(form, "note") || null, sort: (last?.[0]?.sort ?? -1) + 1,
+  });
+  done();
+}
+
+export async function removeTourHome(form: FormData) {
+  const sb = await agentOnly();
+  await sb.from("deal_homes").delete().eq("id", text(form, "id"));
   done();
 }
 

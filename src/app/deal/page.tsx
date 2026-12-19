@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
 import { showCentral } from "@/lib/time";
 import { localNews, NEWS_SOURCE } from "@/lib/news";
+import { PortalTabs } from "@/components/portal-tabs";
+import { ListingPhoto, StatusBadge } from "@/components/idx";
+import { shownAddress } from "@/lib/mls";
 
 const ZACK_SMS = "sms:+12567835077";
 const ZACK_TEL = "tel:+12567835077";
@@ -19,10 +22,10 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   const { tab = "home", offer: pickedOffer } = await searchParams;
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
-  if (!user) redirect("/login");
+  if (!user) redirect("/login?next=/deal");
 
   const { data: deals } = await sb.from("deals")
-    .select("id,kind,address,price,stage,stage_names,next_deadline_at,next_deadline_label,latest_update,latest_update_at,market_area")
+    .select("id,kind,address,price,stage,stage_names,next_deadline_at,next_deadline_label,latest_update,latest_update_at,market_area,listing_key,photo_url")
     .eq("status", "active");
   const deal = deals?.[0];
   const selling = deal?.kind === "sell";
@@ -31,28 +34,39 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
     return (
       <div className="p-shell">
         <header className="p-hero"><span className="p-eyebrow">Zack Yother · Capstone Realty</span><span className="p-title">Nothing active right now</span></header>
-        <main className="p-main"><AgentCard /></main>
+        <main className="p-main">
+          <section className="p-card"><p className="p-body">When you and Zack start a sale or purchase, every step shows up here. In the meantime you can browse homes.</p></section>
+          <AgentCard />
+        </main>
+        <PortalTabs current="none" hasDeal={false} />
       </div>
     );
   }
 
   const stages: string[] = deal.stage_names;
   const pct = Math.round((deal.stage / stages.length) * 100);
-  const tabs = [
-    { key: "home", label: "Home", icon: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /> },
-    ...(selling ? [{ key: "offers", label: "Offers", icon: <><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></> }] : []),
-    { key: "market", label: "Market", icon: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></> },
-  ];
-  const current = tabs.some((t) => t.key === tab) ? tab : "home";
+  const listing = deal.listing_key
+    ? (await sb.from("listings").select("listing_key,standard_status,primary_photo_url,bedrooms_total,bathrooms_total_integer,living_area,unparsed_address,city,internet_address_display_yn").eq("listing_key", deal.listing_key).maybeSingle()).data
+    : null;
+  const photo = listing?.primary_photo_url ?? deal.photo_url;
+  const valid = ["home", "market", ...(selling ? ["offers"] : [])];
+  const current = valid.includes(tab) ? tab : "home";
 
   return (
     <div className="p-shell">
+      {current === "home" && (photo || listing) && (
+        <div className="p-hero-photo">
+          <ListingPhoto url={photo ?? null} alt={deal.address ?? "Your home"} className="p-hero-img" />
+          {listing && <span className="p-hero-status"><StatusBadge status={listing.standard_status} /></span>}
+        </div>
+      )}
       {current === "home" && (
         <header className="p-hero">
           <div className="p-row"><span className="p-eyebrow">{selling ? "Your listing" : "Your purchase"}</span>{deal.price && <span className="p-pill">{fmt(deal.price)}</span>}</div>
           <span className="p-title">{deal.address}</span>
           <div className="p-row p-small"><span>Stage {deal.stage} of {stages.length} · {stages[deal.stage - 1]}</span><span>{pct}%</span></div>
           <div className="p-track"><div style={{ width: `${pct}%` }} /></div>
+          {listing && <Link className="p-hero-link" href={`/homes/${encodeURIComponent(listing.listing_key)}`}>{[listing.bedrooms_total && `${listing.bedrooms_total} bd`, listing.bathrooms_total_integer && `${listing.bathrooms_total_integer} ba`, listing.living_area && `${Number(listing.living_area).toLocaleString()} sq ft`].filter(Boolean).join(" · ")} · See the listing ›</Link>}
         </header>
       )}
       {current !== "home" && (
@@ -66,25 +80,23 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
       <main className="p-main">
         {current === "home" && await Home({ sb, deal })}
         {current === "offers" && await Offers({ sb, dealId: deal.id, picked: pickedOffer })}
-        {current === "market" && await Market({ sb, area: deal.market_area })}
+        {current === "market" && await Market({ sb, area: deal.market_area, selling })}
       </main>
 
-      <nav className="p-tabs" aria-label="Main">
-        {tabs.map((t) => (
-          <Link key={t.key} href={`/deal?tab=${t.key}`} className={t.key === current ? "on" : ""}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">{t.icon}</svg>{t.label}
-          </Link>
-        ))}
-      </nav>
+      <PortalTabs current={current} selling={selling} />
     </div>
   );
 }
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
+type TourListing = { listing_key: string; list_price: number | null; primary_photo_url: string | null; bedrooms_total: number | null; bathrooms_total_integer: number | null; standard_status: string | null; unparsed_address: string | null; city: string | null; internet_address_display_yn: boolean };
 type DealRow = { id: string; latest_update: string | null; latest_update_at: string | null; next_deadline_label: string | null; next_deadline_at: string | null };
 
 async function Home({ sb, deal }: { sb: SB; deal: DealRow }) {
-  const { data: steps } = await sb.from("deal_steps").select("label,due_at,done").eq("deal_id", deal.id).order("sort");
+  const [{ data: steps }, { data: tours }] = await Promise.all([
+    sb.from("deal_steps").select("label,due_at,done").eq("deal_id", deal.id).order("sort"),
+    sb.from("deal_homes").select("id,address,tour_at,note,listing_key,listings(listing_key,list_price,primary_photo_url,bedrooms_total,bathrooms_total_integer,standard_status,unparsed_address,city,internet_address_display_yn)").eq("deal_id", deal.id).order("sort"),
+  ]);
   const open = (steps ?? []).filter((s) => !s.done);
   const doneCount = (steps ?? []).length - open.length;
   return (<>
@@ -110,6 +122,26 @@ async function Home({ sb, deal }: { sb: SB; deal: DealRow }) {
           </div>
         ))}
       </section>
+    )}
+    {!!tours?.length && (
+      <section className="p-card p-flush">
+        <div className="p-row"><h2>Homes to see</h2><span className="p-sub">{tours.length} on your list</span></div>
+        {tours.map((t) => {
+          const l = (Array.isArray(t.listings) ? t.listings[0] : t.listings) as TourListing | null;
+          const inner = (<>
+            <ListingPhoto url={l?.primary_photo_url ?? null} alt={t.address ?? "Home"} className="p-thumb" />
+            <span className="p-task-text">
+              <span>{l ? shownAddress(l) : t.address}</span>
+              <span className="p-sub">{[l?.list_price && fmt(l.list_price), l?.bedrooms_total && `${l.bedrooms_total} bd`, l?.bathrooms_total_integer && `${l.bathrooms_total_integer} ba`, t.tour_at && `Tour ${showCentral(t.tour_at)}`].filter(Boolean).join(" · ")}</span>
+              {t.note && <span className="p-sub">{t.note}</span>}
+            </span>
+          </>);
+          return l ? <Link key={t.id} href={`/homes/${encodeURIComponent(l.listing_key)}`} className="p-task p-link">{inner}</Link> : <div key={t.id} className="p-task">{inner}</div>;
+        })}
+      </section>
+    )}
+    {!deal.latest_update && !steps?.length && !tours?.length && (
+      <section className="p-card"><p className="p-body">Zack is setting up your page. Your steps, dates and updates will show here, and you&rsquo;ll get a text when something changes.</p></section>
     )}
     <AgentCard />
     <form action="/logout" method="post" className="p-signout"><button className="link">Sign out</button></form>
@@ -155,7 +187,7 @@ async function Offers({ sb, dealId, picked }: { sb: SB; dealId: string; picked?:
   </>);
 }
 
-async function Market({ sb, area }: { sb: SB; area: string | null }) {
+async function Market({ sb, area, selling }: { sb: SB; area: string | null; selling: boolean }) {
   const [{ data: notes }, { data: sales }, news] = await Promise.all([
     sb.from("market_notes").select("id,title,body,area,created_at").eq("published", true).order("created_at", { ascending: false }).limit(5),
     area ? sb.from("area_sales").select("id,street,beds,baths,sqft,sold_price,sold_on").eq("area", area).order("sold_on", { ascending: false }).limit(8) : Promise.resolve({ data: [] as never[] }),
@@ -204,7 +236,7 @@ async function Market({ sb, area }: { sb: SB; area: string | null }) {
       </section>
     )}
     {!sales?.length && !mine.length && !news.length && <section className="p-card"><p className="p-body">Local market updates from Zack will show up here.</p></section>}
-    <div className="p-actions"><a className="p-btn" href={ask("What's my home worth in today's market? ")}>Ask Zack what this means for you</a></div>
+    <div className="p-actions"><a className="p-btn" href={ask(selling ? "What do these sales mean for my price? " : "What do these sales mean for my offer? ")}>Ask Zack what this means for you</a></div>
   </>);
 }
 

@@ -65,3 +65,13 @@ Zack asked for an owner-only view so every change is checked before clients see 
 - The form alone never opts anyone in and never clears a STOP. Only a YES/START reply from that phone opts in (Twilio webhook), and it marks the sign-up confirmed.
 - Max 3 sign-ups per number per day (trigger), so the form can't be used to text-bomb a stranger.
 - Migration 0006_signup_confirm applied to STAGING ONLY. Apply 0005 and 0006 to production before merging staging -> main.
+
+## Dec 19: client texts polished, MLS listings layer ready (staging only)
+- Texts: templates in `src/lib/sms.ts` (welcome, update, step done, deadline, new offer, new homes, closing), filled from the client's deal (`src/lib/text-context.ts`). Composer shows text parts and characters; curly quotes/long dashes are sent as plain ones; the first text to anyone gets "Reply STOP to opt out." added.
+- Link preview card (`opengraph-image.tsx`), ZY icon, better sign-in (code autofill, resend, change number, returns to the page they came from).
+- MLS: migration 0007 (listings, listing_media, open_houses, mls_settings, listing_reactions, saved_searches) and 0008 (deal MLS number / photo, deal_homes tour list, auto-link trigger). Applied to STAGING ONLY. Apply both to production before merging staging -> main.
+- Feed plug-in: Vercel env `MLS_API_TOKEN` (or `MLS_TOKEN_URL`, `MLS_CLIENT_ID`, `MLS_CLIENT_SECRET`), feed address on Console > MLS feed, flip the switch. Hourly cron `/api/cron/mls-sync` (RESO Web API, incremental by ModificationTimestamp, Media expanded, OpenHouse). Brokerage credit + disclaimer are settings.
+- Client Homes tab (`/homes`, `/homes/[key]`): list + map (Leaflet, OpenStreetMap tiles), filters, like/pass, saved searches, listing credit, disclaimer, last updated. Sold homes hidden unless `show_sold` is on. A client always sees the listing tied to their own deal or tour list.
+- 18 sample listings on staging (`supabase/seed/staging_sample_listings.sql` + the two deal homes); remove with Console > MLS feed > Remove sample homes.
+- AI assistant hooks: `src/lib/assistant.ts` (find_homes, recent_sales), not wired to a model.
+- Saved-search alert texts are not sent yet (needs Twilio approval and Zack's yes).
