@@ -462,7 +462,7 @@ body:has(.p-shell[data-theme=dark]) { background:#0B121A; }
   .console h1 { font-size:1.45rem; margin:.1rem 0 .8rem; }
   .tiles { gap:.5rem; } .tiles div { padding:.75rem; } .tiles b { font-size:1.4rem; }
   .rows li { flex-wrap:wrap; padding:.7rem .8rem; row-gap:.35rem; min-height:48px; }
-  .filters { flex-wrap:wrap; } .filters input, .filters select { max-width:none; flex:1 1 140px; }
+  .filters { flex-wrap:nowrap; gap:.4rem; } .filters input { max-width:none; flex:2 1 0; min-width:0; } .filters select { max-width:none; flex:1 1 0; min-width:0; } .filters button { flex:none; }
   .console table { display:block; overflow-x:auto; max-width:100%; }
   .console input, .console select, .console textarea { font-size:16px; }
   .console button { min-height:44px; }
