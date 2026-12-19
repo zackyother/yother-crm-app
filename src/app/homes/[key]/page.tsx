@@ -3,7 +3,8 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { addOpenHouses, getMlsSettings, LISTING_CARD_COLUMNS, shownAddress, type ListingCard } from "@/lib/mls";
 import { IdxFooter, ListingCredit, SampleBadge, StatusBadge } from "@/components/idx";
 import { PortalTabs } from "@/components/portal-tabs";
-import { HomeCard, money } from "../home-card";
+import { HomeCard } from "../home-card";
+import { money } from "../format";
 import { AskButtons, Gallery, MiniMap, Payment } from "./detail";
 
 // One home: photo gallery, the key facts, open houses, a payment estimate, where it is, similar

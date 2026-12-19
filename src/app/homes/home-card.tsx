@@ -2,8 +2,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { ListingCard } from "@/lib/mls";
+import { money, openLabel } from "./format";
 
-export const money = (v: number | null | undefined) => (v == null ? "Price on request" : v.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
 const STATUS: Record<string, [string, string]> = {
   Active: ["For sale", "h-badge-active"], "Coming Soon": ["Coming soon", "h-badge-soon"], Pending: ["Pending", "h-badge-pending"],
   "Active Under Contract": ["Under contract", "h-badge-pending"], Closed: ["Sold", "h-badge-closed"],
@@ -12,13 +12,6 @@ const STATUS: Record<string, [string, string]> = {
 export function shown(h: Pick<ListingCard, "unparsed_address" | "city" | "internet_address_display_yn">) {
   if (!h.internet_address_display_yn) return h.city ? `Address withheld · ${h.city}` : "Address withheld";
   return [h.unparsed_address, h.city].filter(Boolean).join(", ");
-}
-
-export function openLabel(o: { start_at: string; end_at: string | null }) {
-  const tz = { timeZone: "America/Chicago" } as const;
-  const day = new Date(o.start_at).toLocaleDateString("en-US", { ...tz, weekday: "short" });
-  const t = (x: string) => new Date(x).toLocaleTimeString("en-US", { ...tz, hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(" ", "").toLowerCase();
-  return `Open ${day} ${t(o.start_at)}${o.end_at ? `–${t(o.end_at)}` : ""}`;
 }
 
 export const HeartIcon = ({ on }: { on?: boolean }) => (
