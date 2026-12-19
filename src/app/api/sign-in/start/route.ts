@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
 import { toE164 } from "@/lib/texting";
+import { resendReady, sendSignInEmail } from "@/lib/sign-in-email";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -24,7 +25,10 @@ export async function POST(req: Request) {
     } else {
       const dest = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : "/";
       const origin = new URL(req.url).origin;
-      await sb.auth.signInWithOtp({
+      // With Resend set up, the site sends its own branded email; otherwise Supabase's mailer does.
+      // It runs after the answer goes out, so the answer takes the same time either way.
+      if (resendReady()) after(() => sendSignInEmail(origin, mail, dest).catch(() => undefined));
+      else await sb.auth.signInWithOtp({
         email: mail,
         options: { shouldCreateUser: false, emailRedirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(dest)}` },
       });
