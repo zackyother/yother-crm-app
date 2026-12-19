@@ -3,17 +3,23 @@ import Link from "next/link";
 import { requireAgent } from "@/lib/supabase-server";
 import { centralToday, showCentral } from "@/lib/time";
 import { markConnectHandled } from "./connect-actions";
+import { backupReady } from "@/lib/backup";
 
 // Today: who's due for a touch, open deals, and new texts. Mirrors the Claude CRM's Today tab.
 export default async function Today() {
   const { sb } = await requireAgent();
   const today = centralToday();
-  const [{ data: due }, { data: deals }, { data: inbox }, { data: leads }] = await Promise.all([
+  const [{ data: due }, { data: deals }, { data: inbox }, { data: leads }, { data: backups }] = await Promise.all([
     sb.from("contacts").select("id,name,tier,next_touch,phone").lte("next_touch", today).order("next_touch").limit(25),
     sb.from("deals").select("id,address,stage,next_deadline_label,next_deadline_at").eq("status", "active").order("next_deadline_at"),
     sb.from("messages").select("id,body,created_at,contacts(name)").eq("direction", "in").order("created_at", { ascending: false }).limit(10),
     sb.from("connect_requests").select("id,name,interest,note,wants_texts,matched_existing,contact_id,created_at").is("handled_at", null).order("created_at", { ascending: false }).limit(25),
+    sb.from("backup_runs").select("status,started_at").order("started_at", { ascending: false }).limit(5),
   ]);
+  // Only speaks up when the nightly backup needs a look (failed, or nothing in 30 hours).
+  const lastOk = backups?.find((b) => b.status === "ok");
+  const backupIssue = backupReady() && (backups?.[0]?.status === "failed"
+    || (lastOk ? Date.now() - new Date(lastOk.started_at).getTime() > 30 * 3600000 : (backups?.length ?? 0) > 0));
   const why = { buying: "Buying", selling: "Selling", other: "Something else" } as Record<string, string>;
   const when = new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "America/Chicago" });
   return (
@@ -25,6 +31,9 @@ export default async function Today() {
         <div><b>{deals?.length ?? 0}</b><span>Active deals</span></div>
         <div><b>{inbox?.length ?? 0}</b><span>New texts</span></div>
       </div>
+      {backupIssue && (
+        <p className="card warn"><b>Your nightly backup needs a look.</b> <Link href="/console/backups">Open Backups</Link></p>
+      )}
       {!!leads?.length && (<>
         <h2>New from your sign-in page <span className="tag">{leads.length}</span></h2>
         <ul className="rows">{leads.map((l) => (

@@ -25,6 +25,7 @@ const REST = [
   { href: "/console/market", label: "Market" },
   { href: "/console/reports", label: "Reports" },
   { href: "/console/mls", label: "MLS feed" },
+  { href: "/console/backups", label: "Backups" },
   { href: "/homes", label: "Client view: Homes" },
 ];
 const Svg = ({ k }: { k: string }) => (
