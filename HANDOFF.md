@@ -36,3 +36,10 @@
 - When to move off the Claude CRM; it stays as a backup until he's happy.
 - How contacts opt in to texts before any send (TCPA).
 - Branding: Capstone Realty on client pages (Alabama rules, per the proposal) alongside Yother Realty.
+
+## Dec 19: text sign-up needs a YES reply (live)
+- Web form posts to /api/text-signup, which saves the sign-up and texts "reply YES to confirm" once (only once Twilio's settings are in Vercel).
+- The form alone never opts anyone in and never clears a STOP. Only a YES/START reply from that phone opts in (Twilio webhook), and it marks the sign-up confirmed.
+- Max 3 sign-ups per number per day (trigger), so the form can't be used to text-bomb a stranger.
+- Migration 0006_signup_confirm applied to production on Dec 19. 0005 (portal market) is still staging only; apply it before the rest of staging goes to main.
+- Only this fix went to main; the rest of staging (deals editor, reports, market tab, scheduled texts, portal styling) is still waiting for Zack's yes.

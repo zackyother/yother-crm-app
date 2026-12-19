@@ -26,8 +26,12 @@ export async function POST(req: Request) {
 
   if (match && STOP_WORDS.includes(word)) {
     await db.from("contacts").update({ sms_opted_out_at: new Date().toISOString() }).eq("id", match.id);
-  } else if (match && START_WORDS.includes(word)) {
-    await db.from("contacts").update({ sms_opted_in_at: new Date().toISOString(), sms_opted_out_at: null, sms_opt_in_source: "text reply" }).eq("id", match.id);
+  } else if (START_WORDS.includes(word)) {
+    // The person replied YES/START from their own phone: that is their own opt-in (or re-opt-in
+    // after a STOP), which carriers require us to honor. It also confirms a pending web sign-up.
+    const now = new Date().toISOString();
+    if (match) await db.from("contacts").update({ sms_opted_in_at: now, sms_opted_out_at: null, sms_opt_in_source: "text reply" }).eq("id", match.id);
+    if (form.From) await db.from("sms_signups").update({ confirmed_at: now }).eq("phone", form.From).is("confirmed_at", null);
   }
 
   await db.from("messages").insert({
