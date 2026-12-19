@@ -149,7 +149,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
               </li>
             </ul>
 
-            <DealDocuments dealId={d.id} docs={d.deal_documents ?? []} />
+            <DealDocuments dealId={d.id} docs={d.deal_documents ?? []} address={d.address ?? "this deal"} clients={d.deal_clients.map((c) => c.contacts?.name).filter((n): n is string => !!n)} />
 
             {d.kind === "sell" && (<>
               <h3>Offers</h3>

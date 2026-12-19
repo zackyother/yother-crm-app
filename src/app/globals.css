@@ -189,3 +189,6 @@ button.h-like:hover:not(:disabled):not(.on) { background:#fdf0f2; } button.h-pas
 .p-doc-icon { width:36px; height:36px; border-radius:10px; background:var(--tint); color:var(--accent); display:flex; align-items:center; justify-content:center; flex:none; }
 .docs-up { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
 .docs-up input[type=file] { max-width:16rem; }
+.docs-dest { flex-basis:100%; margin:0; padding:.5rem .7rem; border-radius:8px; background:var(--tint); font-size:.9rem; }
+.docs-pii { flex-basis:100%; margin:0; font-size:.85rem; color:#9a5b00; }
+.docs-shared { color:var(--green); font-size:.85rem; }

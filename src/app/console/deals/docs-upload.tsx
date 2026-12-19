@@ -6,7 +6,7 @@ import { DOC_ACCEPT, DOC_BUCKET, DOC_CATEGORIES, DOC_MAX_BYTES, docType, safeFil
 
 // Upload straight from the browser into the private bucket with Zack's own sign-in
 // (the bucket's rules let only the agent write), then mark the row ready.
-export function DocsUpload({ dealId }: { dealId: string }) {
+export function DocsUpload({ dealId, address, clients }: { dealId: string; address: string; clients: string }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const [category, setCategory] = useState<string>("Contract");
@@ -38,7 +38,7 @@ export function DocsUpload({ dealId }: { dealId: string }) {
       setMsg(`Could not upload: ${up.error.message}`); setBusy(false); return;
     }
     await sb.from("deal_documents").update({ status: "ready" }).eq("id", id);
-    setMsg(shared ? "Added. Clients on this deal can open it now." : "Added. Only you can see it until you share it.");
+    setMsg(shared && clients ? `Added. ${clients} can open it in their client hub.` : "Added. Only you can see it until you share it.");
     setLabel(""); if (fileRef.current) fileRef.current.value = "";
     setBusy(false); router.refresh();
   }
@@ -50,8 +50,13 @@ export function DocsUpload({ dealId }: { dealId: string }) {
         {DOC_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
       </select>
       <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Name clients see, like Home inspection report" aria-label="Name" />
-      <label className="check"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Clients can see it</label>
-      <button type="button" onClick={upload} disabled={busy}>Add document</button>
+      <label className="check"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Share with the clients on this deal</label>
+      <p className="docs-dest">
+        Saving to the private folder for <b>{address}</b>.{" "}
+        {!shared ? "Only you will see it. You can share it later." : clients ? <><b>{clients}</b> will be able to open it in their client hub.</> : "No client is linked to this deal yet, so only you will see it for now."}
+      </p>
+      <p className="docs-pii">Don&rsquo;t upload anything with Social Security, bank, card or ID numbers on it.</p>
+      <button type="button" onClick={upload} disabled={busy}>{shared && clients ? `Save and share with ${clients}` : "Save to folder (only you)"}</button>
       {msg && <span className="muted" role="status">{msg}</span>}
     </div>
   );
