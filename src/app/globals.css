@@ -471,3 +471,8 @@ body:has(.p-shell[data-theme=dark]) { background:#0B121A; }
 @keyframes cnFade { from { opacity:0 } to { opacity:1 } }
 @keyframes cnUp { from { transform:translateY(30px); opacity:.5 } to { transform:none; opacity:1 } }
 @media (prefers-reduced-motion:reduce) { .cn-sheet-wrap, .cn-sheet { animation:none; } }
+@media (max-width:760px) {
+  .views { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin-inline:-14px; padding:2px 14px; }
+  .views::-webkit-scrollbar { display:none; }
+  .views a { flex:none; padding:.5rem .9rem; }
+}
