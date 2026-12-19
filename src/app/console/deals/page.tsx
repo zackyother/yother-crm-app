@@ -1,6 +1,8 @@
 import { requireAgent } from "@/lib/supabase-server";
 import { showCentral, toCentralInput } from "@/lib/time";
 import { DealDocuments, type DealDoc } from "./deal-documents";
+import { InviteButton } from "./invite-button";
+import { addClients, linkDeals, saveSharedDates, unlinkDeals } from "./side-actions";
 import {
   addClient, addOffer, addStep, addTourHome, removeTourHome, deleteOffer, deleteStep, removeClient, saveDeal, setOfferStatus, toggleStep,
 } from "./actions";
@@ -11,27 +13,56 @@ type Deal = {
   id: string; kind: string; address: string | null; price: number | null; stage: number; stage_names: string[];
   next_deadline_label: string | null; next_deadline_at: string | null; latest_update: string | null;
   latest_update_at: string | null; closing_on: string | null; status: string; market_area: string | null;
+  property_id: string | null; source_buyer_home_id: string | null;
   mls_number: string | null; listing_key: string | null; photo_url: string | null;
   deal_homes: { id: string; address: string | null; mls_number: string | null; listing_key: string | null; tour_at: string | null; note: string | null; sort: number }[];
-  deal_clients: { contact_id: string; contacts: { name: string } | null }[];
+  deal_clients: { contact_id: string; contacts: { name: string; household: string | null } | null }[];
   deal_steps: Step[]; offers: Offer[]; deal_documents: DealDoc[];
 };
 
+const x0 = (m: { name: string }[]) => m[0]?.name ?? "";
 const fmt = (n?: number | null) => (n == null ? "" : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
 
 // Deals: everything a client sees on their deal page. Change a step, deadline or offer here and their page changes.
-export default async function Deals({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
-  const { show = "active" } = await searchParams;
+export default async function Deals({ searchParams }: { searchParams: Promise<{ show?: string; open?: string }> }) {
+  const { show = "active", open } = await searchParams;
   const { sb } = await requireAgent();
-  const [{ data }, { data: people }, { data: saleAreas }] = await Promise.all([
+  const [{ data }, { data: people }, { data: saleAreas }, { data: links }, { data: invites }, { data: activeDeals }] = await Promise.all([
     sb.from("deals")
-      .select("*, deal_clients(contact_id, contacts(name)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_homes(id,address,mls_number,listing_key,tour_at,note,sort), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error)")
+      .select("*, deal_clients(contact_id, contacts(name, household)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_homes(id,address,mls_number,listing_key,tour_at,note,sort), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error)")
       .eq("status", show === "closed" ? "closed" : "active")
       .order("created_at", { ascending: false }),
     sb.from("contacts").select("id,name").in("type", ["Buyer", "Seller"]).order("name"),
     sb.from("area_sales").select("area").limit(1000),
+    sb.from("deal_links").select("sell_deal_id, buy_deal_id"),
+    sb.from("client_invites").select("deal_id, contact_id, status, created_at, detail").order("created_at", { ascending: false }).limit(500),
+    sb.from("deals").select("id, kind, address, deal_clients(contacts(name)), deal_steps(label, due_at), closing_on").eq("status", "active"),
   ]);
   const deals = (data ?? []) as Deal[];
+  type Brief = { id: string; kind: string; address: string | null; closing_on: string | null; deal_clients: { contacts: { name: string } | null }[]; deal_steps: { label: string; due_at: string | null }[] };
+  const briefs = new Map(((activeDeals ?? []) as unknown as Brief[]).map((d) => [d.id, d]));
+  const otherSide = (id: string) => {
+    const l = links?.find((x) => x.sell_deal_id === id || x.buy_deal_id === id);
+    return l ? { sell: l.sell_deal_id as string, buy: l.buy_deal_id as string, other: (l.sell_deal_id === id ? l.buy_deal_id : l.sell_deal_id) as string } : null;
+  };
+  const linkedIds = new Set((links ?? []).flatMap((l) => [l.sell_deal_id, l.buy_deal_id]));
+  const names = (b?: Brief) => (b?.deal_clients ?? []).map((c) => c.contacts?.name).filter(Boolean).join(", ") || "no clients yet";
+  const stepDue = (b: Brief | undefined, re: RegExp) => b?.deal_steps.find((s) => re.test(s.label))?.due_at ?? null;
+
+  // Household mates of each deal's clients who aren't on the deal yet.
+  const households = [...new Set(deals.flatMap((d) => d.deal_clients.map((c) => c.contacts?.household?.trim().toLowerCase()).filter((h): h is string => !!h)))];
+  const { data: mates } = households.length
+    ? await sb.from("contacts").select("id, name, household").not("household", "is", null)
+    : { data: [] as { id: string; name: string; household: string | null }[] };
+  const matesFor = (d: Deal) => {
+    const hs = new Set(d.deal_clients.map((c) => c.contacts?.household?.trim().toLowerCase()).filter(Boolean));
+    const on = new Set(d.deal_clients.map((c) => c.contact_id));
+    return (mates ?? []).filter((m) => m.household && hs.has(m.household.trim().toLowerCase()) && !on.has(m.id));
+  };
+  const lastInvites = (d: Deal) => d.deal_clients.flatMap((c) => {
+    const i = invites?.find((x) => x.deal_id === d.id && x.contact_id === c.contact_id);
+    return i ? [{ name: c.contacts?.name ?? "", status: i.status as string, when: showCentral(i.created_at), detail: i.detail as string | null }] : [];
+  });
   const areas = [...new Set((saleAreas ?? []).map((r) => r.area as string))].sort();
 
   const ClientPicker = ({ name = "contact_id" }: { name?: string }) => (
@@ -72,14 +103,15 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
       <h1>Deals</h1>
       <datalist id="areas">{areas.map((a) => <option key={a} value={a} />)}</datalist>
       <p className="muted">
-        {show === "closed" ? <><a href="/console/deals">Active deals</a> · Closed</> : <>Active · <a href="?show=closed">Closed deals</a></>}
+        {show === "closed" ? <><a href="/console/deals">Under contract</a> · Closed</> : <>Under contract · <a href="?show=closed">Closed</a></>}
       </p>
-      {deals.length === 0 && <p className="muted">No {show === "closed" ? "closed" : "active"} deals yet.</p>}
+      {show !== "closed" && <p className="muted">A listing set to Under contract, or a buyer&rsquo;s home marked Under contract, shows up here on its own. Clients see nothing until you tap Invite.</p>}
+      {deals.length === 0 && <p className="muted">{show === "closed" ? "No closed deals yet." : "Nothing under contract right now."}</p>}
       {deals.map((d) => {
         const steps = [...(d.deal_steps ?? [])].sort((a, b) => a.sort - b.sort);
         const left = steps.filter((s) => !s.done).length;
         return (
-          <details key={d.id} className="card deal">
+          <details key={d.id} className="card deal" open={open === d.id} id={`deal-${d.id}`}>
             <summary>
               <b>{d.address}</b>
               <span className="tag">Step {d.stage} of {d.stage_names.length}: {d.stage_names[d.stage - 1]}</span>
@@ -87,7 +119,9 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
               {d.next_deadline_label && <span className="muted">{d.next_deadline_label}{d.next_deadline_at ? `, ${showCentral(d.next_deadline_at)}` : ""}</span>}
             </summary>
 
+            {(d.property_id || d.source_buyer_home_id) && <p className="muted">{d.property_id ? <>From your listing. <a href="/console/listings">Listings</a></> : <>From a home on their search. <a href="/console/buyers">Buyers</a></>}</p>}
             <DealForm d={d} />
+            {d.status === "active" && <p className="muted">Closed marks the listing Sold (or the buyer&rsquo;s home Bought) and makes these clients Past clients; documents stay. Cancelled puts the listing back to Active, or the buyer back to searching.</p>}
 
             <h3>Clients who can see this deal</h3>
             <ul className="rows">
@@ -97,8 +131,56 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
                   <form action={removeClient}><input type="hidden" name="deal_id" value={d.id} /><input type="hidden" name="contact_id" value={c.contact_id} /><button className="link">Remove</button></form>
                 </li>
               ))}
+              {(() => {
+                const m = matesFor(d);
+                return m.length ? (
+                  <li className="hint">
+                    <span>Same household: {m.map((x) => x.name).join(", ")}</span>
+                    <form action={addClients}><input type="hidden" name="deal_id" value={d.id} />{m.map((x) => <input key={x.id} type="hidden" name="contact_id" value={x.id} />)}<button className="link">{m.length > 1 ? "Add them" : `Add ${x0(m)}`}</button></form>
+                  </li>
+                ) : null;
+              })()}
               <li><form action={addClient} className="inline"><input type="hidden" name="deal_id" value={d.id} /><ClientPicker /><button>Add</button></form></li>
             </ul>
+            {d.status !== "cancelled" && <InviteButton dealId={d.id} count={d.deal_clients.length} last={lastInvites(d)} />}
+
+            {(() => {
+              const side = otherSide(d.id);
+              if (side) {
+                const sell = briefs.get(side.sell), buy = briefs.get(side.buy), other = briefs.get(side.other);
+                return (
+                  <div className="card side">
+                    <h3>Other side of this home <span className="muted">· only you see this</span></h3>
+                    <p><a href={`/console/deals?open=${side.other}#deal-${side.other}`}>{other?.address ?? "The other deal"}</a> <span className="muted">({other?.kind === "buy" ? "buyers" : "sellers"}: {names(other)})</span></p>
+                    {sell && buy ? (
+                      <form action={saveSharedDates}>
+                        <input type="hidden" name="sell_id" value={side.sell} /><input type="hidden" name="buy_id" value={side.buy} />
+                        <p className="muted">Set these once and both sides&rsquo; pages change. Offers, notes, updates and documents stay separate.</p>
+                        <div className="grid2">
+                          <label>Inspection deadline<input name="inspection" type="datetime-local" defaultValue={toCentralInput(stepDue(sell, /^inspection/i) ?? stepDue(buy, /^inspection/i))} /></label>
+                          <label>Appraisal<input name="appraisal" type="datetime-local" defaultValue={toCentralInput(stepDue(sell, /^appraisal/i) ?? stepDue(buy, /^appraisal/i))} /></label>
+                          <label>Final walk-through<input name="walkthrough" type="datetime-local" defaultValue={toCentralInput(stepDue(sell, /^final walk/i) ?? stepDue(buy, /^final walk/i))} /></label>
+                          <label>Closing date<input name="closing_on" type="date" defaultValue={sell.closing_on ?? buy.closing_on ?? ""} /></label>
+                          <label>Closing time (optional)<input name="closing" type="datetime-local" defaultValue={toCentralInput(stepDue(sell, /^closing/i) ?? stepDue(buy, /^closing/i))} /></label>
+                        </div>
+                        <div className="inline-actions"><button>Save for both sides</button></div>
+                      </form>
+                    ) : <p className="muted">Shared dates work while both deals are under contract.</p>}
+                    <form action={unlinkDeals}><input type="hidden" name="sell_id" value={side.sell} /><button className="link">Unlink</button></form>
+                  </div>
+                );
+              }
+              if (d.status !== "active") return null;
+              const options = [...briefs.values()].filter((b) => b.kind !== d.kind && !linkedIds.has(b.id));
+              return options.length ? (
+                <form action={linkDeals} className="inline side-link">
+                  <input type="hidden" name="deal_id" value={d.id} />
+                  <span className="muted">Representing the {d.kind === "sell" ? "buyers" : "sellers"} too?</span>
+                  <select name="other_id" defaultValue=""><option value="" disabled>Pick their deal</option>{options.map((o) => <option key={o.id} value={o.id}>{o.address} ({names(o)})</option>)}</select>
+                  <button className="link">Link the two sides</button>
+                </form>
+              ) : null;
+            })()}
 
             {d.mls_number && <p className="muted">{d.listing_key ? <>Linked to the MLS listing. <a href={`/homes/${encodeURIComponent(d.listing_key)}`}>See what the client sees</a></> : `MLS ${d.mls_number}: links on its own once the feed brings that listing in.`}</p>}
 

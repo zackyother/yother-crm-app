@@ -86,3 +86,20 @@ function trimTo(text: string, max: number) {
   if (t.length <= max) return /[.!?]$/.test(t) ? t : `${t}.`;
   return `${t.slice(0, max).replace(/\s+\S*$/, "")}...`;
 }
+
+// The invite a client gets when Zack taps Invite on their deal. Each person gets their own,
+// sent to their own phone or email, and signs in with their own code.
+export function inviteText(first: string, address: string, link: string) {
+  return `Hi ${first}, it's Zack Yother with Capstone Realty. Your page for ${address} is ready, with every step, date and document in one place. Sign in with this number: ${link}/login`;
+}
+
+export function inviteEmail(first: string, address: string, link: string, email: string) {
+  return {
+    subject: `Your page for ${address}`,
+    body:
+      `Hi ${first},\n\n` +
+      `Your page for ${address} is ready. It shows every step, date and document in one place.\n\n` +
+      `To sign in, open ${link}/login, tap Email and enter ${email}. You'll get a 6-digit code at this address. No password needed.\n\n` +
+      `Zack Yother\nCapstone Realty | 256-783-5077`,
+  };
+}

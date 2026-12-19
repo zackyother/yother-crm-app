@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { requireAgent } from "@/lib/supabase-server";
-import { centralToday } from "@/lib/time";
+import { centralToday, showCentral } from "@/lib/time";
+import { markConnectHandled } from "./connect-actions";
 
 // Today: who's due for a touch, open deals, and new texts. Mirrors the Claude CRM's Today tab.
 export default async function Today() {
   const { sb } = await requireAgent();
   const today = centralToday();
-  const [{ data: due }, { data: deals }, { data: inbox }] = await Promise.all([
+  const [{ data: due }, { data: deals }, { data: inbox }, { data: leads }] = await Promise.all([
     sb.from("contacts").select("id,name,tier,next_touch,phone").lte("next_touch", today).order("next_touch").limit(25),
     sb.from("deals").select("id,address,stage,next_deadline_label,next_deadline_at").eq("status", "active").order("next_deadline_at"),
     sb.from("messages").select("id,body,created_at,contacts(name)").eq("direction", "in").order("created_at", { ascending: false }).limit(10),
+    sb.from("connect_requests").select("id,name,interest,note,wants_texts,matched_existing,contact_id,created_at").is("handled_at", null).order("created_at", { ascending: false }).limit(25),
   ]);
+  const why = { buying: "Buying", selling: "Selling", other: "Something else" } as Record<string, string>;
   const when = new Date().toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "America/Chicago" });
   return (
     <>
@@ -21,6 +24,16 @@ export default async function Today() {
         <div><b>{deals?.length ?? 0}</b><span>Active deals</span></div>
         <div><b>{inbox?.length ?? 0}</b><span>New texts</span></div>
       </div>
+      {!!leads?.length && (<>
+        <h2>New from your sign-in page <span className="tag">{leads.length}</span></h2>
+        <ul className="rows">{leads.map((l) => (
+          <li key={l.id}>
+            <span><a href={`/console/contacts?id=${l.contact_id}`}>{l.name}</a> <span className="muted">{why[l.interest] ?? l.interest}{l.matched_existing ? " · already in your CRM (note added)" : " · new lead"}{l.wants_texts ? " · asked for texts" : ""}</span>{l.note && <><br /><span className="muted">&ldquo;{l.note}&rdquo;</span></>}</span>
+            <span className="muted">{showCentral(l.created_at)}</span>
+            <form action={markConnectHandled}><input type="hidden" name="id" value={l.id} /><button className="link">Done</button></form>
+          </li>
+        ))}</ul>
+      </>)}
       <h2>Stay in touch today</h2>
       <ul className="rows">{due?.map((c) => (
         <li key={c.id}><Link href={`/console/contacts?id=${c.id}`}>{c.name}</Link><span className="tag">{c.tier ?? "–"}</span><span className="muted">{c.next_touch}</span></li>

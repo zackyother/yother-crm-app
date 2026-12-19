@@ -1,11 +1,11 @@
 import { isStaging } from "@/lib/staging";
-import PhoneSignIn from "./phone-sign-in";
+import SignIn from "./sign-in";
 import StagingBox from "./staging-box";
 
-// One sign-in page for Zack and clients: enter a phone number, get a texted code.
+// One sign-in page for Zack and clients: a texted (or emailed) code, plus "Let's connect" for newcomers.
 // On the owner-only test copy it also offers sample sign-ins.
-export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  const { next } = await searchParams;
+export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; link?: string }> }) {
+  const { next, link } = await searchParams;
   return (
     <div className="p-shell">
       <main className="p-main p-login">
@@ -14,9 +14,9 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           <div><b className="p-name">Zack Yother</b><span className="p-sub">Licensed agent · Capstone Realty</span></div>
         </div>
         <h1 className="p-big">Your home, step by step.</h1>
-        <p className="p-lede">See where your sale or purchase stands, compare offers and keep up with the Huntsville market. Sign in with the mobile number Zack has for you. No password needed.</p>
+        <p className="p-lede">See where your sale or purchase stands, compare offers and keep up with the Huntsville market. Sign in with the mobile number or email Zack has for you. No password needed.</p>
         {isStaging() && <StagingBox />}
-        <section className="p-card"><PhoneSignIn next={next} /></section>
+        <SignIn next={next} linkExpired={link === "expired"} />
         <span className="p-fine p-center">Zack Yother · Brokered by Capstone Realty · Licensed by the Alabama Real Estate Commission</span>
       </main>
     </div>
