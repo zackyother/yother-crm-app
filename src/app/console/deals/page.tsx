@@ -24,26 +24,48 @@ type Deal = {
 };
 
 const x0 = (m: { name: string }[]) => m[0]?.name ?? "";
+// A deal is under contract once it reaches the "Under contract" step (step 3 in both the selling and buying step lists).
+const contractStep = (names: string[]) => (names.indexOf("Under contract") + 1) || 3;
+const isUnderContract = (d: { stage: number; stage_names: string[] }) => d.stage >= contractStep(d.stage_names);
+type View = "all" | "listings" | "buyers" | "contract" | "closed";
+const VIEWS: { key: View; label: string; empty: string }[] = [
+  { key: "all", label: "All active", empty: "No active deals right now." },
+  { key: "listings", label: "Listings", empty: "No listings before contract. Add one below as Selling, at Prep or Listed." },
+  { key: "buyers", label: "Buyers searching", empty: "No buyers searching. Add one below as Buying, at Prep." },
+  { key: "contract", label: "Under contract", empty: "Nothing under contract right now." },
+  { key: "closed", label: "Closed", empty: "No closed or cancelled deals yet." },
+];
+const inView = (v: View, d: { kind: string; stage: number; stage_names: string[]; status: string }) =>
+  v === "closed" ? d.status !== "active"
+  : d.status !== "active" ? false
+  : v === "listings" ? d.kind === "sell" && !isUnderContract(d)
+  : v === "buyers" ? d.kind === "buy" && !isUnderContract(d)
+  : v === "contract" ? isUnderContract(d)
+  : true;
+
 const fmt = (n?: number | null) => (n == null ? "" : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
 
 // Deals: everything a client sees on their deal page. Change a step, deadline or offer here and their page changes.
 export default async function Deals({ searchParams }: { searchParams: Promise<{ show?: string; open?: string }> }) {
-  const { show = "active", open } = await searchParams;
+  const { show: rawShow, open } = await searchParams;
+  const show: View = VIEWS.some((v) => v.key === rawShow) ? (rawShow as View) : "all";
   const { sb } = await requireAgent();
   const [{ data }, { data: people }, { data: saleAreas }, { data: links }, { data: invites }, { data: activeDeals }] = await Promise.all([
     sb.from("deals")
       .select("*, deal_clients(contact_id, contacts(name, household)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_homes(id,address,mls_number,listing_key,tour_at,note,sort), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error), listing_stats(stat_date,source,views,saves,shares,origin)")
-      .eq("status", show === "closed" ? "closed" : "active")
+      .in("status", show === "closed" ? ["closed", "cancelled"] : ["active"])
       .order("created_at", { ascending: false }),
     sb.from("contacts").select("id,name").in("type", ["Buyer", "Seller"]).order("name"),
     sb.from("area_sales").select("area").limit(1000),
     sb.from("deal_links").select("sell_deal_id, buy_deal_id"),
     sb.from("client_invites").select("deal_id, contact_id, status, created_at, detail").order("created_at", { ascending: false }).limit(500),
-    sb.from("deals").select("id, kind, address, deal_clients(contacts(name)), deal_steps(label, due_at), closing_on").eq("status", "active"),
+    sb.from("deals").select("id, kind, address, stage, stage_names, status, deal_clients(contacts(name)), deal_steps(label, due_at), closing_on"),
   ]);
-  const deals = (data ?? []) as Deal[];
+  const deals = ((data ?? []) as Deal[]).filter((d) => inView(show, d));
+  const allDeals = (activeDeals ?? []) as unknown as { id: string; kind: string; stage: number; stage_names: string[]; status: string }[];
+  const counts = Object.fromEntries(VIEWS.map((v) => [v.key, allDeals.filter((d) => inView(v.key, d)).length])) as Record<View, number>;
   type Brief = { id: string; kind: string; address: string | null; closing_on: string | null; deal_clients: { contacts: { name: string } | null }[]; deal_steps: { label: string; due_at: string | null }[] };
-  const briefs = new Map(((activeDeals ?? []) as unknown as Brief[]).map((d) => [d.id, d]));
+  const briefs = new Map(((activeDeals ?? []) as unknown as (Brief & { status: string })[]).filter((d) => d.status === "active").map((d) => [d.id, d]));
   const otherSide = (id: string) => {
     const l = links?.find((x) => x.sell_deal_id === id || x.buy_deal_id === id);
     return l ? { sell: l.sell_deal_id as string, buy: l.buy_deal_id as string, other: (l.sell_deal_id === id ? l.buy_deal_id : l.sell_deal_id) as string } : null;
@@ -72,12 +94,12 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
     <select name={name}><option value="">Pick a client</option>{people?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
   );
 
-  const DealForm = ({ d }: { d?: Deal }) => (
+  const DealForm = ({ d, kind = "sell" }: { d?: Deal; kind?: string }) => (
     <form action={saveDeal}>
       {d && <input type="hidden" name="id" value={d.id} />}
       <div className="grid2">
         <label>Address<input name="address" defaultValue={d?.address ?? ""} required /></label>
-        <label>Buying or selling<select name="kind" defaultValue={d?.kind ?? "sell"}><option value="sell">Selling</option><option value="buy">Buying</option></select></label>
+        <label>Buying or selling<select name="kind" defaultValue={d?.kind ?? kind}><option value="sell">Selling</option><option value="buy">Buying</option></select></label>
         <label>Price<input name="price" inputMode="numeric" defaultValue={d?.price ?? ""} /></label>
         <label>Area for recent sales<input name="market_area" defaultValue={d?.market_area ?? ""} placeholder="Madison" list="areas" /></label>
         <label>Where it stands<select name="stage" defaultValue={String(d?.stage ?? 1)}>
@@ -105,11 +127,21 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
     <>
       <h1>Deals</h1>
       <datalist id="areas">{areas.map((a) => <option key={a} value={a} />)}</datalist>
+      <nav className="views" aria-label="Which deals">
+        {VIEWS.map((v) => (
+          <a key={v.key} href={v.key === "all" ? "/console/deals" : `/console/deals?show=${v.key}`} aria-current={show === v.key ? "page" : undefined}>
+            {v.label} <span className="count">{counts[v.key]}</span>
+          </a>
+        ))}
+      </nav>
       <p className="muted">
-        {show === "closed" ? <><a href="/console/deals">Under contract</a> · Closed</> : <>Under contract · <a href="?show=closed">Closed</a></>}
+        {show === "listings" ? "Your listings before a contract (Prep or Listed). Documents and the Dotloop filing work the same here."
+          : show === "buyers" ? "Buyers still looking (Prep or Touring). Their documents and homes to see live here until they go under contract."
+          : show === "closed" ? "Closed and cancelled deals. Documents stay with each one."
+          : "A deal moves to Under contract when you set its step to Under contract, or when a listing or a buyer’s home is marked Under contract."}
+        {show !== "closed" && " Clients see nothing until you tap Invite."}
       </p>
-      {show !== "closed" && <p className="muted">A listing set to Under contract, or a buyer&rsquo;s home marked Under contract, shows up here on its own. Clients see nothing until you tap Invite.</p>}
-      {deals.length === 0 && <p className="muted">{show === "closed" ? "No closed deals yet." : "Nothing under contract right now."}</p>}
+      {deals.length === 0 && <p className="muted">{VIEWS.find((v) => v.key === show)?.empty}</p>}
       {deals.map((d) => {
         const steps = [...(d.deal_steps ?? [])].sort((a, b) => a.sort - b.sort);
         const left = steps.filter((s) => !s.done).length;
@@ -117,6 +149,8 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
           <details key={d.id} className="card deal" open={open === d.id} id={`deal-${d.id}`}>
             <summary>
               <b>{d.address}</b>
+              {show === "all" && <span className="tag">{d.kind === "sell" ? (isUnderContract(d) ? "Selling" : "Listing") : isUnderContract(d) ? "Buying" : "Searching"}</span>}
+              {d.status === "cancelled" ? <span className="tag tag-warn">Cancelled</span> : d.status === "closed" ? <span className="tag">Closed</span> : null}
               <span className="tag">Step {d.stage} of {d.stage_names.length}: {d.stage_names[d.stage - 1]}</span>
               <span className="muted">{d.deal_clients.map((c) => c.contacts?.name).filter(Boolean).join(", ") || "No client yet"}</span>
               {d.next_deadline_label && <span className="muted">{d.next_deadline_label}{d.next_deadline_at ? `, ${showCentral(d.next_deadline_at)}` : ""}</span>}
@@ -274,7 +308,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
         );
       })}
       <h2>New deal</h2>
-      <div className="card"><DealForm /></div>
+      <div className="card"><DealForm kind={show === "buyers" ? "buy" : "sell"} /></div>
     </>
   );
 }
