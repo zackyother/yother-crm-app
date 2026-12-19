@@ -51,7 +51,7 @@ export default async function Homes({ searchParams }: { searchParams: Promise<SP
     c = criteriaFromSaved(state.criteria);
     if (!sp.view && state.view === "map") view = "map";
   } else {
-    const sell = (deals ?? []).find((d) => d.kind === "sell" && d.status === "active");
+    const sell = isAgent ? null : (deals ?? []).find((d) => d.kind === "sell" && d.status === "active");
     c = sell?.market_area ? { area: String(sell.market_area).slice(0, 80) } : {};
   }
 

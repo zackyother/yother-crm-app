@@ -56,7 +56,9 @@ export default function SearchMap({ pins, liked, selected, hot, fitKey, onSelect
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const L = await import("leaflet");
+      const L = (await import("leaflet")).default;
+      // The cluster plugin attaches itself to a global L.
+      (window as unknown as { L: typeof L }).L = L;
       await import("leaflet.markercluster");
       if (cancelled || !el.current) return;
       const map = L.map(el.current, { zoomControl: true, scrollWheelZoom: true, attributionControl: true, preferCanvas: false });

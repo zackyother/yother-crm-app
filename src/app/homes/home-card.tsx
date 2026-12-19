@@ -39,6 +39,8 @@ export function Photo({ src, alt, eager }: { src: string | null; alt: string; ea
   }
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt={alt} loading={eager ? "eager" : "lazy"} decoding="async" className={state === "loading" ? "loading" : ""}
+    // A photo can finish loading before the page's scripts start; check once they do.
+    ref={(img) => { if (img?.complete && state === "loading") setState(img.naturalWidth ? "ok" : "bad"); }}
     onLoad={() => setState("ok")} onError={() => setState("bad")} />;
 }
 
