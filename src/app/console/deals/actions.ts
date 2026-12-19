@@ -120,3 +120,20 @@ export async function deleteOffer(form: FormData) {
   await sb.from("offers").delete().eq("id", text(form, "id"));
   done();
 }
+
+// Deal documents. Sharing changes only who can open the file; delete removes the file from storage too.
+export async function setDocumentShared(form: FormData) {
+  const sb = await agentOnly();
+  await sb.from("deal_documents").update({ visible_to_client: text(form, "shared") === "true" }).eq("id", text(form, "id"));
+  done();
+}
+
+export async function deleteDocument(form: FormData) {
+  const sb = await agentOnly();
+  const { data: doc } = await sb.from("deal_documents").select("storage_path").eq("id", text(form, "id")).maybeSingle();
+  if (!doc) return;
+  const { error } = await sb.storage.from("deal-documents").remove([doc.storage_path]);
+  if (error) throw new Error(`Could not delete the file: ${error.message}`);
+  await sb.from("deal_documents").delete().eq("id", text(form, "id"));
+  done();
+}

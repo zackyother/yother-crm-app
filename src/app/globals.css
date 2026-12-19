@@ -109,3 +109,10 @@ label.mini { margin:0; font-size:.75rem; } label.mini input { margin-top:.1rem; 
 .p-lede { margin:0; font-size:15px; line-height:1.5; color:var(--muted); }
 .p-center { text-align:center; }
 .p-card label { margin:.2rem 0 .8rem; } .p-card button:not(.link) { width:100%; min-height:48px; border-radius:12px; }
+
+/* Documents tab (client hub) and deal documents (console) */
+.p-doc-cat { display:block; margin:12px 0 2px; font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
+.p-doc-cat:first-child { margin-top:0; }
+.p-doc-icon { width:36px; height:36px; border-radius:10px; background:var(--tint); color:var(--accent); display:flex; align-items:center; justify-content:center; flex:none; }
+.docs-up { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+.docs-up input[type=file] { max-width:16rem; }

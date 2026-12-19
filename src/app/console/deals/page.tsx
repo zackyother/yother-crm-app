@@ -1,5 +1,6 @@
 import { requireAgent } from "@/lib/supabase-server";
 import { showCentral, toCentralInput } from "@/lib/time";
+import { DealDocuments, type DealDoc } from "./deal-documents";
 import {
   addClient, addOffer, addStep, deleteOffer, deleteStep, removeClient, saveDeal, setOfferStatus, toggleStep,
 } from "./actions";
@@ -11,7 +12,7 @@ type Deal = {
   next_deadline_label: string | null; next_deadline_at: string | null; latest_update: string | null;
   latest_update_at: string | null; closing_on: string | null; status: string; market_area: string | null;
   deal_clients: { contact_id: string; contacts: { name: string } | null }[];
-  deal_steps: Step[]; offers: Offer[];
+  deal_steps: Step[]; offers: Offer[]; deal_documents: DealDoc[];
 };
 
 const fmt = (n?: number | null) => (n == null ? "" : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
@@ -22,7 +23,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
   const { sb } = await requireAgent();
   const [{ data }, { data: people }, { data: saleAreas }] = await Promise.all([
     sb.from("deals")
-      .select("*, deal_clients(contact_id, contacts(name)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status)")
+      .select("*, deal_clients(contact_id, contacts(name)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error)")
       .eq("status", show === "closed" ? "closed" : "active")
       .order("created_at", { ascending: false }),
     sb.from("contacts").select("id,name").in("type", ["Buyer", "Seller"]).order("name"),
@@ -115,6 +116,8 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
                 </form>
               </li>
             </ul>
+
+            <DealDocuments dealId={d.id} docs={d.deal_documents ?? []} />
 
             {d.kind === "sell" && (<>
               <h3>Offers</h3>

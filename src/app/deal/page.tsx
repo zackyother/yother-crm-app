@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
 import { showCentral } from "@/lib/time";
 import { localNews, NEWS_SOURCE } from "@/lib/news";
+import { Documents } from "./documents";
 
 const ZACK_SMS = "sms:+12567835077";
 const ZACK_TEL = "tel:+12567835077";
@@ -22,16 +23,21 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   if (!user) redirect("/login");
 
   const { data: deals } = await sb.from("deals")
-    .select("id,kind,address,price,stage,stage_names,next_deadline_at,next_deadline_label,latest_update,latest_update_at,market_area")
-    .eq("status", "active");
+    .select("id,kind,status,address,price,stage,stage_names,next_deadline_at,next_deadline_label,latest_update,latest_update_at,market_area,closing_on")
+    .in("status", ["active", "closed"])
+    .order("status", { ascending: true })            // "active" sorts before "closed"
+    .order("closing_on", { ascending: false, nullsFirst: false });
+  // An active deal comes first. Once everything has closed, the hub stays open on the latest closed
+  // deal, so clients can still reach their documents.
   const deal = deals?.[0];
   const selling = deal?.kind === "sell";
+  const closed = deal?.status === "closed";
 
   if (!deal) {
     return (
       <div className="p-shell">
         <header className="p-hero"><span className="p-eyebrow">Zack Yother · Capstone Realty</span><span className="p-title">Nothing active right now</span></header>
-        <main className="p-main"><AgentCard /></main>
+        <main className="p-main">{await Documents({ sb })}<AgentCard /></main>
       </div>
     );
   }
@@ -40,7 +46,8 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   const pct = Math.round((deal.stage / stages.length) * 100);
   const tabs = [
     { key: "home", label: "Home", icon: <path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /> },
-    ...(selling ? [{ key: "offers", label: "Offers", icon: <><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></> }] : []),
+    ...(selling && !closed ? [{ key: "offers", label: "Offers", icon: <><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></> }] : []),
+    { key: "docs", label: "Documents", icon: <><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></> },
     { key: "market", label: "Market", icon: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></> },
   ];
   const current = tabs.some((t) => t.key === tab) ? tab : "home";
@@ -49,16 +56,20 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
     <div className="p-shell">
       {current === "home" && (
         <header className="p-hero">
-          <div className="p-row"><span className="p-eyebrow">{selling ? "Your listing" : "Your purchase"}</span>{deal.price && <span className="p-pill">{fmt(deal.price)}</span>}</div>
+          <div className="p-row"><span className="p-eyebrow">{closed ? (selling ? "Sold" : "Your home") : selling ? "Your listing" : "Your purchase"}</span>{deal.price && <span className="p-pill">{fmt(deal.price)}</span>}</div>
           <span className="p-title">{deal.address}</span>
-          <div className="p-row p-small"><span>Stage {deal.stage} of {stages.length} · {stages[deal.stage - 1]}</span><span>{pct}%</span></div>
-          <div className="p-track"><div style={{ width: `${pct}%` }} /></div>
+          {closed ? (
+            <div className="p-row p-small"><span>Closed{deal.closing_on ? ` ${day(deal.closing_on)}` : ""}. Your papers stay in Documents.</span></div>
+          ) : (<>
+            <div className="p-row p-small"><span>Stage {deal.stage} of {stages.length} · {stages[deal.stage - 1]}</span><span>{pct}%</span></div>
+            <div className="p-track"><div style={{ width: `${pct}%` }} /></div>
+          </>)}
         </header>
       )}
       {current !== "home" && (
         <header className="p-head">
-          <div><h1>{current === "offers" ? "Offers" : "Your market"}</h1>
-            <span className="p-sub">{current === "offers" ? "Presented by Zack Yother" : deal.market_area ? `${deal.market_area} and around Huntsville` : "Around Huntsville"}</span></div>
+          <div><h1>{current === "offers" ? "Offers" : current === "docs" ? "Your documents" : "Your market"}</h1>
+            <span className="p-sub">{current === "offers" ? "Presented by Zack Yother" : current === "docs" ? "Kept here for good, even after closing" : deal.market_area ? `${deal.market_area} and around Huntsville` : "Around Huntsville"}</span></div>
           <Avatar small />
         </header>
       )}
@@ -66,6 +77,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
       <main className="p-main">
         {current === "home" && await Home({ sb, deal })}
         {current === "offers" && await Offers({ sb, dealId: deal.id, picked: pickedOffer })}
+        {current === "docs" && await Documents({ sb })}
         {current === "market" && await Market({ sb, area: deal.market_area })}
       </main>
 
