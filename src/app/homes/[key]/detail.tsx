@@ -118,10 +118,10 @@ export function AskButtons({ listingKey, address, canAsk, sold, reaction: r0, ca
     <>
       <div className="hd-cta">
         {canAsk ? (<>
-          <button type="button" className="hs-ghost" onClick={() => setSheet("question")}>Ask Zack about this home</button>
+          <button type="button" className="hs-ghost" onClick={() => setSheet("question")}><span className="hd-lg">Ask Zack about this home</span><span className="hd-sm">Ask Zack</span></button>
           {!sold && <button type="button" onClick={() => setSheet("tour")}>Request a tour</button>}
         </>) : (<>
-          <a className="p-btn2" href={text(`Question about ${address}: `)}>Ask Zack about this home</a>
+          <a className="p-btn2" href={text(`Question about ${address}: `)}><span className="hd-lg">Ask Zack about this home</span><span className="hd-sm">Ask Zack</span></a>
           {!sold && <a className="p-btn" href={text(`I'd like to see ${address}. `)}>Request a tour</a>}
         </>)}
         {canReact && <button type="button" className="hc-pass" onClick={pass}>{reaction === "pass" ? "Show this home again" : "Not for me"}</button>}
