@@ -45,6 +45,7 @@ export function shortAddress(address?: string | null) {
 export type TemplateContext = {
   first: string; address: string; link: string; update?: string | null;
   nextStep?: string | null; deadline?: string | null; kind?: "buy" | "sell";
+  reach?: string | null;          // "486 views and 14 saves this week, up 12% from the week before"
 };
 
 export type Template = { key: string; label: string; forKind?: "buy" | "sell"; build: (c: TemplateContext) => string };
@@ -72,6 +73,11 @@ export const TEMPLATES: Template[] = [
     build: (c) => `${c.first}, you have a new offer on ${c.address}. The terms are on your page: ${c.link} Call me when you've had a look.`,
   },
   {
+    // Weekly seller update. Only sent after Twilio clears, Zack reviews it, and the seller opted in.
+    key: "reach", label: "Weekly listing views", forKind: "sell",
+    build: (c) => `Hi ${c.first}, ${c.address} had ${c.reach ?? "[views and saves this week]"}. See it site by site: ${c.link}`,
+  },
+  {
     key: "homes", label: "New homes to look at", forKind: "buy",
     build: (c) => `Hi ${c.first}, I found some homes I think you'll like. Tap the ones you love or pass on: ${c.link}/homes`,
   },
@@ -85,4 +91,21 @@ function trimTo(text: string, max: number) {
   const t = text.replace(/\s+/g, " ").trim();
   if (t.length <= max) return /[.!?]$/.test(t) ? t : `${t}.`;
   return `${t.slice(0, max).replace(/\s+\S*$/, "")}...`;
+}
+
+// The invite a client gets when Zack taps Invite on their deal. Each person gets their own,
+// sent to their own phone or email, and signs in with their own code.
+export function inviteText(first: string, address: string, link: string) {
+  return `Hi ${first}, it's Zack Yother with Capstone Realty. Your page for ${address} is ready, with every step, date and document in one place. Sign in with this number: ${link}/login`;
+}
+
+export function inviteEmail(first: string, address: string, link: string, email: string) {
+  return {
+    subject: `Your page for ${address}`,
+    body:
+      `Hi ${first},\n\n` +
+      `Your page for ${address} is ready. It shows every step, date and document in one place.\n\n` +
+      `To sign in, open ${link}/login, tap Email and enter ${email}. You'll get a 6-digit code at this address. No password needed.\n\n` +
+      `Zack Yother\nCapstone Realty | 256-783-5077`,
+  };
 }

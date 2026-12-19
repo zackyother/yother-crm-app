@@ -7,6 +7,7 @@ import { PortalTabs } from "@/components/portal-tabs";
 import { ListingPhoto, StatusBadge } from "@/components/idx";
 import { shownAddress } from "@/lib/mls";
 import { Documents } from "./documents";
+import { ListingReach } from "./reach";
 
 const ZACK_SMS = "sms:+12567835077";
 const ZACK_TEL = "tel:+12567835077";
@@ -88,7 +89,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
       )}
 
       <main className="p-main">
-        {current === "home" && await Home({ sb, deal })}
+        {current === "home" && await Home({ sb, deal, reach: selling && !closed })}
         {current === "offers" && await Offers({ sb, dealId: deal.id, picked: pickedOffer })}
         {current === "docs" && await Documents({ sb })}
         {current === "market" && await Market({ sb, area: deal.market_area, selling })}
@@ -103,9 +104,9 @@ type SB = Awaited<ReturnType<typeof supabaseServer>>;
 type TourListing = { listing_key: string; list_price: number | null; primary_photo_url: string | null; bedrooms_total: number | null; bathrooms_total_integer: number | null; standard_status: string | null; unparsed_address: string | null; city: string | null; internet_address_display_yn: boolean };
 type DealRow = { id: string; latest_update: string | null; latest_update_at: string | null; next_deadline_label: string | null; next_deadline_at: string | null };
 
-async function Home({ sb, deal }: { sb: SB; deal: DealRow }) {
+async function Home({ sb, deal, reach }: { sb: SB; deal: DealRow; reach?: boolean }) {
   const [{ data: steps }, { data: tours }] = await Promise.all([
-    sb.from("deal_steps").select("label,due_at,done").eq("deal_id", deal.id).order("sort"),
+    sb.from("deal_steps").select("label,due_at,done,done_at").eq("deal_id", deal.id).order("sort"),
     sb.from("deal_homes").select("id,address,tour_at,note,listing_key,listings(listing_key,list_price,primary_photo_url,bedrooms_total,bathrooms_total_integer,standard_status,unparsed_address,city,internet_address_display_yn)").eq("deal_id", deal.id).order("sort"),
   ]);
   const open = (steps ?? []).filter((s) => !s.done);
@@ -123,13 +124,14 @@ async function Home({ sb, deal }: { sb: SB; deal: DealRow }) {
         <p className="p-body">{deal.latest_update}</p>
       </section>
     )}
+    {reach && await ListingReach({ sb, dealId: deal.id })}
     {!!steps?.length && (
       <section className="p-card p-flush">
         <div className="p-row"><h2>Your next steps</h2><span className="p-sub">{doneCount} of {steps.length} done</span></div>
         {steps.map((s, i) => (
           <div key={i} className={`p-task${s.done ? " is-done" : ""}`}>
             <span className="p-dot">{s.done && <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>}</span>
-            <span className="p-task-text"><span>{s.label}</span>{s.due_at && !s.done && <span className="p-sub">Due {showCentral(s.due_at)}</span>}</span>
+            <span className="p-task-text"><span>{s.label}</span>{s.due_at && !s.done && <span className="p-sub">Due {showCentral(s.due_at)}</span>}{s.done && s.done_at && <span className="p-sub">Done {new Date(s.done_at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}</span>}</span>
           </div>
         ))}
       </section>

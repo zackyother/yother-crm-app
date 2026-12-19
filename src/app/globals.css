@@ -192,3 +192,44 @@ button.h-like:hover:not(:disabled):not(.on) { background:#fdf0f2; } button.h-pas
 .docs-dest { flex-basis:100%; margin:0; padding:.5rem .7rem; border-radius:8px; background:var(--tint); font-size:.9rem; }
 .docs-pii { flex-basis:100%; margin:0; font-size:.85rem; color:#9a5b00; }
 .docs-shared { color:var(--green); font-size:.85rem; }
+
+/* Sign-in: phone/email switch and the Let's connect form */
+.p-seg { display:flex; gap:4px; padding:4px; background:var(--bg); border-radius:12px; margin-bottom:.4rem; }
+.p-card .p-seg button { flex:1; min-height:40px; width:auto; background:none; color:var(--muted); border-radius:9px; font-size:14px; }
+.p-card .p-seg button.on { background:#fff; color:var(--accent); box-shadow:0 1px 3px rgba(20,32,43,.12); }
+.p-card .p-seg button:hover:not(:disabled) { background:#fff; }
+.p-connect-cta { gap:6px; } .p-connect-cta .p-btn2 { width:100%; min-height:48px; margin-top:6px; }
+.p-card .p-btn2:hover:not(:disabled) { background:var(--tint); }
+.p-choice { border:0; padding:0; margin:.2rem 0 .8rem; display:flex; flex-wrap:wrap; gap:8px; }
+.p-choice legend { font-size:.9rem; color:var(--muted); margin-bottom:6px; padding:0; }
+.p-choice label { margin:0; flex:1; min-width:96px; display:flex; align-items:center; justify-content:center; min-height:44px; border:1.5px solid var(--line); border-radius:12px; color:var(--ink); font-weight:600; font-size:14px; cursor:pointer; }
+.p-choice label.on { border-color:var(--accent); color:var(--accent); background:var(--tint); }
+.p-choice input { position:absolute; opacity:0; width:1px; height:1px; }
+.p-choice label:focus-within { outline:2px solid var(--accent); outline-offset:2px; }
+.p-consent { font-size:12px; line-height:1.45; color:var(--muted); } .p-consent b { color:var(--ink); }
+.p-hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
+
+/* Deals: invites, household hint, the other side of the same home */
+.tag-warn { background:var(--warn); color:#7a5200; }
+a.btn-sm { background:var(--accent); color:#fff; border-radius:8px; padding:.3rem .7rem; font-weight:600; font-size:.85rem; }
+.invite { margin:.75rem 0; } .invite .rows { margin-top:.5rem; }
+.rows li.hint { background:var(--tint); }
+.card.side { background:var(--bg); } .card.side h3 { margin-top:0; }
+.side-link { margin:.75rem 0; }
+.contract { margin:.4rem 0; flex-wrap:wrap; } .contract details { font-size:.85rem; } .contract summary { cursor:pointer; }
+.rows li .contract { flex:none; margin:0; }
+
+/* Listing reach card (seller page) */
+.p-sample { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; background:var(--warn); color:#6b5400; border-radius:999px; padding:3px 8px; }
+.p-reach-big { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.p-reach-big b { font-family:var(--font-display), sans-serif; font-size:34px; line-height:1; }
+.p-reach-big > span { font-size:14px; }
+.p-reach-trend { margin:0; font-size:14px; color:var(--muted); } .p-reach-trend.up { color:var(--green); font-weight:600; } .p-reach-trend.down { color:#9a4a12; }
+.p-bars { display:flex; flex-direction:column; gap:8px; }
+.p-bar-row { display:grid; grid-template-columns:96px 1fr 52px; align-items:center; gap:8px; font-size:14px; }
+.p-bar { height:10px; border-radius:5px; background:var(--bg); overflow:hidden; } .p-bar > span { display:block; height:10px; border-radius:5px; background:var(--accent); }
+.p-bar-num { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+/* Listing reach (console) */
+.reach { margin:.5rem 0; } .reach table { width:100%; border-collapse:collapse; font-size:.85rem; }
+.reach th, .reach td { text-align:right; padding:.25rem .4rem; border-top:1px solid var(--line); font-variant-numeric:tabular-nums; }
+.reach th:first-child, .reach td:first-child { text-align:left; }
