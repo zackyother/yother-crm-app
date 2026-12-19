@@ -6,7 +6,7 @@ import { localNews, NEWS_SOURCE } from "@/lib/news";
 import { PortalTabs } from "@/components/portal-tabs";
 import { ListingPhoto, StatusBadge } from "@/components/idx";
 import { shownAddress } from "@/lib/mls";
-import { stageHelp, stageNames } from "@/lib/stages";
+import { stageHelp, stageNames, stageNeed } from "@/lib/stages";
 import { Documents } from "./documents";
 import { ListingReach } from "./reach";
 import { Vendors } from "./vendors";
@@ -204,7 +204,9 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
         <div className="c-quick">
           <a href={ZACK_SMS}><Icon d={ICON.chat} /><span>Text Zack</span></a>
           <a href={ZACK_TEL}><Icon d={ICON.phone} /><span>Call</span></a>
-          <Link href={keep("/deal?tab=docs")}><Icon d={ICON.folder} /><span>Documents{docCount ? ` · ${docCount}` : ""}</span></Link>
+          {!selling && !closed && stageIdx < 2 && !docCount
+            ? <Link href="/homes"><Icon d={ICON.search} /><span>Browse homes</span></Link>
+            : <Link href={keep("/deal?tab=docs")}><Icon d={ICON.folder} /><span>Documents{docCount ? ` · ${docCount}` : ""}</span></Link>}
         </div>
       </div>
     </section>
@@ -249,7 +251,7 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
                 <div>
                   <span className="c-tl-label">{s.label}{isNext && <span className="c-now">Up next</span>}</span>
                   {s.done && s.done_at && <span className="p-sub">Done {new Date(s.done_at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}</span>}
-                  {!s.done && s.due_at && <span className="p-sub">{showCentral(s.due_at)}</span>}
+                  {!s.done && s.due_at && <span className="p-sub">{[tileParts(s.due_at).weekday, `${tileParts(s.due_at).month} ${tileParts(s.due_at).day}`, tileParts(s.due_at).time].filter(Boolean).join(", ")}</span>}
                 </div>
               </li>
             );
@@ -309,7 +311,7 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
       </section>
     )}
 
-    {await Vendors({ sb, dealId: deal.id, limit: 4 })}
+    {await Vendors({ sb, dealId: deal.id, limit: 4, focus: closed ? null : stageNeed(deal.kind, stage) })}
 
     <AgentCard />
     <form action="/logout" method="post" className="p-signout"><button className="link">Sign out</button></form>

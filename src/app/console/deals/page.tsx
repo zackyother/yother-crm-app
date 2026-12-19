@@ -5,6 +5,7 @@ import { InviteButton } from "./invite-button";
 import { addClients, linkDeals, saveSharedDates, unlinkDeals } from "./side-actions";
 import { ReachPanel } from "../reach/reach-panel";
 import type { ReachRow } from "@/lib/reach";
+import { addDealVendor, removeDealVendor } from "../vendors/actions";
 import {
   addClient, addOffer, addStep, addTourHome, removeTourHome, deleteOffer, deleteStep, removeClient, saveDeal, setOfferStatus, toggleStep,
 } from "./actions";
@@ -20,7 +21,7 @@ type Deal = {
   deal_homes: { id: string; address: string | null; mls_number: string | null; listing_key: string | null; tour_at: string | null; note: string | null; sort: number }[];
   deal_clients: { contact_id: string; contacts: { name: string; household: string | null } | null }[];
   deal_steps: Step[]; offers: Offer[]; deal_documents: DealDoc[];
-  show_reach?: boolean; listing_stats?: ReachRow[];
+  show_reach?: boolean; listing_stats?: ReachRow[]; deal_vendors?: { vendor_id: string }[];
 };
 
 const x0 = (m: { name: string }[]) => m[0]?.name ?? "";
@@ -52,7 +53,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
   const { sb } = await requireAgent();
   const [{ data }, { data: people }, { data: saleAreas }, { data: links }, { data: invites }, { data: activeDeals }] = await Promise.all([
     sb.from("deals")
-      .select("*, deal_clients(contact_id, contacts(name, household)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_homes(id,address,mls_number,listing_key,tour_at,note,sort), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error), listing_stats(stat_date,source,views,saves,shares,origin)")
+      .select("*, deal_clients(contact_id, contacts(name, household)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_homes(id,address,mls_number,listing_key,tour_at,note,sort), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error), listing_stats(stat_date,source,views,saves,shares,origin), deal_vendors(vendor_id)")
       .in("status", show === "closed" ? ["closed", "cancelled"] : ["active"])
       .order("created_at", { ascending: false }),
     sb.from("contacts").select("id,name").in("type", ["Buyer", "Seller"]).order("name"),
@@ -62,6 +63,9 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
     sb.from("deals").select("id, kind, address, stage, stage_names, status, deal_clients(contacts(name)), deal_steps(label, due_at), closing_on"),
   ]);
   const deals = ((data ?? []) as Deal[]).filter((d) => inView(show, d));
+  const { data: vendorRows } = await sb.from("recommended_vendors").select("id, category, active, contacts(name, company)").order("category");
+  const vendorList = (vendorRows ?? []) as unknown as { id: string; category: string; active: boolean; contacts: { name: string; company: string | null } | null }[];
+  const vendorName = (id: string) => { const v = vendorList.find((x) => x.id === id); return v ? `${v.contacts?.name ?? ""} (${v.category})` : "Vendor"; };
   const allDeals = (activeDeals ?? []) as unknown as { id: string; kind: string; stage: number; stage_names: string[]; status: string }[];
   const counts = Object.fromEntries(VIEWS.map((v) => [v.key, allDeals.filter((d) => inView(v.key, d)).length])) as Record<View, number>;
   type Brief = { id: string; kind: string; address: string | null; closing_on: string | null; deal_clients: { contacts: { name: string } | null }[]; deal_steps: { label: string; due_at: string | null }[] };
@@ -180,6 +184,19 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
               <li><form action={addClient} className="inline"><input type="hidden" name="deal_id" value={d.id} /><ClientPicker /><button>Add</button></form></li>
             </ul>
             {d.status !== "cancelled" && <InviteButton dealId={d.id} count={d.deal_clients.length} last={lastInvites(d)} />}
+
+            <h3>Vendors on this deal <span className="muted">· shown first on the client&rsquo;s page as &ldquo;On your deal&rdquo;</span></h3>
+            <ul className="rows">
+              {(d.deal_vendors ?? []).map((v) => (
+                <li key={v.vendor_id}><span>{vendorName(v.vendor_id)}</span>
+                  <form action={removeDealVendor}><input type="hidden" name="deal_id" value={d.id} /><input type="hidden" name="vendor_id" value={v.vendor_id} /><button className="link">Remove</button></form></li>
+              ))}
+              <li>{vendorList.length ? (
+                <form action={addDealVendor} className="inline"><input type="hidden" name="deal_id" value={d.id} />
+                  <select name="vendor_id" defaultValue=""><option value="" disabled>Pick a recommended vendor</option>{vendorList.filter((v) => v.active && !(d.deal_vendors ?? []).some((x) => x.vendor_id === v.id)).map((v) => <option key={v.id} value={v.id}>{v.contacts?.name} ({v.category})</option>)}</select>
+                  <button>Add</button></form>
+              ) : <span className="muted">Recommend vendors first on <a href="/console/vendors">Vendors</a>.</span>}</li>
+            </ul>
 
             {(() => {
               const side = otherSide(d.id);

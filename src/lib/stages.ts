@@ -34,3 +34,12 @@ export function stageHelp(kind: string, name: string | undefined): string | null
   const key = name.trim().toLowerCase();
   return (kind === "buy" ? BUY : SELL)[key] ?? null;
 }
+
+// Which kind of vendor a client most likely needs at this step, so "People Zack trusts" leads
+// with it (a lender while getting pre-approved, an inspector once under contract, movers at closing).
+const SELL_NEED: Record<string, string> = { prep: "Handyman", listed: "Cleaning", "under contract": "Handyman", inspection: "Handyman", appraisal: "Movers", closing: "Movers" };
+const BUY_NEED: Record<string, string> = { "pre-approval": "Lender", touring: "Lender", "under contract": "Home inspector", inspection: "Home inspector", appraisal: "Insurance", closing: "Movers" };
+export function stageNeed(kind: string, name: string | undefined): string | null {
+  if (!name) return null;
+  return (kind === "buy" ? BUY_NEED : SELL_NEED)[name.trim().toLowerCase()] ?? null;
+}

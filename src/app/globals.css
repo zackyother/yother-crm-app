@@ -261,6 +261,7 @@ a.btn-sm { background:var(--accent); color:#fff; border-radius:8px; padding:.3re
 /* Switch between two homes (buying and selling at once) */
 .c-switch { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; margin:0 -2px; padding:2px; }
 .c-switch a { flex:1; min-width:140px; display:flex; flex-direction:column; gap:2px; padding:10px 14px; border-radius:14px; background:var(--card); border:1.5px solid var(--line); color:var(--ink); font-weight:600; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.c-switch a > span:last-child { overflow:hidden; text-overflow:ellipsis; }
 .c-switch a.on { border-color:var(--accent-ink); box-shadow:0 0 0 1px var(--accent-ink) inset; }
 
 /* The deal card */
@@ -428,3 +429,6 @@ body:has(.p-shell[data-theme=dark]) { background:#0B121A; }
 .p-shell[data-theme=dark] .c-cat-closing, .p-shell[data-theme=dark] .c-cat-disclosures { color:#F0C26B; }
 .p-shell { color:var(--ink); }
 @media (prefers-reduced-motion: reduce) { .c-chev, .p-track div { transition:none; } }
+.vendor-row > div { flex:1; }
+.card.side summary { cursor:pointer; display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+.card.side[open] summary { margin-bottom:.5rem; }

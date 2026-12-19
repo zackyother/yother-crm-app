@@ -41,7 +41,7 @@ export async function Documents({ sb }: { sb: SB }) {
               <span className="p-label p-doc-cat">{cat}</span>
               {list.map((d) => (
                 <a key={d.id} className="p-task p-link" href={`/api/documents/${d.id}`} target="_blank" rel="noopener noreferrer">
-                  <span className="p-doc-icon" aria-hidden="true">
+                  <span className={`p-doc-icon c-cat-${d.category.toLowerCase().replace(/\W+/g, "")}`} aria-hidden="true">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5" /></svg>
                   </span>
                   <span className="p-task-text"><span>{d.label}</span><span className="p-sub">Added {when(d.uploaded_at)}{d.size_bytes ? ` · ${docSize(d.size_bytes)}` : ""}</span></span>

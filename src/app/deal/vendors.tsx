@@ -10,14 +10,17 @@ const initials = (s: string) => s.split(/\s+/).filter(Boolean).slice(0, 2).map((
 // "People Zack trusts": vendors he recommends, grouped by what they do. Anyone working on this
 // deal comes first. A short, scannable card beats a directory: name, company, one line on why,
 // and big tap targets, so a client can call the inspector from the parking lot.
-export async function Vendors({ sb, dealId, limit }: { sb: SB; dealId: string; limit?: number }) {
+export async function Vendors({ sb, dealId, limit, focus }: { sb: SB; dealId: string; limit?: number; focus?: string | null }) {
   const { data } = await sb.rpc("client_vendors", { p_deal: dealId });
   const vendors = (data ?? []) as Vendor[];
   if (!vendors.length) return null;
-  const shown = limit ? vendors.slice(0, limit) : vendors;
+  // On your deal first, then whoever fits the client's current step, then everyone else.
+  const rank = (v: Vendor) => (v.on_deal ? 0 : v.category === focus ? 1 : 2);
+  const sorted = vendors.map((v, i) => ({ v, i })).sort((a, b) => rank(a.v) - rank(b.v) || a.i - b.i).map((x) => x.v);
+  const shown = limit ? sorted.slice(0, limit) : sorted;
   const groups: [string, Vendor[]][] = [];
   for (const v of shown) {
-    const key = v.on_deal ? "On your deal" : v.category;
+    const key = v.on_deal ? "On your deal" : v.category === focus ? `${v.category} · for this step` : v.category;
     const g = groups.find(([k]) => k === key);
     if (g) g[1].push(v); else groups.push([key, [v]]);
   }
