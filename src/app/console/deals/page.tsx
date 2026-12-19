@@ -3,6 +3,8 @@ import { showCentral, toCentralInput } from "@/lib/time";
 import { DealDocuments, type DealDoc } from "./deal-documents";
 import { InviteButton } from "./invite-button";
 import { addClients, linkDeals, saveSharedDates, unlinkDeals } from "./side-actions";
+import { ReachPanel } from "../reach/reach-panel";
+import type { ReachRow } from "@/lib/reach";
 import {
   addClient, addOffer, addStep, addTourHome, removeTourHome, deleteOffer, deleteStep, removeClient, saveDeal, setOfferStatus, toggleStep,
 } from "./actions";
@@ -18,6 +20,7 @@ type Deal = {
   deal_homes: { id: string; address: string | null; mls_number: string | null; listing_key: string | null; tour_at: string | null; note: string | null; sort: number }[];
   deal_clients: { contact_id: string; contacts: { name: string; household: string | null } | null }[];
   deal_steps: Step[]; offers: Offer[]; deal_documents: DealDoc[];
+  show_reach?: boolean; listing_stats?: ReachRow[];
 };
 
 const x0 = (m: { name: string }[]) => m[0]?.name ?? "";
@@ -29,7 +32,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
   const { sb } = await requireAgent();
   const [{ data }, { data: people }, { data: saleAreas }, { data: links }, { data: invites }, { data: activeDeals }] = await Promise.all([
     sb.from("deals")
-      .select("*, deal_clients(contact_id, contacts(name, household)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_homes(id,address,mls_number,listing_key,tour_at,note,sort), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error)")
+      .select("*, deal_clients(contact_id, contacts(name, household)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_homes(id,address,mls_number,listing_key,tour_at,note,sort), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error), listing_stats(stat_date,source,views,saves,shares,origin)")
       .eq("status", show === "closed" ? "closed" : "active")
       .order("created_at", { ascending: false }),
     sb.from("contacts").select("id,name").in("type", ["Buyer", "Seller"]).order("name"),
@@ -230,6 +233,8 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
                 </form>
               </li>
             </ul>
+
+            {d.kind === "sell" && <ReachPanel rows={d.listing_stats ?? []} address={d.address ?? ""} dealId={d.id} shown={d.show_reach !== false} />}
 
             <DealDocuments dealId={d.id} docs={d.deal_documents ?? []} address={d.address ?? "this deal"} clients={d.deal_clients.map((c) => c.contacts?.name).filter((n): n is string => !!n)} />
 
