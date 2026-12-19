@@ -110,6 +110,79 @@ label.mini { margin:0; font-size:.75rem; } label.mini input { margin-top:.1rem; 
 .p-center { text-align:center; }
 .p-card label { margin:.2rem 0 .8rem; } .p-card button:not(.link) { width:100%; min-height:48px; border-radius:12px; }
 
+/* Text composer */
+.tpl { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:.5rem; }
+button.chip { background:var(--tint); color:var(--accent); font-weight:500; font-size:.82rem; padding:.3rem .65rem; border-radius:999px; }
+button.chip:hover:not(:disabled) { background:#d8e2ee; }
+.counter { font-size:.8rem; margin:-.2rem 0 .4rem; } .warn-text { color:#9a5b00; font-weight:600; }
+
+/* Client portal: deal photo and tour list */
+.p-hero-photo { position:relative; background:var(--accent); }
+.p-hero-img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; }
+.p-hero-status { position:absolute; left:16px; bottom:12px; }
+.p-hero-link { color:#fff; font-size:13px; opacity:.9; text-decoration:underline; text-underline-offset:3px; }
+.p-thumb { width:64px; height:48px; border-radius:8px; object-fit:cover; flex:none; }
+.p-thumb.h-photo-empty span { display:none; } .p-thumb.h-photo-empty svg { width:22px; height:22px; }
+.p-tabs a { min-width:0; }
+.p-note.p-note { margin:0; }
+
+/* Homes search (IDX) */
+.h-chips { display:flex; gap:8px; overflow-x:auto; padding-bottom:2px; }
+.h-chip { display:flex; align-items:center; gap:2px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:4px 4px 4px 12px; font-size:13px; font-weight:600; white-space:nowrap; }
+.h-chip form { margin:0; } .h-chip button.link { color:var(--muted); font-size:16px; padding:0 6px; }
+.h-filters { padding:12px 16px; gap:0; }
+.h-filters summary { display:flex; justify-content:space-between; align-items:center; gap:8px; cursor:pointer; list-style:none; min-height:28px; }
+.h-filters summary::-webkit-details-marker { display:none; }
+.h-edit { font-size:13px; font-weight:600; color:var(--accent); border:1.5px solid var(--accent); border-radius:999px; padding:3px 12px; flex:none; }
+.h-filters[open] .h-edit { background:var(--accent); color:#fff; }
+.h-form { margin-top:12px; } .h-form label { margin:.1rem 0 .7rem; font-size:13px; }
+.h-two { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
+.h-form .p-actions button { width:auto; }
+.h-bar { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.h-seg { display:flex; background:#E9EDF2; border-radius:10px; padding:3px; }
+.h-seg a { padding:6px 12px; border-radius:8px; font-size:13px; font-weight:600; color:var(--muted); min-height:32px; display:flex; align-items:center; }
+.h-seg a.on { background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(20,32,43,.12); }
+.h-save { display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--tint); border-radius:12px; padding:10px 12px; margin:0; }
+.h-save .p-btn-sm { min-height:38px; width:auto; }
+.h-list { display:flex; flex-direction:column; gap:14px; }
+.h-card { background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+.h-card.is-liked { border-color:#e5a3ad; }
+.h-card-link { display:block; color:var(--ink); }
+.h-photo-wrap { position:relative; }
+.h-photo { display:block; width:100%; aspect-ratio:3/2; object-fit:cover; background:#DDE3EA; }
+.h-photo-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; color:#7B8794; background:linear-gradient(135deg,#E8EEF5,#D5DEE8); font-size:12px; font-weight:600; }
+.h-badges { position:absolute; left:10px; top:10px; display:flex; gap:6px; flex-wrap:wrap; }
+.h-badges-inline { position:static; }
+.h-badge { font-size:11px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; padding:4px 8px; border-radius:6px; background:#fff; color:var(--ink); box-shadow:0 1px 2px rgba(20,32,43,.15); }
+.h-badge-active { background:#1E6B45; color:#fff; } .h-badge-soon { background:#6B4FA3; color:#fff; }
+.h-badge-pending { background:#B26B00; color:#fff; } .h-badge-closed { background:#4A5563; color:#fff; }
+.h-badge-new { background:#fff; color:#B42318; } .h-badge-sample { background:#FFF3C4; color:#6B5400; }
+.h-info { display:flex; flex-direction:column; gap:2px; padding:12px 14px 4px; }
+.h-price { font-family:var(--font-display), sans-serif; font-weight:700; font-size:22px; }
+.h-price-lg { font-size:28px; }
+.h-facts { font-size:14px; font-weight:600; } .h-addr { font-size:14px; color:var(--ink); }
+.h-card-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 14px 12px; }
+.h-credit { font-size:11px; color:var(--muted); line-height:1.4; }
+.h-react { display:flex; gap:8px; flex:none; } .h-react form { margin:0; }
+.h-react button { min-width:44px; min-height:40px; border-radius:999px; font-size:14px; padding:0 14px; }
+button.h-pass { background:#fff; color:var(--muted); border:1.5px solid var(--line); }
+button.h-pass.on { background:#4A5563; color:#fff; border-color:#4A5563; }
+button.h-like { background:#fff; color:#C2334A; border:1.5px solid #e5a3ad; font-size:18px; }
+button.h-like.on { background:#C2334A; color:#fff; border-color:#C2334A; }
+button.h-pass:hover:not(:disabled), button.h-like:hover:not(:disabled) { filter:brightness(.96); }
+button.h-like:hover:not(:disabled):not(.on) { background:#fdf0f2; } button.h-pass:hover:not(:disabled):not(.on) { background:var(--bg); }
+.h-empty h2 { margin:0; }
+.h-map { height:420px; border-radius:16px; overflow:hidden; border:1px solid var(--line); z-index:0; }
+.h-pin { display:inline-block; transform:translate(-50%,-50%); background:var(--accent); color:#fff; font:700 12px/1 var(--font-body), sans-serif; padding:6px 8px; border-radius:999px; border:2px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.3); white-space:nowrap; }
+.h-pin.liked { background:#C2334A; } .h-pin.passed { background:#9AA4AE; }
+.h-pop { display:flex; flex-direction:column; gap:2px; color:var(--ink); font-size:13px; }
+.h-idx { font-size:11px; line-height:1.5; color:var(--muted); border-top:1px solid var(--line); padding-top:12px; }
+.h-idx p { margin:0 0 6px; }
+.h-gallery { position:relative; display:flex; overflow-x:auto; scroll-snap-type:x mandatory; background:#DDE3EA; }
+.h-gallery-img { flex:none; width:100%; aspect-ratio:3/2; object-fit:cover; scroll-snap-align:start; }
+.h-back { position:absolute; left:12px; top:12px; background:rgba(255,255,255,.95); color:var(--ink); font-weight:600; font-size:14px; border-radius:999px; padding:6px 12px; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+.h-count { position:absolute; right:12px; bottom:12px; background:rgba(20,32,43,.75); color:#fff; font-size:12px; font-weight:600; border-radius:999px; padding:4px 10px; }
+
 /* Documents tab (client hub) and deal documents (console) */
 .p-doc-cat { display:block; margin:12px 0 2px; font-size:12px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; }
 .p-doc-cat:first-child { margin-top:0; }

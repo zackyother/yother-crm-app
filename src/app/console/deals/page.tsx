@@ -2,7 +2,7 @@ import { requireAgent } from "@/lib/supabase-server";
 import { showCentral, toCentralInput } from "@/lib/time";
 import { DealDocuments, type DealDoc } from "./deal-documents";
 import {
-  addClient, addOffer, addStep, deleteOffer, deleteStep, removeClient, saveDeal, setOfferStatus, toggleStep,
+  addClient, addOffer, addStep, addTourHome, removeTourHome, deleteOffer, deleteStep, removeClient, saveDeal, setOfferStatus, toggleStep,
 } from "./actions";
 
 type Step = { id: string; label: string; due_at: string | null; done: boolean; sort: number };
@@ -11,6 +11,8 @@ type Deal = {
   id: string; kind: string; address: string | null; price: number | null; stage: number; stage_names: string[];
   next_deadline_label: string | null; next_deadline_at: string | null; latest_update: string | null;
   latest_update_at: string | null; closing_on: string | null; status: string; market_area: string | null;
+  mls_number: string | null; listing_key: string | null; photo_url: string | null;
+  deal_homes: { id: string; address: string | null; mls_number: string | null; listing_key: string | null; tour_at: string | null; note: string | null; sort: number }[];
   deal_clients: { contact_id: string; contacts: { name: string } | null }[];
   deal_steps: Step[]; offers: Offer[]; deal_documents: DealDoc[];
 };
@@ -23,7 +25,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
   const { sb } = await requireAgent();
   const [{ data }, { data: people }, { data: saleAreas }] = await Promise.all([
     sb.from("deals")
-      .select("*, deal_clients(contact_id, contacts(name)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error)")
+      .select("*, deal_clients(contact_id, contacts(name)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_homes(id,address,mls_number,listing_key,tour_at,note,sort), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error)")
       .eq("status", show === "closed" ? "closed" : "active")
       .order("created_at", { ascending: false }),
     sb.from("contacts").select("id,name").in("type", ["Buyer", "Seller"]).order("name"),
@@ -50,6 +52,8 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
         <label>Next deadline<input name="next_deadline_label" defaultValue={d?.next_deadline_label ?? ""} placeholder="Appraiser visits" /></label>
         <label>Deadline date and time (Central)<input name="next_deadline_at" type="datetime-local" defaultValue={toCentralInput(d?.next_deadline_at)} /></label>
         <label>Closing date<input name="closing_on" type="date" defaultValue={d?.closing_on ?? ""} /></label>
+        <label>MLS number <span className="muted">(photos and details fill in from the feed)</span><input name="mls_number" defaultValue={d?.mls_number ?? ""} placeholder="e.g. 21012345" /></label>
+        <label>Photo link <span className="muted">(only until the MLS feed has one)</span><input name="photo_url" type="url" defaultValue={d?.photo_url ?? ""} placeholder="https://…" /></label>
         {d ? (
           <label>Status<select name="status" defaultValue={d.status}><option value="active">Active</option><option value="closed">Closed</option><option value="cancelled">Cancelled</option></select></label>
         ) : (
@@ -95,6 +99,34 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
               ))}
               <li><form action={addClient} className="inline"><input type="hidden" name="deal_id" value={d.id} /><ClientPicker /><button>Add</button></form></li>
             </ul>
+
+            {d.mls_number && <p className="muted">{d.listing_key ? <>Linked to the MLS listing. <a href={`/homes/${encodeURIComponent(d.listing_key)}`}>See what the client sees</a></> : `MLS ${d.mls_number}: links on its own once the feed brings that listing in.`}</p>}
+
+            <h3>Text a client about this deal</h3>
+            <p className="muted">{d.deal_clients.map((c, i) => <span key={c.contact_id}>{i ? " · " : ""}<a href={`/console/contacts?id=${c.contact_id}`}>Text {c.contacts?.name}</a></span>)}{!d.deal_clients.length && "Add a client first."} Templates there fill in this deal&rsquo;s address, update and next step.</p>
+
+            {d.kind === "buy" && (<>
+              <h3>Homes to see <span className="muted">· shown on the client&rsquo;s page</span></h3>
+              <ul className="rows">
+                {[...(d.deal_homes ?? [])].sort((a, b) => a.sort - b.sort).map((h) => (
+                  <li key={h.id}>
+                    <span>{h.address || `MLS ${h.mls_number}`} {h.mls_number && <span className="muted">MLS {h.mls_number}{h.listing_key ? " · linked" : " · waiting on feed"}</span>}</span>
+                    <span className="muted">{h.tour_at ? showCentral(h.tour_at) : ""}{h.note ? ` · ${h.note}` : ""}</span>
+                    <form action={removeTourHome}><input type="hidden" name="id" value={h.id} /><button className="link">Remove</button></form>
+                  </li>
+                ))}
+                <li>
+                  <form action={addTourHome} className="inline wrap-row">
+                    <input type="hidden" name="deal_id" value={d.id} />
+                    <input name="mls_number" placeholder="MLS number" />
+                    <input name="address" placeholder="or address" />
+                    <input name="tour_at" type="datetime-local" aria-label="Tour time (Central)" />
+                    <input name="note" placeholder="Note for the client" />
+                    <button>Add home</button>
+                  </form>
+                </li>
+              </ul>
+            </>)}
 
             <h3>Checklist <span className="muted">· {left} of {steps.length} left</span></h3>
             <ul className="rows">
