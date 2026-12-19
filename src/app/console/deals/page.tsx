@@ -6,6 +6,7 @@ import { addClients, linkDeals, saveSharedDates, unlinkDeals } from "./side-acti
 import { ReachPanel } from "../reach/reach-panel";
 import type { ReachRow } from "@/lib/reach";
 import { addDealVendor, removeDealVendor } from "../vendors/actions";
+import { stageNames } from "@/lib/stages";
 import {
   addClient, addOffer, addStep, addTourHome, removeTourHome, deleteOffer, deleteStep, removeClient, saveDeal, setOfferStatus, toggleStep,
 } from "./actions";
@@ -107,7 +108,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
         <label>Price<input name="price" inputMode="numeric" defaultValue={d?.price ?? ""} /></label>
         <label>Area for recent sales<input name="market_area" defaultValue={d?.market_area ?? ""} placeholder="Madison" list="areas" /></label>
         <label>Where it stands<select name="stage" defaultValue={String(d?.stage ?? 1)}>
-          {(d?.stage_names ?? ["Prep", "Listed", "Under contract", "Inspection", "Appraisal", "Closing"]).map((s, i) => <option key={s} value={i + 1}>{i + 1}. {s}</option>)}
+          {stageNames(d?.kind ?? kind, d?.stage_names ?? null).map((s, i) => <option key={s} value={i + 1}>{i + 1}. {s}</option>)}
         </select></label>
         <label>Next deadline<input name="next_deadline_label" defaultValue={d?.next_deadline_label ?? ""} placeholder="Appraiser visits" /></label>
         <label>Deadline date and time (Central)<input name="next_deadline_at" type="datetime-local" defaultValue={toCentralInput(d?.next_deadline_at)} /></label>
@@ -155,7 +156,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
               <b>{d.address}</b>
               {show === "all" && <span className="tag">{d.kind === "sell" ? (isUnderContract(d) ? "Selling" : "Listing") : isUnderContract(d) ? "Buying" : "Searching"}</span>}
               {d.status === "cancelled" ? <span className="tag tag-warn">Cancelled</span> : d.status === "closed" ? <span className="tag">Closed</span> : null}
-              <span className="tag">Step {d.stage} of {d.stage_names.length}: {d.stage_names[d.stage - 1]}</span>
+              <span className="tag">Step {d.stage} of {d.stage_names.length}: {stageNames(d.kind, d.stage_names)[d.stage - 1]}</span>
               <span className="muted">{d.deal_clients.map((c) => c.contacts?.name).filter(Boolean).join(", ") || "No client yet"}</span>
               {d.next_deadline_label && <span className="muted">{d.next_deadline_label}{d.next_deadline_at ? `, ${showCentral(d.next_deadline_at)}` : ""}</span>}
             </summary>
