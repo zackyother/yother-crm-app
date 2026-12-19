@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import ConnectForm from "./connect-form";
 
@@ -16,9 +16,18 @@ export default function SignIn({ next, linkExpired }: { next?: string; linkExpir
   const [sent, setSent] = useState(false);
   const [connect, setConnect] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState(linkExpired ? "That sign-in link has expired. Ask for a new code below." : "");
+  const [err, setErr] = useState(linkExpired ? "That sign-in link has expired or was already used. Ask for a new code below." : "");
   const [note, setNote] = useState("");
+  const [wait, setWait] = useState(0);        // seconds until "Send a new code" works again
+  const [done, setDone] = useState(false);
+  const codeBox = useRef<HTMLInputElement>(null);
   const sb = supabaseBrowser();
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
 
   const digits = phone.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
   const pretty = digits.length === 10 ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}` : phone;
@@ -38,7 +47,8 @@ export default function SignIn({ next, linkExpired }: { next?: string; linkExpir
     if (!res) { setErr("We couldn't reach the server. Check your connection and try again."); return; }
     if (!res.ok) { const out = await res.json().catch(() => ({})); setErr(out.error ?? "Try again in a minute."); return; }
     setSent(true);
-    if (again) setNote("If this is on file, a new code is on its way.");
+    setWait(30);
+    if (again) { setNote("A new code is on its way. Use the newest one."); setCode(""); codeBox.current?.focus(); }
   }
 
   async function verify(value = code) {
@@ -48,8 +58,16 @@ export default function SignIn({ next, linkExpired }: { next?: string; linkExpir
     const { error } = mode === "phone"
       ? await sb.auth.verifyOtp({ phone: `+1${digits}`, token: value, type: "sms" })
       : await sb.auth.verifyOtp({ email: mail, token: value, type: "email" });
+    if (!error) { setDone(true); window.location.href = dest; return; }
     setBusy(false);
-    if (error) setErr("That code didn't work. Check the newest message and try again."); else window.location.href = dest;
+    const why = `${error.code ?? ""} ${error.message ?? ""}`.toLowerCase();
+    setErr(why.includes("expired")
+      ? "That code has expired. Tap Send a new code."
+      : why.includes("rate") || error.status === 429
+        ? "Too many tries for now. Wait a minute, then try again."
+        : `That code doesn't match. Check the newest ${mode === "phone" ? "text" : "email"} and try again.`);
+    setCode("");
+    codeBox.current?.focus();
   }
 
   if (connect) {
@@ -67,29 +85,41 @@ export default function SignIn({ next, linkExpired }: { next?: string; linkExpir
               <button type="button" role="tab" aria-selected={mode === "email"} className={mode === "email" ? "on" : ""} onClick={() => { setMode("email"); setErr(""); }}>Email</button>
             </div>
             {mode === "phone" ? (
-              <label>Mobile number
-                <input type="tel" inputMode="tel" autoComplete="tel-national" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="256-555-0100" autoFocus />
+              <label className="p-field"><span className="sr-only">Mobile number</span>
+                <input type="tel" inputMode="tel" autoComplete="tel-national" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Your mobile number" autoFocus />
               </label>
             ) : (
-              <label>Email
+              <label className="p-field"><span className="sr-only">Email</span>
                 <input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoFocus />
               </label>
             )}
+            {err && <p className="err p-err" role="alert">{err}</p>}
             <button disabled={busy}>{busy ? "Sending…" : mode === "phone" ? "Text me a code" : "Email me a code"}</button>
           </>) : (<>
-            <p className="p-body">If {where} is on file for a client page, a 6-digit code is on its way.{mode === "email" ? " You can also tap the link in that email." : ""}</p>
-            <label>Code
-              <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} value={code} autoFocus
-                onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(v); if (v.length === 6) verify(v); }} />
+            <div className="p-code-head">
+              <span className="p-code-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  {mode === "phone" ? <path d="M4 5.5h16v10H9l-4.5 4v-4H4z" /> : <><rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="M4 7l8 6 8-6" /></>}
+                </svg>
+              </span>
+              <div>
+                <h2>{mode === "phone" ? "Check your texts" : "Check your email"}</h2>
+                <p className="p-sub">If {where} is the {mode === "phone" ? "number" : "email"} Zack has for you, a 6-digit code is on its way.{mode === "email" ? " You can also tap the button in that email." : ""}</p>
+              </div>
+            </div>
+            <label className="p-field"><span className="sr-only">6-digit code</span>
+              <input ref={codeBox} className="p-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} value={code} autoFocus
+                placeholder="••••••" aria-describedby="code-help"
+                onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(v); setErr(""); if (v.length === 6) verify(v); }} />
             </label>
-            <button disabled={busy || code.length < 6}>{busy ? "Signing in…" : "Sign in"}</button>
-            <div className="p-row p-small">
+            {err && <p className="err p-err" role="alert">{err}</p>}
+            {note && !err && <p className="p-sub p-note-ok" role="status">{note}</p>}
+            <button disabled={busy || code.length < 6}>{done ? "Opening your page…" : busy ? "Checking…" : "Sign in"}</button>
+            <div className="p-row p-small" id="code-help">
               <button type="button" className="link" onClick={() => { setSent(false); setCode(""); setErr(""); setNote(""); }}>{mode === "phone" ? "Use a different number" : "Use a different email"}</button>
-              <button type="button" className="link" disabled={busy} onClick={() => send(true)}>Send a new code</button>
+              <button type="button" className="link" disabled={busy || wait > 0} onClick={() => send(true)}>{wait > 0 ? `New code in 0:${String(wait).padStart(2, "0")}` : "Send a new code"}</button>
             </div>
           </>)}
-          {err && <p className="err" role="alert">{err}</p>}
-          {note && <p className="p-sub" role="status">{note}</p>}
         </form>
       </section>
       <section className="p-card p-connect-cta">

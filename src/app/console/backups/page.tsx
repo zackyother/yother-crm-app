@@ -18,7 +18,7 @@ export default async function BackupsPage() {
   const ready = backupReady();
   const hours = last ? (Date.now() - new Date(last.started_at).getTime()) / 3600000 : Infinity;
   const fresh = hours < 30;
-  const tone = !ready ? "warn" : lastTry?.status === "failed" || !fresh ? "bad" : "good";
+  const tone = !ready || !runs.length ? "warn" : lastTry?.status === "failed" || !fresh ? "bad" : "good";
   const total = (r?: Run) => Object.values(r?.row_counts ?? {}).reduce((a, b) => a + b, 0);
   const tables = (r?: Run) => Object.keys(r?.row_counts ?? {}).length;
   const contacts = last?.row_counts?.contacts;
@@ -36,7 +36,7 @@ export default async function BackupsPage() {
           <span className="muted">
             {!ready ? "The private backup storage isn't connected to this site."
               : last ? `Last copy ${showCentral(last.started_at)}${contacts != null ? ` · ${contacts.toLocaleString()} contacts` : ""} · ${total(last).toLocaleString()} rows in ${tables(last)} tables · ${sizeLabel(last.bytes)}`
-              : "The first one runs tonight at 3:10 AM, or tap Back up now."}
+              : backupEnv() === "live" ? "The first one runs tonight at 3:10 AM, or tap Back up now." : "The test site only backs up when you tap Back up now."}
           </span>
           {lastTry?.status === "failed" && lastTry.error && <span className="err bk-why">{lastTry.error}</span>}
         </div>

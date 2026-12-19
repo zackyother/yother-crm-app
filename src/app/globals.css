@@ -496,7 +496,22 @@ body:has(.p-shell[data-theme=dark]) { background:#0B121A; }
   .bk-hero { flex-wrap:wrap; align-items:flex-start; }
   .bk-hero .bk-dot { margin-top:.35rem; }
   .bk-now { width:100%; align-items:stretch; } .bk-now button { width:100%; } .bk-now p { text-align:left; }
-  .bk-facts { grid-template-columns:1fr; }
-  .bk-facts div { flex-direction:row; justify-content:space-between; align-items:baseline; gap:.75rem; } .bk-facts span { text-align:right; }
+  .bk-facts { grid-template-columns:1fr; gap:0; background:var(--card2); border-radius:12px; }
+  .bk-facts div { display:grid; grid-template-columns:6.2rem 1fr; gap:.6rem; align-items:baseline; background:none; border-radius:0; border-top:1px solid var(--line); }
+  .bk-facts div:first-child { border-top:0; }
   .bk-dl { min-width:auto; }
 }
+/* Sign-in: bigger fields, a clear "check your texts" step, one roomy code box */
+.p-card label.p-field { margin:.1rem 0 .2rem; }
+.p-field input { font-size:17px; min-height:52px; border-radius:12px; margin-top:0; }
+.p-field input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--tint); }
+.p-code { text-align:center; font-size:28px !important; letter-spacing:.45em; padding-left:.45em !important; font-variant-numeric:tabular-nums; font-weight:600; }
+.p-code::placeholder { color:var(--line); letter-spacing:.45em; }
+.p-code-head { display:flex; gap:12px; align-items:flex-start; margin-bottom:.2rem; }
+.p-code-head h2 { margin:0 0 2px; }
+.p-code-head .p-sub { font-size:14px; line-height:1.45; }
+.p-code-icon { flex:none; width:42px; height:42px; border-radius:21px; background:var(--tint); color:var(--accent-ink); display:flex; align-items:center; justify-content:center; }
+.p-err { margin:0; font-size:14px; line-height:1.4; }
+.p-note-ok { margin:0; font-size:13px; color:var(--green); }
+.p-card .p-row button.link { padding:.5rem .1rem; min-height:40px; }
+.p-card .p-row button.link:disabled { color:var(--muted); opacity:1; }
