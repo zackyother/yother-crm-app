@@ -151,12 +151,12 @@ button.hs-del:hover:not(:disabled) { background:none; color:#B42318; }
 
 /* Computers: map left, homes right, tabs at the top */
 @media (min-width:900px) {
-  .hs-top { flex-direction:row; align-items:center; padding:10px 16px; gap:14px; }
-  .hs-brand { display:flex; align-items:center; gap:10px; flex:none; color:var(--ink); }
+  .hs-top { flex-direction:row; flex-wrap:wrap; align-items:center; padding:10px 16px; gap:10px 14px; height:118px; align-content:flex-start; }
+  .hs-brand { display:flex; align-items:center; gap:10px; flex:none; color:var(--ink); height:46px; }
   .hs-brand b { font-family:var(--font-display), sans-serif; font-size:16px; }
-  .hs-row { width:360px; flex:none; }
-  .hs-chips { margin:0; padding:0; flex:1; overflow:visible; flex-wrap:wrap; }
-  .hs-body { display:grid; grid-template-columns:minmax(0,1fr) 680px; height:calc(100dvh - 66px - var(--hs-bar, 0px)); }
+  .hs-row { width:420px; flex:none; }
+  .hs-chips { margin:0; padding:0; flex:1 0 100%; overflow:visible; flex-wrap:wrap; }
+  .hs-body { display:grid; grid-template-columns:minmax(0,1fr) 680px; height:calc(100dvh - 118px - var(--hs-bar, 0px)); }
   .hs[data-view] .hs-map, .hs[data-view] .hs-list { display:flex; }
   .hs-map { height:100%; min-height:0; display:block; }
   .hs[data-view] .hs-map { display:block; }
@@ -167,16 +167,14 @@ button.hs-del:hover:not(:disabled) { background:none; color:#B42318; }
   .hs-list .hs-idx-in { display:block; }
   .hs > .p-tabs { position:fixed; top:var(--hs-bar, 0px); right:0; z-index:40; border:0; background:transparent; padding:0 8px; height:66px; align-items:center; }
   .hs > .p-tabs a { flex:none; flex-direction:row; padding:8px 10px; font-size:14px; gap:6px; }
-  .hs-top { padding-right:var(--hs-tabs, 540px); }
-  .hs:not(:has(.p-tabs a:nth-child(3))) { --hs-tabs: 150px; }
+
   .hs-sheet { left:50%; right:auto; bottom:auto; top:90px; width:420px; transform:translateX(-50%); border-radius:18px; max-height:calc(100dvh - 120px); animation:hs-fade .15s; }
   .hs-peek { left:16px; right:auto; width:400px; bottom:16px; }
   .hs-toast { bottom:32px; }
 }
 @media (min-width:900px) and (max-width:1279px) {
   .hs > .p-tabs a { font-size:0; gap:0; padding:10px; }
-  .hs { --hs-tabs: 260px; }
-  .hs-row { width:300px; }
+  .hs-row { width:340px; }
 }
 @media (min-width:1280px) { .hs-body { grid-template-columns:minmax(0,1fr) 760px; } }
 .hs-idx-in { display:none; }
@@ -253,6 +251,7 @@ body:has(.staging-bar) .hs { --hs-bar: 28px; }
   .hd-similar { grid-auto-columns:calc(33.333% - 8px); }
   .hd-lb-nav { display:block; }
   .hd > .p-tabs { position:sticky; top:auto; }
+  .hd .hs-toast { bottom:96px; }
 }
 
 /* Hub card: "See what's for sale near you" (sellers and past clients) */
