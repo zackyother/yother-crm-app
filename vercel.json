@@ -1,6 +1,16 @@
 {
   "crons": [
-    { "path": "/api/cron/send-scheduled", "schedule": "*/5 * * * *" },
-    { "path": "/api/cron/mls-sync", "schedule": "17 * * * *" }
+    {
+      "path": "/api/cron/send-scheduled",
+      "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/mls-sync",
+      "schedule": "17 * * * *"
+    },
+    {
+      "path": "/api/cron/vault-mail",
+      "schedule": "*/15 * * * *"
+    }
   ]
 }
