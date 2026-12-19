@@ -45,6 +45,7 @@ export function shortAddress(address?: string | null) {
 export type TemplateContext = {
   first: string; address: string; link: string; update?: string | null;
   nextStep?: string | null; deadline?: string | null; kind?: "buy" | "sell";
+  reach?: string | null;          // "486 views and 14 saves this week, up 12% from the week before"
 };
 
 export type Template = { key: string; label: string; forKind?: "buy" | "sell"; build: (c: TemplateContext) => string };
@@ -70,6 +71,11 @@ export const TEMPLATES: Template[] = [
   {
     key: "offer", label: "New offer in", forKind: "sell",
     build: (c) => `${c.first}, you have a new offer on ${c.address}. The terms are on your page: ${c.link} Call me when you've had a look.`,
+  },
+  {
+    // Weekly seller update. Only sent after Twilio clears, Zack reviews it, and the seller opted in.
+    key: "reach", label: "Weekly listing views", forKind: "sell",
+    build: (c) => `Hi ${c.first}, ${c.address} had ${c.reach ?? "[views and saves this week]"}. See it site by site: ${c.link}`,
   },
   {
     key: "homes", label: "New homes to look at", forKind: "buy",

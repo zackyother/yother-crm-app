@@ -192,3 +192,18 @@ button.h-like:hover:not(:disabled):not(.on) { background:#fdf0f2; } button.h-pas
 .docs-dest { flex-basis:100%; margin:0; padding:.5rem .7rem; border-radius:8px; background:var(--tint); font-size:.9rem; }
 .docs-pii { flex-basis:100%; margin:0; font-size:.85rem; color:#9a5b00; }
 .docs-shared { color:var(--green); font-size:.85rem; }
+
+/* Listing reach card (seller page) */
+.p-sample { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; background:var(--warn); color:#6b5400; border-radius:999px; padding:3px 8px; }
+.p-reach-big { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.p-reach-big b { font-family:var(--font-display), sans-serif; font-size:34px; line-height:1; }
+.p-reach-big > span { font-size:14px; }
+.p-reach-trend { margin:0; font-size:14px; color:var(--muted); } .p-reach-trend.up { color:var(--green); font-weight:600; } .p-reach-trend.down { color:#9a4a12; }
+.p-bars { display:flex; flex-direction:column; gap:8px; }
+.p-bar-row { display:grid; grid-template-columns:96px 1fr 52px; align-items:center; gap:8px; font-size:14px; }
+.p-bar { height:10px; border-radius:5px; background:var(--bg); overflow:hidden; } .p-bar > span { display:block; height:10px; border-radius:5px; background:var(--accent); }
+.p-bar-num { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+/* Listing reach (console) */
+.reach { margin:.5rem 0; } .reach table { width:100%; border-collapse:collapse; font-size:.85rem; }
+.reach th, .reach td { text-align:right; padding:.25rem .4rem; border-top:1px solid var(--line); font-variant-numeric:tabular-nums; }
+.reach th:first-child, .reach td:first-child { text-align:left; }
