@@ -502,7 +502,7 @@ body:has(.p-shell[data-theme=dark]) { background:#0B121A; }
   .bk-dl { min-width:auto; }
 }
 /* Sign-in: bigger fields, a clear "check your texts" step, one roomy code box */
-.p-card label.p-field { margin:.1rem 0 .2rem; }
+.p-card label.p-field { margin:.1rem 0 .5rem; }
 .p-field input { font-size:17px; min-height:52px; border-radius:12px; margin-top:0; }
 .p-field input:focus { outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--tint); }
 .p-code { text-align:center; font-size:28px !important; letter-spacing:.45em; padding-left:.45em !important; font-variant-numeric:tabular-nums; font-weight:600; }
