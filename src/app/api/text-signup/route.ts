@@ -1,25 +1,8 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
 import { CONSENT_TEXT } from "@/lib/consent";
-import { toE164, twilioClient } from "@/lib/texting";
-
-// The one text that may go to someone who isn't opted in yet: the "reply YES to confirm"
-// message right after they sign up on the web form. Twilio itself still blocks it if that
-// number ever texted STOP to this sender. Returns true only if Twilio accepted it.
-async function sendConfirmRequest(to: string) {
-  const ready = !!process.env.TWILIO_ACCOUNT_SID && !!process.env.TWILIO_AUTH_TOKEN && !!process.env.TWILIO_MESSAGING_SERVICE_SID;
-  if (!ready) return false;
-  try {
-    await twilioClient().messages.create({
-      messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID!,
-      to,
-      body: "Zack Yother, Capstone Realty: reply YES to confirm texts about your home purchase or sale. Msg & data rates may apply. Reply STOP to opt out.",
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
+import { toE164 } from "@/lib/texting";
+import { sendConfirmRequest } from "@/lib/outbound";
 
 // Public text sign-up. Saves the sign-up, then texts the number once asking them to reply YES.
 // Nobody is opted in until that YES comes back (see the Twilio webhook).

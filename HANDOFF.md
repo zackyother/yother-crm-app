@@ -22,6 +22,29 @@
 - Opt-in: public /text-signup page (exact consent words in src/lib/consent.ts), /privacy and /terms. Migration 0004 adds sms_signups; a sign-up whose phone matches a contact marks it opted in ('web form'). Nothing sends automatically. Sign-ups show on Console > Messages.
 - RCS: Zack wants it soon after SMS works. Sends already go through the Messaging Service, so adding an approved RCS sender gives RCS-first with automatic SMS fallback (twilio.com/docs/rcs/send-an-rcs-message). RCS sender approval costs money (Matt estimated about $500): needs Zack's yes first.
 
+## Test first, then go live (Zack's rule, Dec 18)
+Zack asked for an owner-only view so every change is checked before clients see it. Every session follows this:
+- Work on the `staging` branch, never straight on `main`. Push to `staging`; Vercel builds a preview.
+- The staging preview uses a separate free Supabase project, `yother-crm-staging` (ref ztdniqebvwxnfcplvcch), filled with sample clients named "Sample: ..." and 256-555-01xx numbers. Real contacts live only in `yother-crm` (ref rjppyyfdebkpqafaxukn).
+- Staging-only Vercel env vars (preview, branch `staging`): NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY for the staging project, NEXT_PUBLIC_STAGING=1, STAGING_OWNER_PASSWORD and STAGING_CLIENT_PASSWORD (sensitive; sample accounts owner@staging.invalid and client@staging.invalid). Never set these for production.
+- On staging, /login shows "Open my CRM" and "View as a client" buttons that skip the texted code. `src/lib/staging.ts` refuses this on production or on any build pointed at the real database.
+- Preview links require Zack's Vercel login (Vercel Authentication, all except custom domains). The live site stays yother-crm-app.vercel.app.
+- Apply each new migration to staging first, then to production when the change goes live.
+- Go live only after Zack says the staging copy looks right: merge `staging` into `main`, which deploys production.
+- Staging link that always shows the newest staging build: https://yother-crm-app-git-staging-zack-yothers-projects.vercel.app
+
+## Scheduled texts (Dec 18, on staging)
+- Contact page has "Send later" (Central time). Saved as messages.status = 'scheduled'; Messages tab lists them with Cancel.
+- /api/cron/send-scheduled runs every 5 min on production only (vercel.json), guarded by CRON_SECRET (set in Vercel production env). It claims each row (scheduled -> sending), re-checks opt-in, then sends via src/lib/outbound.ts. Until Twilio env vars and SUPABASE_SERVICE_ROLE_KEY are set it does nothing and texts wait.
+- On staging, sending only records status 'test'; nothing ever reaches Twilio.
+
+## Client portal look and Market tab (Dec 18, on staging)
+- Zack asked for the client side to look like the Seller Portal Prototype (design artifact da7439d7-6ce2-44e1-9c75-7dc1634e4109): navy #16324F, Inter + Space Grotesk, phone-width page, bottom tabs.
+- /deal has tabs: Home (progress header, next deadline, latest update, step checklist, agent card), Offers (sell deals; offer picker + terms table + net), Market (recent sales for the deal's market_area with middle price and $/sq ft, Zack's published market notes, Huntsville Business Journal real estate headlines via RSS, cached 1 hour, headline + link only).
+- Migration 0005_portal_market.sql: offers.earnest_money/inspection_days/close_on, deals.market_area, market_notes, area_sales. Applied to STAGING only. Apply to production before merging staging -> main.
+- CRM Market screen (/console/market): write notes (publish toggle, optional area), add sales one at a time or paste rows from a spreadsheet/MLS export.
+- Automatic sold data would need a ValleyMLS data license (via the SourceRE marketplace; ValleyMLS sets the price) or a paid data API such as ATTOM. Zack decides; nothing paid is set up. Check ValleyMLS rules on showing sold data to clients.
+
 ## Next
 1. Turn on phone sign-in in Supabase (Twilio as SMS provider once Twilio exists).
 2. (done) Import.
@@ -37,9 +60,34 @@
 - How contacts opt in to texts before any send (TCPA).
 - Branding: Capstone Realty on client pages (Alabama rules, per the proposal) alongside Yother Realty.
 
-## Dec 19: text sign-up needs a YES reply (live)
-- Web form posts to /api/text-signup, which saves the sign-up and texts "reply YES to confirm" once (only once Twilio's settings are in Vercel).
+## Dec 18: text sign-up now needs a YES reply (staging only)
+- Web form posts to /api/text-signup, which saves the sign-up and texts "reply YES to confirm" once (live site only, after Twilio is connected).
 - The form alone never opts anyone in and never clears a STOP. Only a YES/START reply from that phone opts in (Twilio webhook), and it marks the sign-up confirmed.
 - Max 3 sign-ups per number per day (trigger), so the form can't be used to text-bomb a stranger.
-- Migration 0006_signup_confirm applied to production on Dec 19. 0005 (portal market) is still staging only; apply it before the rest of staging goes to main.
-- Only this fix went to main; the rest of staging (deals editor, reports, market tab, scheduled texts, portal styling) is still waiting for Zack's yes.
+- Migration 0006_signup_confirm applied to STAGING ONLY. Apply 0005 and 0006 to production before merging staging -> main.
+
+## Dec 19: client texts polished, MLS listings layer ready (staging only)
+- Texts: templates in `src/lib/sms.ts` (welcome, update, step done, deadline, new offer, new homes, closing), filled from the client's deal (`src/lib/text-context.ts`). Composer shows text parts and characters; curly quotes/long dashes are sent as plain ones; the first text to anyone gets "Reply STOP to opt out." added.
+- Link preview card (`opengraph-image.tsx`), ZY icon, better sign-in (code autofill, resend, change number, returns to the page they came from).
+- MLS: migration 0007 (listings, listing_media, open_houses, mls_settings, listing_reactions, saved_searches) and 0008 (deal MLS number / photo, deal_homes tour list, auto-link trigger). Applied to STAGING ONLY. Apply both to production before merging staging -> main.
+- Feed plug-in: Vercel env `MLS_API_TOKEN` (or `MLS_TOKEN_URL`, `MLS_CLIENT_ID`, `MLS_CLIENT_SECRET`), feed address on Console > MLS feed, flip the switch. Hourly cron `/api/cron/mls-sync` (RESO Web API, incremental by ModificationTimestamp, Media expanded, OpenHouse). Brokerage credit + disclaimer are settings.
+- Client Homes tab (`/homes`, `/homes/[key]`): list + map (Leaflet, OpenStreetMap tiles), filters, like/pass, saved searches, listing credit, disclaimer, last updated. Sold homes hidden unless `show_sold` is on. A client always sees the listing tied to their own deal or tour list.
+- 18 sample listings on staging (`supabase/seed/staging_sample_listings.sql` + the two deal homes); remove with Console > MLS feed > Remove sample homes.
+- AI assistant hooks: `src/lib/assistant.ts` (find_homes, recent_sales), not wired to a model.
+- Saved-search alert texts are not sent yet (needs Twilio approval and Zack's yes).
+
+## Dec 19: private document folder per deal (staging only)
+- Migration 0009_deal_documents.sql: `deal_documents` (deal, category Contract/Disclosures/Inspection/Appraisal/Survey/Closing/Other, label, file name, size, storage_path `<deal>/<doc>/<file>`, visible_to_client, status uploading/processing/ready/failed/deleting) and `deal_document_chunks` (base64 pieces, no access rules = owner/service key only). Private Storage bucket `deal-documents` (25 MB per file; PDF, pictures, Word, Excel, text).
+- Access: agent reads/writes everything. A client reads a row and its file only when they're on that deal, the file is shared (visible_to_client) and ready. Closed deals keep access; cancelled deals are hidden in the hub. Anonymous: nothing.
+- Opening a file: `/api/documents/<id>` checks the signed-in user through those rules and redirects to a 60-second signed link. No public URLs. `?download` saves instead of opening.
+- Client hub: Documents tab (all of the client's deals, grouped by deal when more than one, then by category). The hub now falls back to the latest closed deal when nothing is active, so documents stay reachable after closing. Offers tab hides on closed deals.
+- Console > Deals: Documents section in each deal. Upload goes straight from Zack's browser into the bucket (his sign-in), Share/Hide, Delete (removes the file too).
+- CRM page (claude.ai artifact) and chat: they reach the database only through the Supabase connector's SQL, which can't write Storage. So they send the file as base64 pieces into `deal_document_chunks`, then call `finish_document_upload(id, pieces, bytes)`. A trigger (pg_net) wakes the Edge Function `deal-docs` (supabase/functions/deal-docs, verify_jwt off; it only acts on rows marked processing/deleting), which joins the pieces into the bucket and deletes them. Setting a row's status to `deleting` makes the worker remove the file and the row.
+- `scripts/document-sql.mjs <file> --deal <uuid> --category Inspection --label "..."` prints that SQL. Only practical for small files from chat, since every byte travels in the SQL text; this sandbox can't reach supabase.co directly.
+- Per project setup (done on staging): enable pg_net (in the migration), deploy `deal-docs` with verify_jwt false, then `insert into private.settings(key,value) values ('docs_worker_url','https://<ref>.supabase.co/functions/v1/deal-docs')`.
+- Going live (only on Zack's yes): apply 0009 to the real DB, deploy deal-docs there, set docs_worker_url for rjppyyfdebkpqafaxukn, then merge staging -> main. Migrations 0005 and 0006 status: see sections above.
+- Dec 19, 17:05 UTC (Zack's yes): 0009 applied to the REAL DB (rjppyyfdebkpqafaxukn), deal-docs deployed there, docs_worker_url set. Checked with a throwaway cancelled deal + 5-byte file (filed, stored, deleted; deal removed). Pinned CRM page f8df220e now has Documents (version 1797699916-4999). Don't re-apply 0009 when promoting the site.
+- The client hub Documents tab and console Documents are NOT on main yet: they sit on top of staging-only work (portal look 8872ce2, deals editor/reports f855b5a, scheduled texts ff12461) that main doesn't have. Promoting the site also needs 0005, 0007, 0008 on the real DB.
+
+## Dec 19: went live
+- Zack said "Put all of it live". Real DB got 0005, 0007, 0008 (0006 and 0009 were already there). staging merged into main.
