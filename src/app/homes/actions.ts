@@ -63,6 +63,7 @@ export async function rememberSearch(query: string, view: "list" | "map") {
   const { sb, contactId } = await me();
   if (!contactId) return;
   const c: Criteria = criteriaFromSaved(criteriaFrom(Object.fromEntries(new URLSearchParams(query).entries())));
+  delete c.bounds;  // a dragged map area is for this visit; the filters are what they come back to
   await sb.from("home_search_state").upsert({ contact_id: contactId, criteria: c, view: view === "map" ? "map" : "list", updated_at: new Date().toISOString() });
 }
 

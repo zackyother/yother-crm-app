@@ -35,9 +35,8 @@ export default function SearchMap({ pins, liked, selected, hot, fitKey, onSelect
     group?: import("leaflet").MarkerClusterGroup;
     markers: Map<string, import("leaflet").Marker>;
     pinBy: Map<string, Pin>;
-    programmatic: boolean;
     lastFit: string;
-  }>({ markers: new Map(), pinBy: new Map(), programmatic: false, lastFit: "" });
+  }>({ markers: new Map(), pinBy: new Map(), lastFit: "" });
   const cb = useRef({ onSelect, onMove });
   cb.current = { onSelect, onMove };
   const live = useRef({ pins, liked, selected, fitKey });
@@ -72,18 +71,29 @@ export default function SearchMap({ pins, liked, selected, hot, fitKey, onSelect
         },
       });
       map.addLayer(group);
+      // Only moves the person makes (drag, pinch, wheel, +/-) narrow the list; the map's own
+      // re-centering and resizing never do.
+      let touched = false;
+      for (const ev of ["pointerdown", "wheel", "touchstart", "keydown"]) el.current.addEventListener(ev, () => { touched = true; }, { passive: true });
       map.on("moveend", () => {
-        if (st.current.programmatic) { st.current.programmatic = false; return; }
+        if (!touched) return;
+        touched = false;
         const b = map.getBounds();
         cb.current.onMove({ n: b.getNorth(), s: b.getSouth(), e: b.getEast(), w: b.getWest() });
       });
       map.on("click", () => cb.current.onSelect(null));
       st.current = { ...st.current, L, map, group };
       // Size can change when the list/map switch shows the map for the first time.
-      new ResizeObserver(() => map.invalidateSize()).observe(el.current);
+      // The map can start hidden (phone list view). When it first gets a size, fit the pins again.
+      let wasHidden = el.current.clientWidth === 0;
+      new ResizeObserver(() => {
+        map.invalidateSize();
+        if (wasHidden && el.current && el.current.clientWidth > 0) { wasHidden = false; st.current.lastFit = ""; draw(); }
+        else if (el.current && el.current.clientWidth === 0) wasHidden = true;
+      }).observe(el.current);
       draw();
     })();
-    return () => { cancelled = true; st.current.map?.remove(); st.current = { markers: new Map(), pinBy: new Map(), programmatic: false, lastFit: "" }; };
+    return () => { cancelled = true; st.current.map?.remove(); st.current = { markers: new Map(), pinBy: new Map(), lastFit: "" }; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -103,7 +113,6 @@ export default function SearchMap({ pins, liked, selected, hot, fitKey, onSelect
     group.addLayers(layers);
     if (st.current.lastFit !== fitKey) {
       st.current.lastFit = fitKey;
-      st.current.programmatic = true;
       if (pins.length) map.fitBounds(L.latLngBounds(pins.map((p) => [p.a, p.o] as [number, number])), { padding: [40, 40], maxZoom: 14 });
       else map.setView(HUNTSVILLE, 10);
     }
