@@ -1,0 +1,170 @@
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createHash } from "crypto";
+import { DOC_BUCKET, DOC_MAX_BYTES, docType, safeFileName } from "@/lib/documents";
+import {
+  type DealLite, categoryFor, dealsForFile, labelFor, loopAddressFromSubject, matchDeals, senderVerified,
+} from "@/lib/vault-rules";
+
+// Reads the vault Gmail inbox (read-only Google access) and files Dotloop shares into deal folders.
+// Nothing here sends, deletes or changes mail.
+
+export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
+const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
+
+export type VaultSettings = {
+  gmail_address: string; allowed_sender: string; refresh_token: string | null;
+  needs_reconnect: boolean; setup_token_hash: string | null; setup_token_expires_at: string | null;
+};
+
+export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
+export const googleReady = () => !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
+export async function getVaultSettings(db: SupabaseClient): Promise<VaultSettings | null> {
+  const { data } = await db.from("vault_mail_settings").select("*").eq("id", 1).maybeSingle();
+  return (data as VaultSettings) ?? null;
+}
+
+export async function exchangeCode(code: string, redirectUri: string) {
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code, redirect_uri: redirectUri, grant_type: "authorization_code",
+      client_id: process.env.GOOGLE_CLIENT_ID!, client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+    }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(`Google sign-in failed (${j.error ?? r.status})`);
+  return j as { access_token: string; refresh_token?: string };
+}
+
+async function accessToken(refreshToken: string) {
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      refresh_token: refreshToken, grant_type: "refresh_token",
+      client_id: process.env.GOOGLE_CLIENT_ID!, client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+    }),
+  });
+  const j = await r.json();
+  if (!r.ok) {
+    const e = new Error(`Google refused the saved sign-in (${j.error ?? r.status})`) as Error & { reconnect?: boolean };
+    e.reconnect = j.error === "invalid_grant";
+    throw e;
+  }
+  return j.access_token as string;
+}
+
+export async function gmailAddress(token: string) {
+  const r = await fetch(`${GMAIL}/profile`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok) throw new Error(`Couldn't read the Gmail account (${r.status})`);
+  return ((await r.json()).emailAddress as string).toLowerCase();
+}
+
+type Part = { filename?: string; mimeType?: string; body?: { attachmentId?: string; size?: number }; parts?: Part[] };
+const attachmentsOf = (p: Part): Part[] =>
+  [...(p.filename && p.body?.attachmentId ? [p] : []), ...(p.parts ?? []).flatMap(attachmentsOf)];
+
+async function gmail<T>(token: string, path: string): Promise<T> {
+  const r = await fetch(`${GMAIL}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!r.ok) throw new Error(`Gmail error ${r.status} on ${path.split("?")[0]}`);
+  return r.json() as Promise<T>;
+}
+
+export type VaultRun = { filed: number; waiting: number; skipped: number; failed: number; messages: number; note?: string };
+
+// One pass over the inbox. Safe to run as often as you like: every attachment is recorded in
+// vault_mail_items and never filed twice. Attachments whose loop has no deal yet are tried again
+// on every pass, so they file themselves once Zack adds the deal.
+export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Promise<VaultRun> {
+  const started = Date.now();
+  const out: VaultRun = { filed: 0, waiting: 0, skipped: 0, failed: 0, messages: 0 };
+  const s = await getVaultSettings(db);
+  if (!s?.refresh_token || !googleReady()) return { ...out, note: "Vault inbox isn't connected yet." };
+
+  let token: string;
+  try {
+    token = await accessToken(s.refresh_token);
+  } catch (e) {
+    const err = e as Error & { reconnect?: boolean };
+    await db.from("vault_mail_settings").update({
+      last_check_at: new Date().toISOString(), last_result: err.message, needs_reconnect: !!err.reconnect,
+    }).eq("id", 1);
+    return { ...out, note: err.message };
+  }
+
+  const q = encodeURIComponent(`from:${s.allowed_sender} has:attachment newer_than:180d`);
+  const list = await gmail<{ messages?: { id: string }[] }>(token, `/messages?q=${q}&maxResults=100`);
+  const ids = (list.messages ?? []).map((m) => m.id);
+
+  // What's already settled: a message is done once none of its rows are waiting or failed.
+  const { data: seen } = ids.length
+    ? await db.from("vault_mail_items").select("message_id,status").in("message_id", ids)
+    : { data: [] as { message_id: string; status: string }[] };
+  const open = new Set((seen ?? []).filter((r) => r.status === "no_deal" || r.status === "failed").map((r) => r.message_id));
+  const done = new Set((seen ?? []).map((r) => r.message_id).filter((id) => !open.has(id)));
+
+  const { data: dealRows } = await db.from("deals").select("id,kind,address,status,created_at");
+  const deals = (dealRows ?? []) as DealLite[];
+
+  for (const id of ids) {
+    if (done.has(id)) continue;
+    if (Date.now() - started > budgetMs) { out.note = "Stopped early to stay inside the time limit; the next check carries on."; break; }
+    out.messages++;
+    const msg = await gmail<{ internalDate?: string; payload: Part & { headers?: { name: string; value: string }[] } }>(token, `/messages/${id}?format=full`);
+    const headers = msg.payload.headers ?? [];
+    const h = (n: string) => headers.filter((x) => x.name.toLowerCase() === n).map((x) => x.value);
+    const subject = h("subject")[0] ?? "";
+    const received = msg.internalDate ? new Date(Number(msg.internalDate)).toISOString() : null;
+    const loop = loopAddressFromSubject(subject);
+    const atts = attachmentsOf(msg.payload);
+    const verified = senderVerified(h("from")[0] ?? "", h("authentication-results"), s.allowed_sender);
+    const matched = loop ? matchDeals(loop, deals) : [];
+
+    const record = async (row: Record<string, unknown>) => {
+      await db.from("vault_mail_items").upsert({ ...row, message_id: id, subject, loop_address: loop, received_at: received, updated_at: new Date().toISOString() }, { onConflict: "item_key" });
+    };
+
+    for (const a of atts) {
+      const name = a.filename!;
+      const base = { attachment_name: name };
+      if (!verified) { await record({ ...base, item_key: `${id}|${name}|none`, status: "failed", note: "Couldn't confirm the email came from Dotloop" }); out.failed++; continue; }
+      const type = docType(name);
+      if (!type) { await record({ ...base, item_key: `${id}|${name}|none`, status: "skipped", note: "Not a file type the folders take" }); out.skipped++; continue; }
+      if ((a.body?.size ?? 0) > DOC_MAX_BYTES) { await record({ ...base, item_key: `${id}|${name}|none`, status: "skipped", note: "Over 25 MB" }); out.skipped++; continue; }
+      const targets = dealsForFile(name, matched);
+      if (!targets.length) { await record({ ...base, item_key: `${id}|${name}|none`, status: "no_deal", note: loop ? "No deal at this address yet" : "No address in the email subject" }); out.waiting++; continue; }
+
+      try {
+        const att = await gmail<{ data: string; size: number }>(token, `/messages/${id}/attachments/${a.body!.attachmentId}`);
+        const bytes = Buffer.from(att.data, "base64url");
+        for (const d of targets) {
+          const key = `${id}|${name}|${d.id}`;
+          const { data: prior } = await db.from("vault_mail_items").select("status").eq("item_key", key).maybeSingle();
+          if (prior?.status === "filed") continue;
+          const docId = crypto.randomUUID();
+          const file = safeFileName(name);
+          const path = `${d.id}/${docId}/${file}`;
+          const up = await db.storage.from(DOC_BUCKET).upload(path, bytes, { contentType: type, upsert: false });
+          if (up.error) throw new Error(`Storage: ${up.error.message}`);
+          const ins = await db.from("deal_documents").insert({
+            id: docId, deal_id: d.id, category: categoryFor(name), label: labelFor(name), file_name: file,
+            content_type: type, size_bytes: bytes.length, storage_path: path, visible_to_client: false, status: "ready",
+          });
+          if (ins.error) { await db.storage.from(DOC_BUCKET).remove([path]); throw new Error(`Saving the file: ${ins.error.message}`); }
+          await record({ ...base, item_key: key, deal_id: d.id, document_id: docId, status: "filed", note: "Filed as only you" });
+          out.filed++;
+        }
+        await db.from("vault_mail_items").delete().eq("item_key", `${id}|${name}|none`);
+      } catch (e) {
+        await record({ ...base, item_key: `${id}|${name}|none`, status: "failed", note: (e as Error).message.slice(0, 300) });
+        out.failed++;
+      }
+    }
+  }
+
+  const summary = `Filed ${out.filed}, waiting for a deal ${out.waiting}, skipped ${out.skipped}, failed ${out.failed}` + (out.note ? `. ${out.note}` : "");
+  await db.from("vault_mail_settings").update({ last_check_at: new Date().toISOString(), last_result: summary, needs_reconnect: false }).eq("id", 1);
+  return out;
+}

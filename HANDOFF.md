@@ -108,3 +108,13 @@ Zack asked for an owner-only view so every change is checked before clients see 
 - Contract flow: Listings "Mark under contract" / Buyers "Offer accepted" start the deal (or open the existing one; a second deal needs a deliberate tap). Closing -> listing Sold / home Bought / clients Past client (other types get a Past client tag; buyers get home_anniv). Cancelling -> listing Active / home Passed with note / buyer stage Searching.
 - Email codes only reach clients once a sending service (custom SMTP) is set up in Supabase; texted codes once Twilio is approved.
 - Sample data on staging: 7 Cotton Gin Ct (Talbot sellers, Rayburn buyers, linked), 15 Hollow Oak Ln (Active, seller Alicia Grant).
+
+## Vault inbox filing (Dec 19, staging first)
+Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.com). The site files them into deal folders by itself.
+- `/api/cron/vault-mail` every 15 min (production only, CRON_SECRET). Reads the vault inbox with read-only Google access, only mail from hit-reply@dotloop.com that passes Gmail's DKIM/DMARC/SPF check for dotloop.com.
+- The loop address comes from the subject ("... documents for <address>") and matches a deal by house number + first street word. Cancelled deals never get files; closed deals still do.
+- Dual agency (a sell and a buy deal at one address): seller papers (net sheet/ECS, listing agreement, listing disclosure) go to the sell deal, buyer papers to the buy deal, shared ones (contract, addenda, dual agency, office policy) to both. Rules in `src/lib/vault-rules.ts`.
+- Every file goes in as "only you" (visible_to_client = false, status ready). Zack shares each one himself.
+- `vault_mail_items` records every attachment (filed / no_deal / skipped / failed). no_deal and failed are retried on every check, so a loop files itself once its deal exists. Nothing is filed twice.
+- Migration 0013_vault_mail.sql. `vault_mail_settings` has no access for signed-in users; only the server key reads the Google sign-in.
+- One-time setup: Google Cloud project under the vault account, Gmail API on, OAuth client (Web) with redirect URIs `<site>/api/vault/callback`, consent screen published (Testing mode sign-ins stop after 7 days). Vercel env GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET. Then open `/api/vault/connect?t=<one-time code>` (code made by inserting its sha256 into vault_mail_settings.setup_token_hash with an expiry) or `/api/vault/connect` signed in as the agent. Only the vault address is accepted. The first check runs right after connecting.
