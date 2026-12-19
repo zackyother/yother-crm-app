@@ -92,7 +92,8 @@ export async function inviteDealClients(_prev: InviteState, form: FormData): Pro
             r.channel = "email";
             r.status = staging ? "test" : "ready";
             r.mailto = `mailto:${encodeURIComponent(mail)}?subject=${encodeURIComponent(e.subject)}&body=${encodeURIComponent(e.body)}`;
-            r.detail = `${loginNote ? `${loginNote} ` : ""}${textable ? "" : phoneOk ? "Not opted in to texts, so " : ""}Email ready for ${mail}. Tap Email to send it from your mail app.`.trim();
+            const why = textable ? "" : phoneOk ? (c.sms_opted_out_at ? "Texted STOP earlier. " : "Not opted in to texts yet. ") : "";
+            r.detail = `${loginNote ? `${loginNote} ` : ""}${why}Email ready for ${mail}. Tap Email to send it from your mail app.`;
           } else if (!texted) {
             r.detail = `${loginNote} No email on file to fall back to.`.trim();
           }
