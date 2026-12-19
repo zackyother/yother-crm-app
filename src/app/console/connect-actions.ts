@@ -10,6 +10,14 @@ export async function markConnectHandled(form: FormData) {
   revalidatePath("/console");
 }
 
+// Clears a client's question or tour request about a home from Today once Zack has answered.
+export async function markQuestionHandled(form: FormData) {
+  const { sb, agent } = await requireAgent();
+  if (!agent) throw new Error("Not allowed");
+  await sb.from("home_questions").update({ handled_at: new Date().toISOString() }).eq("id", String(form.get("id") ?? ""));
+  revalidatePath("/console");
+}
+
 // Household: contacts with the same household name are offered together when one joins a deal.
 export async function saveHousehold(form: FormData) {
   const { sb, agent } = await requireAgent();

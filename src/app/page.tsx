@@ -4,5 +4,9 @@ import { requireAgent } from "@/lib/supabase-server";
 export default async function Home() {
   const { user, agent } = await requireAgent();
   if (!user) redirect("/login");
-  redirect(agent ? "/console" : "/deal");
+  if (agent) redirect("/console");
+  // A login with no client account yet (made its own account, then left before /welcome finished).
+  const { sb } = await requireAgent();
+  const { data: profile } = await sb.from("profiles").select("id").eq("id", user.id).maybeSingle();
+  redirect(profile ? "/deal" : "/welcome");
 }

@@ -1,179 +1,96 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
 import {
-  criteriaFrom, criteriaToQuery, describeCriteria, getMlsSettings, LISTING_CARD_COLUMNS, searchListings, shownAddress,
-  type Criteria, type ListingCard,
+  countNewSince, criteriaFrom, criteriaFromSaved, criteriaToQuery, getMlsSettings, searchPage, searchPins, type Criteria,
 } from "@/lib/mls";
-import { IdxFooter, ListingCredit, ListingPhoto, SampleBadge, StatusBadge } from "@/components/idx";
+import { IdxFooter } from "@/components/idx";
 import { PortalTabs } from "@/components/portal-tabs";
-import ListingMap, { type Pin } from "./listing-map";
-import { deleteSearch, saveSearch } from "./actions";
-import { Reactions } from "./reactions";
-
-const money = (v: number | null) => (v == null ? "Price on request" : v.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
-const tag = (v: number | null) => (v == null ? "—" : v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : `$${Math.round(v / 1000)}K`);
-const PRICES = [150000, 200000, 250000, 300000, 350000, 400000, 450000, 500000, 600000, 700000, 800000, 1000000];
+import HomeSearch from "./search";
+import type { SavedSearch } from "./actions";
 
 type SP = Record<string, string | undefined>;
+const SEARCH_KEYS = ["area", "min", "max", "beds", "baths", "types", "sqft", "lot", "year", "days", "open", "cut", "status", "sort", "bounds", "picks"];
 
-// Homes: map + list search over the MLS listings table, with like / pass and saved searches.
-// Reads only from our own listings table, so it works the same with sample data or the live feed.
+export const metadata = { title: "Homes for sale · Zack Yother" };
+
+// Home search for everyone with an account: buyers, sellers, past clients and new sign-ups.
+// Reads only our own listings table, so it works the same with sample homes or the live MLS feed.
 export default async function Homes({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect("/login?next=/homes");
 
-  const c = criteriaFrom(sp);
-  const view = sp.view === "map" ? "map" : "list";
-  const [{ data: profile }, settings, { data: deals }] = await Promise.all([
-    sb.from("profiles").select("contact_id, role").eq("id", user.id).single(),
-    getMlsSettings(sb),
-    sb.from("deals").select("kind,status").in("status", ["active", "closed"]).order("status").limit(1), // closed deals keep the Home and Documents tabs
-  ]);
-  const contactId = profile?.contact_id as string | null;
+  let { data: profile } = await sb.from("profiles").select("contact_id, role").eq("id", user.id).maybeSingle();
+  if (!profile) {
+    // A brand-new account that skipped /welcome: finish it here.
+    await sb.rpc("claim_self_signup", { p_name: null, p_interest: null });
+    ({ data: profile } = await sb.from("profiles").select("contact_id, role").eq("id", user.id).maybeSingle());
+  }
+  const contactId = (profile?.contact_id as string | null) ?? null;
   const isAgent = profile?.role === "agent";
 
-  const [{ data: reactions }, { data: searches }] = await Promise.all([
+  const [settings, { data: deals }, { data: reactions }, { data: searches }, { data: state }, { data: firstName }, { count: inventory }, { data: placeRows }] = await Promise.all([
+    getMlsSettings(sb),
+    sb.from("deals").select("id,kind,status,market_area,address").in("status", ["active", "closed"]).order("status").limit(5),
     contactId ? sb.from("listing_reactions").select("listing_key, reaction").eq("contact_id", contactId) : Promise.resolve({ data: [] as { listing_key: string; reaction: string }[] }),
-    contactId ? sb.from("saved_searches").select("id, name, criteria").eq("contact_id", contactId).order("created_at") : Promise.resolve({ data: [] as { id: string; name: string; criteria: Criteria }[] }),
+    contactId ? sb.from("saved_searches").select("id, name, criteria, last_seen_at").eq("contact_id", contactId).order("created_at") : Promise.resolve({ data: [] as { id: string; name: string; criteria: unknown; last_seen_at: string }[] }),
+    contactId ? sb.from("home_search_state").select("criteria, view").eq("contact_id", contactId).maybeSingle() : Promise.resolve({ data: null }),
+    sp.welcome === "1" ? sb.rpc("my_first_name") : Promise.resolve({ data: null }),
+    sb.from("listings").select("listing_key", { count: "exact", head: true }),
+    sb.from("listings").select("city, subdivision_name").in("standard_status", ["Active", "Coming Soon", "Pending", "Active Under Contract"]).limit(3000),
   ]);
-  const mine = new Map((reactions ?? []).map((r) => [r.listing_key, r.reaction]));
 
-  let homes: ListingCard[];
-  if (c.picks === "like" || c.picks === "pass") {
-    const keys = [...mine].filter(([, r]) => r === c.picks).map(([k]) => k);
-    const { data } = keys.length ? await sb.from("listings").select(LISTING_CARD_COLUMNS).in("listing_key", keys) : { data: [] };
-    homes = (data ?? []) as ListingCard[];
+  // Which search to open: the address bar first; else the client's last search; else, for a
+  // seller, homes for sale in their own area ("see what's selling near you"); else everything.
+  const fromUrl = SEARCH_KEYS.some((k) => sp[k]);
+  let c: Criteria;
+  let view: "list" | "map" = sp.view === "map" ? "map" : "list";
+  if (fromUrl) c = criteriaFrom(sp);
+  else if (state?.criteria && Object.keys(state.criteria as object).length) {
+    c = criteriaFromSaved(state.criteria);
+    if (!sp.view && state.view === "map") view = "map";
   } else {
-    homes = (await searchListings(sb, c)).filter((h) => mine.get(h.listing_key) !== "pass");
+    const sell = (deals ?? []).find((d) => d.kind === "sell" && d.status === "active");
+    c = sell?.market_area ? { area: String(sell.market_area).slice(0, 80) } : {};
   }
 
-  const query = criteriaToQuery(c);
-  const here = (extra: Record<string, string>) => {
-    const q = new URLSearchParams(query);
-    if (c.picks) q.set("picks", c.picks);
-    if (view === "map") q.set("view", "map");
-    for (const [k, v] of Object.entries(extra)) { if (v) q.set(k, v); else q.delete(k); }
-    const s = q.toString();
-    return s ? `/homes?${s}` : "/homes";
-  };
-  const back = here({});
-  const loved = [...mine.values()].filter((r) => r === "like").length;
-  const passed = [...mine.values()].filter((r) => r === "pass").length;
-  const sampleOnly = homes.length > 0 && homes.every((h) => h.source === "sample");
-  const filtered = !!(c.area || c.minPrice || c.maxPrice || c.beds || c.baths || c.status);
-  const alreadySaved = (searches ?? []).some((s) => criteriaToQuery(s.criteria as Criteria).toString() === query.toString());
+  const picks: Record<string, "like" | "pass"> = {};
+  for (const r of reactions ?? []) picks[r.listing_key] = r.reaction as "like" | "pass";
+  const crit: Criteria = { ...c };
+  if (c.picks === "like" || c.picks === "pass") crit.keys = Object.entries(picks).filter(([, r]) => r === c.picks).map(([k]) => k);
+  else crit.hide = Object.entries(picks).filter(([, r]) => r === "pass").map(([k]) => k);
 
-  const pins: Pin[] = homes.filter((h) => h.latitude && h.longitude).map((h) => ({
-    key: h.listing_key, lat: h.latitude!, lng: h.longitude!, label: tag(h.list_price),
-    title: `${money(h.list_price)}`, sub: `${[h.bedrooms_total && `${h.bedrooms_total} bd`, h.bathrooms_total_integer && `${h.bathrooms_total_integer} ba`].filter(Boolean).join(" · ")} · ${shownAddress(h)}`,
-    reaction: mine.get(h.listing_key),
-  }));
+  const [first, pins, saved] = await Promise.all([
+    searchPage(sb, crit, 0),
+    searchPins(sb, crit),
+    Promise.all((searches ?? []).map(async (s): Promise<SavedSearch> => {
+      const sc = criteriaFromSaved(s.criteria);
+      return { id: s.id, name: s.name, query: criteriaToQuery(sc).toString(), isNew: s.last_seen_at ? await countNewSince(sb, sc, s.last_seen_at) : 0 };
+    })),
+  ]);
+
+  const places = [...new Set((placeRows ?? []).flatMap((r) => [r.city, r.subdivision_name]).filter((x): x is string => !!x))].sort().slice(0, 300);
+  const sampleOnly = first.homes.length > 0 && first.homes.every((h) => h.source === "sample");
+  const theme = sp.theme === "dark" || sp.theme === "light" ? sp.theme : undefined;
+  const hasDeal = !!deals?.length;
+  const selling = !!deals?.some((d) => d.kind === "sell" && d.status === "active");
 
   return (
-    <div className="p-shell">
-      <header className="p-head">
-        <div><h1>Homes</h1><span className="p-sub">Tap ♥ on the ones you like. Zack sees your picks.</span></div>
-        <span className="p-avatar sm" aria-hidden="true">ZY</span>
-      </header>
-      <main className="p-main">
-        {isAgent && <p className="p-note">You&rsquo;re viewing as Zack. Likes and saved searches are saved by signed-in clients.</p>}
-
-        {!!searches?.length && (
-          <div className="h-chips" aria-label="Your saved searches">
-            {searches.map((s) => (
-              <span key={s.id} className="h-chip">
-                <Link href={`/homes?${criteriaToQuery(s.criteria as Criteria)}`}>{s.name}</Link>
-                <form action={deleteSearch}><input type="hidden" name="id" value={s.id} /><button className="link" aria-label={`Remove saved search ${s.name}`}>×</button></form>
-              </span>
-            ))}
-          </div>
-        )}
-
-        <details className="p-card h-filters">
-          <summary><span><b>{describeCriteria(c)}</b><span className="p-sub"> · {homes.length} {homes.length === 1 ? "home" : "homes"}</span></span><span className="h-edit">Filters</span></summary>
-          <form className="h-form">
-            <label>City, neighborhood or ZIP<input name="area" defaultValue={c.area ?? ""} placeholder="Madison, Hampton Cove, 35758" /></label>
-            <div className="h-two">
-              <label>Min price<select name="min" defaultValue={c.minPrice ?? ""}><option value="">No min</option>{PRICES.map((p) => <option key={p} value={p}>{tag(p)}</option>)}</select></label>
-              <label>Max price<select name="max" defaultValue={c.maxPrice ?? ""}><option value="">No max</option>{PRICES.map((p) => <option key={p} value={p}>{tag(p)}</option>)}</select></label>
-              <label>Beds<select name="beds" defaultValue={c.beds ?? ""}><option value="">Any</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}+</option>)}</select></label>
-              <label>Baths<select name="baths" defaultValue={c.baths ?? ""}><option value="">Any</option>{[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}+</option>)}</select></label>
-              <label>Status<select name="status" defaultValue={c.status ?? ""}>
-                <option value="">For sale + coming soon</option><option value="Active">For sale</option><option value="Coming Soon">Coming soon</option><option value="Pending">Pending</option>
-                {settings.show_sold && <option value="Closed">Recently sold</option>}
-              </select></label>
-              <label>Sort<select name="sort" defaultValue={c.sort ?? ""}><option value="">Newest</option><option value="price_asc">Price, low to high</option><option value="price_desc">Price, high to low</option></select></label>
-            </div>
-            {view === "map" && <input type="hidden" name="view" value="map" />}
-            <div className="p-actions"><Link className="p-btn2" href="/homes">Clear</Link><button className="p-btn">Show homes</button></div>
-          </form>
-        </details>
-
-        <div className="h-bar">
-          <div className="h-seg" role="group" aria-label="View">
-            <Link className={view === "list" ? "on" : ""} href={here({ view: "" })}>List</Link>
-            <Link className={view === "map" ? "on" : ""} href={here({ view: "map" })}>Map</Link>
-          </div>
-          <div className="h-seg" role="group" aria-label="Show">
-            <Link className={!c.picks ? "on" : ""} href={here({ picks: "" })}>All</Link>
-            <Link className={c.picks === "like" ? "on" : ""} href={here({ picks: "like" })}>♥ {loved}</Link>
-            <Link className={c.picks === "pass" ? "on" : ""} href={here({ picks: "pass" })}>Passed {passed}</Link>
-          </div>
-        </div>
-
-        {contactId && filtered && !c.picks && !alreadySaved && (
-          <form action={saveSearch} className="h-save">
-            {[...query.entries()].map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-            <span className="p-sub">Want a text when new homes match?</span>
-            <button className="p-btn2 p-btn-sm">Save this search</button>
-          </form>
-        )}
-
-        {view === "map" && <ListingMap pins={pins} />}
-
-        {!homes.length && (
-          <section className="p-card h-empty">
-            <h2>{c.picks === "like" ? "No favorites yet" : c.picks === "pass" ? "Nothing passed on" : "No homes match yet"}</h2>
-            <p className="p-body">{c.picks ? "Tap ♥ on a home and it lands here, so Zack knows what you love." : "Try a wider price range or another area. New listings show up here as soon as they hit the market."}</p>
-          </section>
-        )}
-
-        <div className="h-list">
-          {homes.map((h) => <HomeCard key={h.listing_key} h={h} reaction={mine.get(h.listing_key)} canReact={!!contactId} back={back} />)}
-        </div>
-
-        <IdxFooter settings={settings} sampleOnly={sampleOnly} />
-      </main>
-      <PortalTabs current="homes" selling={deals?.[0]?.kind === "sell" && deals?.[0]?.status === "active"} hasDeal={!!deals?.length} />
-    </div>
-  );
-}
-
-function HomeCard({ h, reaction, canReact, back }: { h: ListingCard; reaction?: string | null; canReact: boolean; back: string }) {
-  const sold = h.standard_status === "Closed";
-  const facts = [h.bedrooms_total && `${h.bedrooms_total} bd`, h.bathrooms_total_integer && `${h.bathrooms_total_integer} ba`, h.living_area && `${Number(h.living_area).toLocaleString()} sq ft`].filter(Boolean).join(" · ");
-  const isNew = !sold && h.days_on_market != null && h.days_on_market <= 7;
-  return (
-    <article className={`h-card${reaction === "like" ? " is-liked" : ""}`}>
-      <Link href={`/homes/${encodeURIComponent(h.listing_key)}`} className="h-card-link">
-        <div className="h-photo-wrap">
-          <ListingPhoto url={h.primary_photo_url} alt={shownAddress(h)} />
-          <div className="h-badges"><StatusBadge status={h.standard_status} />{isNew && <span className="h-badge h-badge-new">New</span>}{h.source === "sample" && <SampleBadge />}</div>
-        </div>
-        <div className="h-info">
-          <span className="h-price">{money(sold ? h.close_price ?? h.list_price : h.list_price)}</span>
-          <span className="h-facts">{facts}</span>
-          <span className="h-addr">{shownAddress(h)}</span>
-          {h.subdivision_name && <span className="p-sub">{h.subdivision_name}</span>}
-        </div>
-      </Link>
-      <div className="h-card-foot">
-        <ListingCredit office={h.list_office_name} sample={h.source === "sample"} />
-        {canReact && <Reactions listingKey={h.listing_key} reaction={reaction} back={back} />}
-      </div>
-    </article>
+    <HomeSearch
+        initial={{ c, view, homes: first.homes, total: first.total, pins }}
+        picks={picks}
+        saved={saved}
+        canReact={!!contactId && !isAgent}
+        isAgent={isAgent}
+        showSold={settings.show_sold}
+        places={places}
+        welcome={sp.welcome === "1" ? { name: (firstName as string | null) ?? null } : null}
+        inventoryEmpty={!inventory}
+        sampleOnly={sampleOnly}
+        idxFooter={<IdxFooter settings={settings} sampleOnly={sampleOnly} />}
+        tabs={<PortalTabs current="homes" selling={selling} hasDeal={hasDeal} />}
+        theme={theme}
+      />
   );
 }

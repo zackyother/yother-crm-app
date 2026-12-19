@@ -209,17 +209,52 @@ async function syncOpenHouses(db: SupabaseClient, s2: MlsSettings, base: string,
 }
 
 // ---- Search (used by the Homes tab and, later, the AI assistant) ------------------------
+// One shape for a search, kept in the page address (so a search can be shared or bookmarked),
+// on the client's account (their last search, restored when they come back) and in saved searches.
+export const HOME_TYPES: { key: string; label: string }[] = [
+  { key: "house", label: "Houses" },
+  { key: "townhouse", label: "Townhomes" },
+  { key: "condo", label: "Condos" },
+  { key: "manufactured", label: "Manufactured" },
+  { key: "land", label: "Lots & land" },
+];
+export const SORTS: { key: string; label: string }[] = [
+  { key: "", label: "Newest" },
+  { key: "price_asc", label: "Price: low to high" },
+  { key: "price_desc", label: "Price: high to low" },
+  { key: "beds", label: "Most bedrooms" },
+  { key: "sqft", label: "Largest" },
+  { key: "lot", label: "Biggest lot" },
+];
+
+export type Bounds = { n: number; s: number; e: number; w: number };
 export type Criteria = {
   area?: string; minPrice?: number; maxPrice?: number; beds?: number; baths?: number;
   status?: string; sort?: string; picks?: string;
+  types?: string[]; minSqft?: number; minLot?: number; minYear?: number; days?: number;
+  open?: boolean; cut?: boolean; bounds?: Bounds;
+  keys?: string[]; hide?: string[];   // set by the server only: a client's hearted homes, or homes they passed on
 };
 
+const num = (v?: string | null) => (v != null && v !== "" && !Number.isNaN(Number(v)) ? Number(v) : undefined);
+
 export function criteriaFrom(sp: Record<string, string | undefined>): Criteria {
-  const num = (v?: string) => (v && !Number.isNaN(Number(v)) ? Number(v) : undefined);
+  const types = (sp.types ?? "").split(",").filter((t) => HOME_TYPES.some((h) => h.key === t));
+  const b = (sp.bounds ?? "").split(",").map(Number);
+  const bounds = b.length === 4 && b.every((x) => Number.isFinite(x)) && b[0] > b[1] && b[2] > b[3] ? { n: b[0], s: b[1], e: b[2], w: b[3] } : undefined;
   return {
-    area: sp.area?.trim() || undefined, minPrice: num(sp.min), maxPrice: num(sp.max),
+    area: sp.area?.trim().slice(0, 80) || undefined, minPrice: num(sp.min), maxPrice: num(sp.max),
     beds: num(sp.beds), baths: num(sp.baths), status: sp.status || undefined, sort: sp.sort || undefined, picks: sp.picks || undefined,
+    types: types.length ? types : undefined, minSqft: num(sp.sqft), minLot: num(sp.lot), minYear: num(sp.year), days: num(sp.days),
+    open: sp.open === "1" || undefined, cut: sp.cut === "1" || undefined, bounds,
   };
+}
+
+// Saved values (jsonb) back into a clean Criteria, dropping anything unexpected.
+export function criteriaFromSaved(v: unknown): Criteria {
+  const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
+  const q = criteriaToQuery(o as Criteria);
+  return criteriaFrom(Object.fromEntries(q.entries()));
 }
 
 export function criteriaToQuery(c: Criteria) {
@@ -229,52 +264,136 @@ export function criteriaToQuery(c: Criteria) {
   if (c.maxPrice) q.set("max", String(c.maxPrice));
   if (c.beds) q.set("beds", String(c.beds));
   if (c.baths) q.set("baths", String(c.baths));
+  if (c.types?.length) q.set("types", c.types.join(","));
+  if (c.minSqft) q.set("sqft", String(c.minSqft));
+  if (c.minLot) q.set("lot", String(c.minLot));
+  if (c.minYear) q.set("year", String(c.minYear));
+  if (c.days) q.set("days", String(c.days));
+  if (c.open) q.set("open", "1");
+  if (c.cut) q.set("cut", "1");
   if (c.status) q.set("status", c.status);
   if (c.sort) q.set("sort", c.sort);
+  if (c.bounds) q.set("bounds", [c.bounds.n, c.bounds.s, c.bounds.e, c.bounds.w].map((x) => x.toFixed(4)).join(","));
   return q;
 }
 
+const short = (v: number) => (v >= 1e6 ? `$${(v / 1e6).toFixed(v % 1e6 ? 1 : 0)}M` : `$${Math.round(v / 1000)}K`);
 export function describeCriteria(c: Criteria) {
-  const money = (v: number) => (v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v / 1000)}K`);
+  const typeNames = c.types?.length && c.types.length < HOME_TYPES.length ? c.types.map((t) => HOME_TYPES.find((h) => h.key === t)?.label).join(", ") : null;
   const parts = [
-    c.area,
-    c.minPrice && c.maxPrice ? `${money(c.minPrice)}–${money(c.maxPrice)}` : c.maxPrice ? `under ${money(c.maxPrice)}` : c.minPrice ? `over ${money(c.minPrice)}` : null,
-    c.beds ? `${c.beds}+ beds` : null,
-    c.baths ? `${c.baths}+ baths` : null,
+    c.area ?? (c.bounds ? "Map area" : null),
+    c.minPrice && c.maxPrice ? `${short(c.minPrice)}–${short(c.maxPrice)}` : c.maxPrice ? `Under ${short(c.maxPrice)}` : c.minPrice ? `${short(c.minPrice)}+` : null,
+    c.beds ? `${c.beds}+ bd` : null,
+    c.baths ? `${c.baths}+ ba` : null,
+    typeNames,
+    c.minSqft ? `${c.minSqft.toLocaleString()}+ sq ft` : null,
+    c.days ? `New in ${c.days} days` : null,
+    c.open ? "Open houses" : null,
+    c.cut ? "Price cuts" : null,
   ].filter(Boolean);
   return parts.length ? parts.join(" · ") : "All homes";
 }
 
 export const LISTING_CARD_COLUMNS =
-  "listing_key,listing_id,source,standard_status,list_price,close_price,unparsed_address,city,postal_code,subdivision_name,latitude,longitude,bedrooms_total,bathrooms_total_integer,living_area,primary_photo_url,list_office_name,list_agent_full_name,internet_address_display_yn,on_market_date,close_date,days_on_market";
+  "listing_key,listing_id,source,standard_status,list_price,original_list_price,close_price,unparsed_address,city,postal_code,subdivision_name,latitude,longitude,bedrooms_total,bathrooms_total_integer,living_area,lot_size_acres,home_type,primary_photo_url,photos_count,list_office_name,list_agent_full_name,internet_address_display_yn,on_market_date,close_date,days_on_market";
 
 export type ListingCard = {
   listing_key: string; listing_id: string | null; source: string; standard_status: string | null;
-  list_price: number | null; close_price: number | null; unparsed_address: string | null; city: string | null;
+  list_price: number | null; original_list_price: number | null; close_price: number | null; unparsed_address: string | null; city: string | null;
   postal_code: string | null; subdivision_name: string | null; latitude: number | null; longitude: number | null;
-  bedrooms_total: number | null; bathrooms_total_integer: number | null; living_area: number | null;
-  primary_photo_url: string | null; list_office_name: string | null; list_agent_full_name: string | null;
+  bedrooms_total: number | null; bathrooms_total_integer: number | null; living_area: number | null; lot_size_acres: number | null;
+  home_type: string | null; primary_photo_url: string | null; photos_count: number | null; list_office_name: string | null; list_agent_full_name: string | null;
   internet_address_display_yn: boolean; on_market_date: string | null; close_date: string | null; days_on_market: number | null;
+  open_house?: { start_at: string; end_at: string | null } | null;
 };
 
-export async function searchListings(db: SupabaseClient, c: Criteria, limit = 60) {
-  let q = db.from("listings").select(LISTING_CARD_COLUMNS);
-  if (c.status === "Closed") q = q.eq("standard_status", "Closed");
+export type Pin = { k: string; a: number; o: number; p: number | null; s: string | null };
+
+// Homes with an open house coming up (for the "Open houses only" filter).
+async function openKeys(db: SupabaseClient, c: Criteria) {
+  if (!c.open) return undefined;
+  const { data } = await db.from("open_houses").select("listing_key").gte("end_at", new Date().toISOString()).limit(2000);
+  return [...new Set((data ?? []).map((o) => o.listing_key as string))];
+}
+
+// Filters only. Shared by the page of results and the map pins, so both always agree.
+// (Not async on purpose: awaiting a query builder runs it.)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function filtered(db: SupabaseClient, c: Criteria, columns: string, count?: "exact", open?: string[]): any {
+  let q = db.from("listings").select(columns, count ? { count } : undefined);
+  if (c.keys) q = q.in("listing_key", c.keys.length ? c.keys : ["__none__"]);
+  else if (c.status === "Closed") q = q.eq("standard_status", "Closed");
+  else if (c.status === "Pending") q = q.in("standard_status", ["Pending", "Active Under Contract"]);
+  else if (c.status === "all") q = q.in("standard_status", OPEN_STATUSES);
   else if (c.status) q = q.eq("standard_status", c.status);
   else q = q.in("standard_status", ["Active", "Coming Soon"]);
   if (c.area) {
-    const a = c.area.replace(/[%,()]/g, "");
-    q = q.or(`city.ilike.%${a}%,subdivision_name.ilike.%${a}%,postal_code.eq.${a}`);
+    const a = c.area.replace(/[%,()*\\.:"']/g, " ").trim();
+    if (a) q = q.or(/^\d{5}$/.test(a) ? `postal_code.eq.${a}` : `city.ilike.%${a}%,subdivision_name.ilike.%${a}%,unparsed_address.ilike.%${a}%,postal_code.eq.${a.slice(0, 5)}`);
   }
   if (c.minPrice) q = q.gte("list_price", c.minPrice);
   if (c.maxPrice) q = q.lte("list_price", c.maxPrice);
   if (c.beds) q = q.gte("bedrooms_total", c.beds);
   if (c.baths) q = q.gte("bathrooms_total_integer", c.baths);
-  if (c.sort === "price_asc") q = q.order("list_price", { ascending: true });
-  else if (c.sort === "price_desc") q = q.order("list_price", { ascending: false });
-  else q = q.order("on_market_date", { ascending: false, nullsFirst: false });
-  const { data } = await q.limit(limit);
-  return (data ?? []) as ListingCard[];
+  if (c.types?.length) q = q.in("home_type", c.types);
+  if (c.minSqft) q = q.gte("living_area", c.minSqft);
+  if (c.minLot) q = q.gte("lot_size_acres", c.minLot);
+  if (c.minYear) q = q.gte("year_built", c.minYear);
+  if (c.days) q = q.gte("on_market_date", new Date(Date.now() - c.days * 86_400_000).toISOString().slice(0, 10));
+  if (c.cut) q = q.eq("price_cut", true);
+  if (c.bounds) q = q.lte("latitude", c.bounds.n).gte("latitude", c.bounds.s).lte("longitude", c.bounds.e).gte("longitude", c.bounds.w);
+  if (c.hide?.length) q = q.not("listing_key", "in", `(${c.hide.map((k) => `"${k.replace(/"/g, "")}"`).join(",")})`);
+  if (open) q = q.in("listing_key", open.concat("__none__"));
+  return q;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function sorted(q: any, sort?: string) {
+  if (sort === "price_asc") return q.order("list_price", { ascending: true, nullsFirst: false });
+  if (sort === "price_desc") return q.order("list_price", { ascending: false, nullsFirst: false });
+  if (sort === "beds") return q.order("bedrooms_total", { ascending: false, nullsFirst: false }).order("list_price", { ascending: true });
+  if (sort === "sqft") return q.order("living_area", { ascending: false, nullsFirst: false });
+  if (sort === "lot") return q.order("lot_size_acres", { ascending: false, nullsFirst: false });
+  return q.order("on_market_date", { ascending: false, nullsFirst: false }).order("listing_key", { ascending: true });
+}
+
+export const PAGE_SIZE = 24;
+
+// One page of results plus the total that match.
+export async function searchPage(db: SupabaseClient, c: Criteria, page = 0, size = PAGE_SIZE) {
+  const q = sorted(filtered(db, c, LISTING_CARD_COLUMNS, "exact", await openKeys(db, c)), c.sort);
+  const { data, count } = await q.range(page * size, page * size + size - 1);
+  const homes = (data ?? []) as unknown as ListingCard[];
+  await addOpenHouses(db, homes);
+  return { homes, total: count ?? homes.length };
+}
+
+// Every match as a light pin for the map (price, spot, status), up to 2,000.
+export async function searchPins(db: SupabaseClient, c: Criteria) {
+  const { data } = await filtered(db, { ...c, bounds: undefined }, "listing_key,latitude,longitude,list_price,standard_status", undefined, await openKeys(db, c))
+    .not("latitude", "is", null).limit(2000);
+  return ((data ?? []) as unknown as { listing_key: string; latitude: number; longitude: number; list_price: number | null; standard_status: string | null }[])
+    .map((r) => ({ k: r.listing_key, a: r.latitude, o: r.longitude, p: r.list_price, s: r.standard_status }));
+}
+
+export async function addOpenHouses(db: SupabaseClient, homes: ListingCard[]) {
+  if (!homes.length) return;
+  const { data } = await db.from("open_houses").select("listing_key,start_at,end_at").in("listing_key", homes.map((h) => h.listing_key))
+    .gte("end_at", new Date().toISOString()).order("start_at");
+  const next = new Map<string, { start_at: string; end_at: string | null }>();
+  for (const o of data ?? []) if (!next.has(o.listing_key)) next.set(o.listing_key, { start_at: o.start_at, end_at: o.end_at });
+  for (const h of homes) h.open_house = next.get(h.listing_key) ?? null;
+}
+
+// How many homes matching a saved search came on the market since the client last opened it.
+export async function countNewSince(db: SupabaseClient, c: Criteria, since: string) {
+  const { count } = await filtered(db, c, "listing_key", "exact", await openKeys(db, c)).gt("on_market_date", since.slice(0, 10)).limit(1);
+  return count ?? 0;
+}
+
+// Older helper (AI assistant): a plain list.
+export async function searchListings(db: SupabaseClient, c: Criteria, limit = 60) {
+  return (await searchPage(db, c, 0, limit)).homes;
 }
 
 // The address a client may see. MLS rules let a seller hide the street address online.

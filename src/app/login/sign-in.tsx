@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import ConnectForm from "./connect-form";
+import CreateAccount from "./create-account";
 
 type Mode = "phone" | "email";
 
@@ -15,6 +16,7 @@ export default function SignIn({ next, linkExpired, prefillEmail }: { next?: str
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [connect, setConnect] = useState(false);
+  const [create, setCreate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(linkExpired ? "That sign-in link has expired or was already used. Ask for a new code below." : "");
   const [note, setNote] = useState("");
@@ -70,6 +72,9 @@ export default function SignIn({ next, linkExpired, prefillEmail }: { next?: str
     codeBox.current?.focus();
   }
 
+  if (create) {
+    return <CreateAccount email={mode === "email" ? email : ""} phone={mode === "phone" ? phone : ""} onBack={() => setCreate(false)} />;
+  }
   if (connect) {
     return <ConnectForm phone={mode === "phone" ? phone : ""} email={mode === "email" ? email : ""} onBack={() => setConnect(false)} />;
   }
@@ -125,8 +130,9 @@ export default function SignIn({ next, linkExpired, prefillEmail }: { next?: str
       <section className="p-card p-connect-cta">
         <h2>{sent ? "No code after a minute?" : "New here?"}</h2>
         <p className="p-sub">{sent
-          ? "Zack may not have this number or email yet. Leave your details and he'll get you set up."
-          : "Thinking about buying or selling? Leave your details and Zack will reach out."}</p>
+          ? "This number or email may not have an account yet. Create a free one in a minute, or leave your details and Zack will get you set up."
+          : "Create a free account to search homes and save favorites. Or leave your details and Zack will reach out."}</p>
+        <button type="button" className="p-btn" onClick={() => setCreate(true)}>Create a free account</button>
         <button type="button" className="p-btn2" onClick={() => setConnect(true)}>Let&rsquo;s connect</button>
       </section>
     </>

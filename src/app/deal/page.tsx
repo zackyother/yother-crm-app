@@ -253,6 +253,15 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
 
     {!closed && selling && await ListingReach({ sb, dealId: deal.id })}
 
+    {(selling || closed) && (
+      <Link href={`/homes${deal.market_area ? `?area=${encodeURIComponent(deal.market_area)}` : ""}`} className="p-card hs-near">
+        <span className="c-empty-ic"><Icon d={ICON.search} size={22} /></span>
+        <span><b>{selling && !closed ? "See what's for sale near you" : "Homes for sale near you"}</b>
+          <span className="p-sub">{selling && !closed ? "The homes yours is up against, with photos and prices, on a map." : "Keep an eye on your area, or start looking for your next one."}</span></span>
+        <span aria-hidden="true" className="hs-near-go">›</span>
+      </Link>
+    )}
+
     {!!steps?.length && (
       <section className="p-card c-timeline" aria-labelledby="steps-h">
         <div className="p-row"><h2 id="steps-h">Your checklist</h2><span className="p-sub">{steps.length - openSteps.length} of {steps.length} done</span></div>

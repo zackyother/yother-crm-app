@@ -2,19 +2,20 @@ import { greeting } from "../deal/card-bits";
 import Link from "next/link";
 import { requireAgent } from "@/lib/supabase-server";
 import { centralToday, showCentral } from "@/lib/time";
-import { markConnectHandled } from "./connect-actions";
+import { markConnectHandled, markQuestionHandled } from "./connect-actions";
 import { backupReady } from "@/lib/backup";
 
 // Today: who's due for a touch, open deals, and new texts. Mirrors the Claude CRM's Today tab.
 export default async function Today() {
   const { sb } = await requireAgent();
   const today = centralToday();
-  const [{ data: due }, { data: deals }, { data: inbox }, { data: leads }, { data: backups }] = await Promise.all([
+  const [{ data: due }, { data: deals }, { data: inbox }, { data: leads }, { data: backups }, { data: asks }] = await Promise.all([
     sb.from("contacts").select("id,name,tier,next_touch,phone").lte("next_touch", today).order("next_touch").limit(25),
     sb.from("deals").select("id,address,stage,next_deadline_label,next_deadline_at").eq("status", "active").order("next_deadline_at"),
     sb.from("messages").select("id,body,created_at,contacts(name)").eq("direction", "in").order("created_at", { ascending: false }).limit(10),
     sb.from("connect_requests").select("id,name,interest,note,wants_texts,matched_existing,contact_id,created_at").is("handled_at", null).order("created_at", { ascending: false }).limit(25),
     sb.from("backup_runs").select("status,started_at").order("started_at", { ascending: false }).limit(5),
+    sb.from("home_questions").select("id,kind,body,address,listing_key,created_at,contact_id,contacts(name,phone)").is("handled_at", null).order("created_at", { ascending: false }).limit(25),
   ]);
   // Only speaks up when the nightly backup needs a look (failed, or nothing in 30 hours).
   const lastOk = backups?.find((b) => b.status === "ok");
@@ -43,6 +44,19 @@ export default async function Today() {
             <form action={markConnectHandled}><input type="hidden" name="id" value={l.id} /><button className="link">Done</button></form>
           </li>
         ))}</ul>
+      </>)}
+      {!!asks?.length && (<>
+        <h2>Questions about homes <span className="tag">{asks.length}</span></h2>
+        <ul className="rows">{asks.map((q) => {
+          const who = q.contacts as unknown as { name: string; phone: string | null } | null;
+          return (
+            <li key={q.id}>
+              <span><a href={`/console/contacts?id=${q.contact_id}`}>{who?.name ?? "Client"}</a> <span className="muted">{q.kind === "tour" ? "wants a tour" : "asked"}{q.address ? <> · {q.listing_key ? <a href={`/homes/${encodeURIComponent(q.listing_key)}`}>{q.address}</a> : q.address}</> : ""}</span><br /><span className="muted">&ldquo;{q.body}&rdquo;</span></span>
+              <span className="muted">{showCentral(q.created_at)}</span>
+              <form action={markQuestionHandled}><input type="hidden" name="id" value={q.id} /><button className="link">Done</button></form>
+            </li>
+          );
+        })}</ul>
       </>)}
       <h2>Stay in touch today</h2>
       <ul className="rows">{due?.map((c) => (
