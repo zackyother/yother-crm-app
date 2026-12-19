@@ -311,7 +311,7 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
       </section>
     )}
 
-    {await Vendors({ sb, dealId: deal.id, limit: 4, focus: closed ? null : stageNeed(deal.kind, stage) })}
+    {await Vendors({ sb, dealId: deal.id, limit: 4, moreHref: keep("/deal?tab=vendors"), focus: closed ? null : stageNeed(deal.kind, stage) })}
 
     <AgentCard />
     <form action="/logout" method="post" className="p-signout"><button className="link">Sign out</button></form>
