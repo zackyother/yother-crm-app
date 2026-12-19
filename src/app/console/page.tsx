@@ -1,3 +1,4 @@
+import { greeting } from "../deal/card-bits";
 import Link from "next/link";
 import { requireAgent } from "@/lib/supabase-server";
 import { centralToday, showCentral } from "@/lib/time";
@@ -18,7 +19,7 @@ export default async function Today() {
   return (
     <>
       <p className="muted">{when}</p>
-      <h1>Good morning, Zack</h1>
+      <h1>{greeting()}, Zack</h1>
       <div className="tiles">
         <div><b>{due?.length ?? 0}</b><span>Due for a touch</span></div>
         <div><b>{deals?.length ?? 0}</b><span>Active deals</span></div>
