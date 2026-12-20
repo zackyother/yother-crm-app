@@ -73,7 +73,7 @@ export default function CreateAccount({ onBack, email: email0 = "", phone: phone
   }
 
   return (
-    <section className="p-card">
+    <section className="p-card p-join">
       <form onSubmit={(e) => { e.preventDefault(); if (sent) verify(); else send(); }} noValidate>
         {!sent ? (<>
           <h2>Create your free account</h2>

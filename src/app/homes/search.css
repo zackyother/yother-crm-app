@@ -259,3 +259,7 @@ a.hs-near { flex-direction:row; align-items:center; gap:12px; color:var(--ink); 
 a.hs-near b { display:block; font-size:15px; }
 a.hs-near:hover { border-color:var(--accent-ink); }
 .hs-near-go { margin-left:auto; font-size:24px; color:var(--muted); }
+
+/* Create-account and "New here?" cards: body text readable on phones */
+.p-join .p-sub, .p-connect-cta > .p-sub { font-size:14px; line-height:1.45; }
+.p-join .p-fine { font-size:12.5px; line-height:1.4; }
