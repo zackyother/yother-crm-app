@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
+import { signupOpen } from "@/lib/staging";
 import {
   countNewSince, criteriaFrom, criteriaFromSaved, criteriaToQuery, getMlsSettings, searchPage, searchPins, type Criteria,
 } from "@/lib/mls";
@@ -22,7 +23,7 @@ export default async function Homes({ searchParams }: { searchParams: Promise<SP
   if (!user) redirect("/login?next=/homes");
 
   let { data: profile } = await sb.from("profiles").select("contact_id, role").eq("id", user.id).maybeSingle();
-  if (!profile) {
+  if (!profile && signupOpen()) {
     // A brand-new account that skipped /welcome: finish it here.
     await sb.rpc("claim_self_signup", { p_name: null, p_interest: null });
     ({ data: profile } = await sb.from("profiles").select("contact_id, role").eq("id", user.id).maybeSingle());

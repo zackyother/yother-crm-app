@@ -9,7 +9,7 @@ type Mode = "phone" | "email";
 // One sign-in for Zack and clients: a texted code (or, until texting is approved, an emailed one).
 // Everyone sees the same next screen, whether or not their number is on file, so the page never
 // says who is a client. If no code comes, "Let's connect" is right there.
-export default function SignIn({ next, linkExpired, prefillEmail }: { next?: string; linkExpired?: boolean; prefillEmail?: string }) {
+export default function SignIn({ next, linkExpired, prefillEmail, signup = false }: { signup?: boolean; next?: string; linkExpired?: boolean; prefillEmail?: string }) {
   const [mode, setMode] = useState<Mode>(prefillEmail ? "email" : "phone");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState(prefillEmail ?? "");
@@ -72,7 +72,7 @@ export default function SignIn({ next, linkExpired, prefillEmail }: { next?: str
     codeBox.current?.focus();
   }
 
-  if (create) {
+  if (create && signup) {
     return <CreateAccount email={mode === "email" ? email : ""} phone={mode === "phone" ? phone : ""} onBack={() => setCreate(false)} />;
   }
   if (connect) {
@@ -129,10 +129,14 @@ export default function SignIn({ next, linkExpired, prefillEmail }: { next?: str
       </section>
       <section className="p-card p-connect-cta">
         <h2>{sent ? "No code after a minute?" : "New here?"}</h2>
-        <p className="p-sub">{sent
-          ? "This number or email may not have an account yet. Create a free one in a minute, or leave your details and Zack will get you set up."
-          : "Create a free account to search homes and save favorites. Or leave your details and Zack will reach out."}</p>
-        <button type="button" className="p-btn" onClick={() => setCreate(true)}>Create a free account</button>
+        <p className="p-sub">{signup
+          ? (sent
+            ? "This number or email may not have an account yet. Create a free one in a minute, or leave your details and Zack will get you set up."
+            : "Create a free account to search homes and save favorites. Or leave your details and Zack will reach out.")
+          : (sent
+            ? "Zack may not have this number or email yet. Leave your details and he'll get you set up."
+            : "Thinking about buying or selling? Leave your details and Zack will reach out.")}</p>
+        {signup && <button type="button" className="p-btn" onClick={() => setCreate(true)}>Create a free account</button>}
         <button type="button" className="p-btn2" onClick={() => setConnect(true)}>Let&rsquo;s connect</button>
       </section>
     </>

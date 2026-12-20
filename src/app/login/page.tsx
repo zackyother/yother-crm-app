@@ -1,4 +1,4 @@
-import { isStaging } from "@/lib/staging";
+import { isStaging, signupOpen } from "@/lib/staging";
 import SignIn from "./sign-in";
 import StagingBox from "./staging-box";
 
@@ -17,7 +17,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <p className="p-lede">See where your sale or purchase stands, compare offers and keep up with the Huntsville market. Sign in with the mobile number or email Zack has for you. No password needed.</p>
         {out === "1" && <p className="p-signed-out" role="status">You&rsquo;re signed out. Sign in again anytime with a new code.</p>}
         {isStaging() && <StagingBox />}
-        <SignIn next={next} linkExpired={link === "expired"} prefillEmail={typeof email === "string" ? email.slice(0, 200) : undefined} />
+        <SignIn signup={signupOpen()} next={next} linkExpired={link === "expired"} prefillEmail={typeof email === "string" ? email.slice(0, 200) : undefined} />
         <span className="p-fine p-center">Zack Yother · Brokered by Capstone Realty · Licensed by the Alabama Real Estate Commission</span>
       </main>
     </div>

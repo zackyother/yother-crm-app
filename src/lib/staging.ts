@@ -9,3 +9,10 @@ export function isStaging(): boolean {
     !(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").includes(PRODUCTION_DB)
   );
 }
+
+// Open self sign-up ("Create a free account"). On for the test site. On the live site it stays
+// off until Zack says so (he chose to wait for the ValleyMLS feed and emailed codes):
+// set SIGNUP_OPEN=1 in Vercel's production settings and redeploy to turn it on.
+export function signupOpen(): boolean {
+  return isStaging() || process.env.SIGNUP_OPEN === "1";
+}

@@ -3,6 +3,7 @@ import { NextResponse, after } from "next/server";
 import { supabaseAdmin, supabaseServer } from "@/lib/supabase-server";
 import { toE164 } from "@/lib/texting";
 import { isUsNumber } from "@/lib/us-phone";
+import { signupOpen } from "@/lib/staging";
 import { resendReady, sendSignInEmail } from "@/lib/sign-in-email";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -20,6 +21,7 @@ const hash = (s: string) => createHash("sha256").update(`${s}|yother-signup`).di
 // - caps per number or email, per sender and in total (signup_gate in the database), tighter for texts;
 // - the answer is the same whether or not the person already has an account.
 export async function POST(req: Request) {
+  if (!signupOpen()) return NextResponse.json({ error: "Sign-up isn't open yet." }, { status: 404 });
   const started = Date.now();
   const body = await req.json().catch(() => ({}));
   const name = String(body.name ?? "").trim().slice(0, 120);
