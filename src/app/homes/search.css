@@ -182,10 +182,10 @@ body:has(.staging-bar) .hs { --hs-bar: 28px; }
 
 /* Dark: darker map tiles to match */
 @media (prefers-color-scheme: dark) {
-  .hs.p-shell:not([data-theme=light]) .leaflet-tile-pane { filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.88); }
+  .hs.p-shell:not([data-theme=light]) .leaflet-tile-pane { filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.85) saturate(.35); }
   .hs.p-shell:not([data-theme=light]) button.hc-heart { background:rgba(18,28,39,.9); color:#c9d3dd; }
 }
-.hs.p-shell[data-theme=dark] .leaflet-tile-pane { filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.88); }
+.hs.p-shell[data-theme=dark] .leaflet-tile-pane { filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.85) saturate(.35); }
 .hs.p-shell[data-theme=dark] button.hc-heart { background:rgba(18,28,39,.9); color:#c9d3dd; }
 
 /* Home detail page */
