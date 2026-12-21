@@ -112,7 +112,7 @@ export default function AnswersView({ order, initialTopic, initialQuery, theme, 
           <form className="ak-search" role="search" onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}>
             <Icon d={ICON.search} size={18} />
             <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); setOpenId(null); }}
-              placeholder="Search, e.g. earnest money" aria-label="Search the answers" enterKeyHint="search" autoComplete="off" maxLength={80} />
+              placeholder="Search the answers" aria-label="Search the answers" enterKeyHint="search" autoComplete="off" maxLength={80} />
             {query && <button type="button" className="ak-x" aria-label="Clear the search" onClick={() => setQuery("")}>×</button>}
           </form>
 

@@ -73,6 +73,11 @@ body:has(.staging-bar) .ak-side { top:0; }
 .ak-zack-side { display:none; }
 .ak-fine { line-height:1.5; margin:0 2px; }
 .ak > .p-tabs { position:sticky; }
+@media (min-width:900px) {
+  /* On a wide screen, keep the tabs together in the middle instead of spread edge to edge. */
+  .ak > .p-tabs { justify-content:center; }
+  .ak > .p-tabs a { flex:0 1 128px; }
+}
 
 @media (prefers-reduced-motion: reduce) { .ak-plus::before, .ak-plus::after { transition:none; } }
 
@@ -100,7 +105,7 @@ body:has(.staging-bar) .ak-side { top:0; }
 /* ===== "i" explanations on the Offers screen ===== */
 .c-terms > div { position:relative; }
 .c-tl { display:flex; align-items:center; justify-content:space-between; gap:6px; }
-.p-shell button.c-i { position:relative; flex:none; width:24px; height:24px; padding:0; border-radius:50%; background:var(--card); color:var(--accent-ink); border:1.5px solid var(--line); font:700 13px/1 Georgia, "Times New Roman", serif; font-style:italic; display:flex; align-items:center; justify-content:center; }
+.p-shell button.c-i { position:relative; flex:none; width:24px; height:24px; min-width:0; min-height:0; padding:0; border-radius:50%; background:var(--card); color:var(--accent-ink); border:1.5px solid var(--line); font:700 13px/1 Georgia, "Times New Roman", serif; font-style:italic; display:flex; align-items:center; justify-content:center; }
 .p-shell button.c-i::before { content:""; position:absolute; inset:-10px; }  /* 44px tap area */
 .p-shell button.c-i:hover:not(:disabled) { background:var(--tint); border-color:var(--accent-ink); }
 .p-shell button.c-i:focus-visible { outline:2px solid var(--accent-ink); outline-offset:2px; }
@@ -115,7 +120,7 @@ dialog.c-sheet::backdrop { background:rgba(8,18,30,.45); }
 .c-sheet-grab { width:40px; height:5px; border-radius:3px; background:var(--line); align-self:center; }
 .c-sheet-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
 .c-sheet-head h2 { margin:4px 0 0; font-family:var(--font-display), var(--font-body), sans-serif; font-size:20px; letter-spacing:-.01em; line-height:1.25; }
-dialog.c-sheet button.c-sheet-x { flex:none; width:40px; height:40px; padding:0; border-radius:50%; background:var(--card2); color:var(--ink); font-size:22px; line-height:1; }
+dialog.c-sheet button.c-sheet-x { flex:none; width:40px; height:40px; min-height:0; padding:0; border-radius:50%; background:var(--card2); color:var(--ink); font-size:22px; line-height:1; }
 dialog.c-sheet button.c-sheet-x:hover:not(:disabled) { background:var(--line); }
 .c-sheet-body { font-size:15.5px; line-height:1.6; }
 .c-sheet-body p { margin:0 0 10px; } .c-sheet-body p:last-child { margin:0; }
