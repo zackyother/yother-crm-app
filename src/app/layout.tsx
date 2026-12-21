@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import "./homes/search.css";
+import "./answers/answers.css";
 import { isStaging } from "@/lib/staging";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" });

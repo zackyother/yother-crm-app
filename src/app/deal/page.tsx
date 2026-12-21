@@ -11,6 +11,8 @@ import { Documents } from "./documents";
 import { HomeScreenTip } from "@/components/home-screen-tip";
 import { ListingReach } from "./reach";
 import { Vendors } from "./vendors";
+import { InfoTip } from "./info-tip";
+import { findAnswer } from "@/lib/answers";
 import {
   Avatar, DateTile, daysUntil, greeting, HomeArt, Icon, ICON, inWords, splitAddress, tileParts, ZACK_SMS, ZACK_TEL,
 } from "./card-bits";
@@ -65,6 +67,11 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
             <p className="p-sub">In the meantime you can browse homes and tap ♥ on the ones you like.</p>
             <Link className="p-btn" href="/homes">Browse homes</Link>
           </section>
+          <Link href="/answers" className="p-card ak-card">
+            <span className="c-journey-ic"><Icon d={ICON.chat} /></span>
+            <span><b>Ask Zack anything</b><span className="p-sub">Plain answers about buying, selling and closing</span></span>
+            <span aria-hidden="true" className="ak-card-go">›</span>
+          </Link>
           <AgentCard />
         </main>
         <PortalTabs current="none" hasDeal={false} />
@@ -301,6 +308,12 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
       </details>
     )}
 
+    <Link href={closed ? "/answers?topic=after" : "/answers"} className="p-card ak-card">
+      <span className="c-journey-ic"><Icon d={ICON.chat} /></span>
+      <span><b>Ask Zack anything</b><span className="p-sub">{closed ? "Homestead, property taxes and more, in plain words" : `Plain answers about ${selling ? "offers, closing" : "inspections, closing"} and more`}</span></span>
+      <span aria-hidden="true" className="ak-card-go">›</span>
+    </Link>
+
     {!!docCount && (
       <section className="p-card c-docs" aria-labelledby="docs-h">
         <div className="p-row"><h2 id="docs-h">Documents</h2><Link className="c-more" href={keep("/deal?tab=docs")}>See all {docCount}</Link></div>
@@ -355,6 +368,7 @@ async function Offers({ sb, dealId, picked, keep }: { sb: SB; dealId: string; pi
         <h2>No offers yet</h2>
         <p className="p-sub">You&rsquo;ll get a text from Zack the moment one comes in, and it&rsquo;ll show up here side by side with any others.</p>
       </section>
+      <OffersHelp />
       <AgentCard />
     </>);
   }
@@ -380,15 +394,15 @@ async function Offers({ sb, dealId, picked, keep }: { sb: SB; dealId: string; pi
       </div>
       <div className="c-offer-price">{fmt(cur.price)}</div>
       <div className="c-net">
-        <span>You&rsquo;d net about</span>
+        <span className="c-tl">You&rsquo;d net about<Tip id="net" label="Your net" title={"What \u201cYou\u2019d net about\u201d means"} /></span>
         <b>{fmt(cur.net_to_seller)}</b>
         <span className="p-sub">before your mortgage payoff</span>
       </div>
       <div className="c-terms">
-        <div><span>Earnest money</span><b>{fmt(cur.earnest_money)}</b></div>
-        <div><span>Toward their costs</span><b>{fmt(cur.concessions)}</b></div>
-        <div><span>Inspection period</span><b>{cur.inspection_days ? `${cur.inspection_days} days` : "—"}</b></div>
-        <div><span>Closing date</span><b>{day(cur.close_on)}</b></div>
+        <div><span className="c-tl">Earnest money<Tip id="earnest-money" label="Earnest money" title="Earnest money" /></span><b>{fmt(cur.earnest_money)}</b></div>
+        <div><span className="c-tl">Toward their costs<Tip id="seller-paid-costs" label="Seller-paid costs" title="Toward their costs (seller-paid costs)" /></span><b>{fmt(cur.concessions)}</b></div>
+        <div><span className="c-tl">Inspection period<Tip id="inspection-period" label="Inspection period" title="Inspection period" /></span><b>{cur.inspection_days ? `${cur.inspection_days} days` : "—"}</b></div>
+        <div><span className="c-tl">Closing date<Tip id="closing-date" label="Closing date" title="Closing date" /></span><b>{day(cur.close_on)}</b></div>
       </div>
     </section>
     <span className="p-fine">Net = price − what you pay toward their costs − your estimated selling costs. Estimates only.</span>
@@ -396,7 +410,25 @@ async function Offers({ sb, dealId, picked, keep }: { sb: SB; dealId: string; pi
       <a className="p-btn2" href={ask(`Question about the ${cur.price ? short(cur.price) : ""} offer: `)}>Ask about it</a>
       <a className="p-btn" href={ZACK_TEL}>Talk strategy</a>
     </div>
+    <OffersHelp />
   </>);
+}
+
+// The "i" next to each offer term. Text lives in src/lib/answers.ts (short version).
+function Tip({ id, label, title }: { id: string; label: string; title: string }) {
+  const a = findAnswer(id);
+  if (!a) return null;
+  return <InfoTip label={label} title={title} lines={a.short ?? a.a} answerId={id} />;
+}
+
+function OffersHelp() {
+  return (
+    <Link href="/answers?topic=offers" className="p-card c-offer-more">
+      <span className="c-empty-ic"><Icon d={ICON.book} size={22} /></span>
+      <span><b>How to compare offers</b><span className="p-sub">Counteroffers, multiple offers and every term, in plain words</span></span>
+      <span aria-hidden="true" className="ak-card-go">›</span>
+    </Link>
+  );
 }
 
 async function Market({ sb, area, selling }: { sb: SB; area: string | null; selling: boolean }) {

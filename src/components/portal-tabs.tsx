@@ -6,6 +6,7 @@ const ICONS: Record<string, React.ReactNode> = {
   offers: <><path d="M6 3h9l4 4v14H6z" /><path d="M14 3v5h5M9 13h7M9 17h5" /></>,
   homes: <><circle cx="11" cy="11" r="6" /><path d="M20 20l-4.5-4.5" /></>,
   market: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+  answers: <><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /><path d="M10 9.5a2 2 0 1 1 2.6 1.9c-.4.2-.6.5-.6.9v.4M12 15.5h.01" /></>,
   docs: <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
 };
 
@@ -19,6 +20,9 @@ export function PortalTabs({ current, selling, hasDeal = true, dealParam }: { cu
     ...(hasDeal ? [{ key: "docs", label: "Documents", href: "/deal?tab=docs" }] : []),
     { key: "homes", label: "Homes", href: "/homes" },
     ...(hasDeal ? [{ key: "market", label: "Market", href: "/deal?tab=market" }] : []),
+    // Answers gets its own tab only where there's room (accounts without a deal). Everyone else
+    // reaches it from the cards on Home and Offers, so the bar never goes past five tabs.
+    ...(!hasDeal ? [{ key: "answers", label: "Answers", href: "/answers" }] : []),
   ];
   return (
     <nav className="p-tabs" aria-label="Main">
