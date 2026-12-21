@@ -70,6 +70,7 @@ After changing a setting in Vercel, the site only picks it up on the next deploy
 - **Documents**: every file Zack shared, grouped by deal and type. They stay after closing.
 - **Homes**: MLS listings with like/pass and saved searches (empty until the MLS feed is on).
 - **Market**: recent sales in their area, Zack's market notes and local headlines.
+- **Ask Zack anything (`/answers`)**: plain answers clients can search or browse by topic, each with a Text Zack button. The Offers screen's small "i" buttons show the short version of the same answers. To change wording, edit `src/lib/answers.ts` (test copy first).
 
 ### For Zack (the console, `/console`)
 Today, Contacts, Deals (steps, dates, updates, documents, Invite, vendors), Messages (texts, scheduled texts, sign-ups), Listings, Buyers, Vendors, Market, Reports, MLS feed, **Backups**.
