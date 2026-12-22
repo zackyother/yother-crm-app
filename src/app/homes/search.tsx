@@ -22,6 +22,7 @@ export type SearchProps = {
   showSold: boolean;
   places: string[];
   welcome: { name: string | null } | null;
+  dashboard: string | null; // "Donna’s RE Dashboard" for clients; none for Zack
   inventoryEmpty: boolean;
   sampleOnly: boolean;
   idxFooter: React.ReactNode;
@@ -179,7 +180,8 @@ export default function HomeSearch(p: SearchProps) {
   return (
     <div className="p-shell hs" data-view={view} data-theme={p.theme}>
       <header className="hs-top">
-        <Link href="/" className="hs-brand"><span className="p-avatar sm" aria-hidden="true">ZY</span><b>Homes</b></Link>
+        {p.dashboard && <Link href="/" className="hs-dash">{p.dashboard}</Link>}
+        <Link href="/" className="hs-brand"><span className="p-avatar sm" aria-hidden="true">ZY</span><span className="hs-brand-t">{p.dashboard && <span className="c-kicker">{p.dashboard}</span>}<b>Homes</b></span></Link>
         <div className="hs-row">
           <form className="hs-search" onSubmit={searchArea} role="search">
             <Icon d={I.search} />

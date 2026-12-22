@@ -17,7 +17,10 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent("/answers")}`);
 
-  const { data: deals } = await sb.from("deals").select("kind,status").in("status", ["active", "closed"]).limit(5);
+  const [{ data: deals }, { data: firstName }] = await Promise.all([
+    sb.from("deals").select("kind,status").in("status", ["active", "closed"]).limit(5),
+    sb.rpc("my_first_name"),
+  ]);
   const active = (deals ?? []).filter((d) => d.status === "active");
   const selling = active.some((d) => d.kind === "sell");
   const buying = active.some((d) => d.kind === "buy");
@@ -37,6 +40,7 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
       initialTopic={topic}
       initialQuery={(sp.q ?? "").slice(0, 80)}
       theme={theme}
+      firstName={(firstName as string | null) ?? null}
       tabs={<PortalTabs current="answers" selling={selling} hasDeal={!!deals?.length} />}
     />
   );

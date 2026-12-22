@@ -166,3 +166,6 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Offers screen: "i" on You'd net about, Earnest money, Toward their costs, Inspection period, Closing date (`src/app/deal/info-tip.tsx`, native <dialog>, bottom sheet on phones, centered card on computers, drawn into the .p-shell so dark mode works and the offer card's styles don't leak in). "How to compare offers" card under each offer and on the empty Offers screen.
 - Entry points: "Ask Zack anything" card on Home (after "How your sale works"), on the no-deal page, and an Answers tab only for accounts with no deal (the tab bar stays at five tabs at most).
 - No database change. Going live (on Zack's yes): merge staging -> main.
+
+## Dec 22: live (Zack: "Put it live")
+- Only two changes went live: the "<first name>'s RE Dashboard" name on every client page, and Zack's number shown under Text/Call Zack buttons on computers. The after-closing RE Dashboard screen (reminders, first year, seasonal upkeep, src/app/deal/home-hub.tsx etc.) stays on staging only; it was not approved for live. No database change.

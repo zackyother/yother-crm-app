@@ -5,6 +5,7 @@ import {
   countNewSince, criteriaFrom, criteriaFromSaved, criteriaToQuery, getMlsSettings, searchPage, searchPins, type Criteria,
 } from "@/lib/mls";
 import { IdxFooter } from "@/components/idx";
+import { dashboardName } from "@/app/deal/card-bits";
 import { PortalTabs } from "@/components/portal-tabs";
 import HomeSearch from "./search";
 import type { SavedSearch } from "./actions";
@@ -37,7 +38,7 @@ export default async function Homes({ searchParams }: { searchParams: Promise<SP
     contactId ? sb.from("listing_reactions").select("listing_key, reaction").eq("contact_id", contactId) : Promise.resolve({ data: [] as { listing_key: string; reaction: string }[] }),
     contactId ? sb.from("saved_searches").select("id, name, criteria, last_seen_at").eq("contact_id", contactId).order("created_at") : Promise.resolve({ data: [] as { id: string; name: string; criteria: unknown; last_seen_at: string }[] }),
     contactId ? sb.from("home_search_state").select("criteria, view").eq("contact_id", contactId).maybeSingle() : Promise.resolve({ data: null }),
-    sp.welcome === "1" ? sb.rpc("my_first_name") : Promise.resolve({ data: null }),
+    sb.rpc("my_first_name"),
     sb.from("listings").select("listing_key", { count: "exact", head: true }),
     sb.from("listings").select("city, subdivision_name").in("standard_status", ["Active", "Coming Soon", "Pending", "Active Under Contract"]).limit(3000),
   ]);
@@ -87,6 +88,7 @@ export default async function Homes({ searchParams }: { searchParams: Promise<SP
         showSold={settings.show_sold}
         places={places}
         welcome={sp.welcome === "1" ? { name: (firstName as string | null) ?? null } : null}
+        dashboard={isAgent ? null : dashboardName(firstName as string | null)}
         inventoryEmpty={!inventory}
         sampleOnly={sampleOnly}
         idxFooter={<IdxFooter settings={settings} sampleOnly={sampleOnly} />}

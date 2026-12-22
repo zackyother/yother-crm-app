@@ -112,3 +112,10 @@ export const ICON = {
   lock: "M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z",
   search: "M11 5a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM20 20l-4.5-4.5",
 };
+
+// Every client page carries the client's own name (Zack, Dec 22: "Every client page"):
+// "Donna’s RE Dashboard", or "Your RE Dashboard" when we don't have a first name.
+export function dashboardName(name: string | null | undefined): string {
+  const n = name?.trim();
+  return n ? `${n}\u2019s RE Dashboard` : "Your RE Dashboard";
+}
