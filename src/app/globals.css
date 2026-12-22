@@ -548,7 +548,7 @@ body:has(.p-shell[data-theme=dark]) { background:#0B121A; }
    tel: link often does nothing, so wherever a mouse is the pointer we print the number too.
    Every button uses Zack's own cell (256-783-5077), never the Twilio number. */
 @media (hover:hover) and (pointer:fine) {
-  .p-shell a[href^="sms:+12567835077"]:not(.c-hello-av):not(.ak-av)::after { content:" (256-783-5077)"; font-weight:500; white-space:nowrap; }
+  .p-shell a[href^="sms:+12567835077"]:where(:not(.c-hello-av, .ak-av))::after { content:" (256-783-5077)"; font-weight:500; white-space:nowrap; }
   .p-shell a:is(.p-btn,.p-btn2)[href^="sms:+12567835077"],
   .p-shell a:is(.p-btn,.p-btn2)[href^="tel:+12567835077"] { flex-wrap:wrap; align-content:center; column-gap:8px; row-gap:0; padding-top:6px; padding-bottom:6px; }
   .p-shell a:is(.p-btn,.p-btn2)[href^="sms:+12567835077"]::after,
