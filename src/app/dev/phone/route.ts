@@ -6,7 +6,7 @@ export function GET(req: Request) {
   const u = new URL(req.url);
   const p = u.searchParams.get("p") || "/console";
   const w = Math.min(1400, Math.max(320, Number(u.searchParams.get("w")) || 390));
-  const h = Math.min(1200, Math.max(480, Number(u.searchParams.get("h")) || 844));
+  const h = Math.min(9000, Math.max(480, Number(u.searchParams.get("h")) || 844));
   const safe = p.startsWith("/") && !p.startsWith("//") ? p : "/console";
   const html = `<!doctype html><meta name="viewport" content="width=device-width"><title>Phone preview</title>
 <body style="margin:0;background:#2b2f36;display:grid;place-items:start center;padding:12px">
