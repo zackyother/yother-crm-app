@@ -85,7 +85,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   const sub = {
     offers: "Presented by Zack Yother",
     docs: "Kept here for good, even after closing",
-    market: deal.market_area ? `${deal.market_area} and around Huntsville` : "Around Huntsville",
+    market: deal.market_area && !/^huntsville$/i.test(deal.market_area.trim()) ? `${deal.market_area} and around Huntsville` : "Huntsville and around",
     vendors: "Local pros for every step",
   }[current];
 
@@ -100,7 +100,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
       <main className={`p-main${current === "home" ? " c-main" : ""}`}>
         {current === "home" && await Home({ sb, deal, deals, firstName: firstName as string | null, keep })}
         {current === "offers" && await Offers({ sb, dealId: deal.id, picked: pickedOffer, keep })}
-        {current === "docs" && await Documents({ sb })}
+        {current === "docs" && await Documents({ sb, first: deal.id })}
         {current === "market" && await Market({ sb, area: deal.market_area, selling })}
         {current === "vendors" && ((await Vendors({ sb, dealId: deal.id, bare: true, focus: deal.status === "closed" ? null : stageNeed(deal.kind, stageNames(deal.kind, deal.stage_names)[Math.min(Math.max(deal.stage, 1), deal.stage_names?.length || 6) - 1]) })) ?? <section className="p-card c-empty-sm"><span className="c-empty-ic"><Icon d={ICON.phone} size={22} /></span><h2>Coming soon</h2><p className="p-sub">Zack&rsquo;s go-to lenders, inspectors and movers will show up here.</p></section>)}
       </main>

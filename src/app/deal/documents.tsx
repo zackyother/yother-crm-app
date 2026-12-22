@@ -4,19 +4,25 @@ import { byCategory, docSize } from "@/lib/documents";
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
 type Doc = {
   id: string; deal_id: string; category: string; label: string; size_bytes: number | null; uploaded_at: string;
-  deals: { address: string | null; status: string } | null;
+  deals: { address: string | null; status: string; kind: string } | null;
 };
 
 const when = (v: string) => new Date(v).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", year: "numeric" });
 
-// Documents tab: every file Zack has shared from any of this client's deals, active or closed.
-// The database only returns files on their own deals that Zack marked as shared.
-export async function Documents({ sb }: { sb: SB }) {
+// Documents tab: every file Zack has shared from any of this client's deals, active or closed,
+// broken out by home (Zack, Dec 22: "the files should be broken out based on the house they apply
+// to"). Homes still in progress come first, the one the client was looking at on top, then
+// closed homes. The database only returns files on their own deals that Zack marked as shared.
+export async function Documents({ sb, first }: { sb: SB; first?: string }) {
   const { data } = await sb.from("deal_documents")
-    .select("id,deal_id,category,label,size_bytes,uploaded_at,deals(address,status)")
+    .select("id,deal_id,category,label,size_bytes,uploaded_at,deals(address,status,kind)")
     .order("uploaded_at", { ascending: false });
   const docs = ((data ?? []) as unknown as Doc[]).filter((d) => d.deals?.status !== "cancelled");
-  const dealIds = [...new Set(docs.map((d) => d.deal_id))];
+  // Newest upload first within each home; homes ordered: the one picked, then active, then closed.
+  const dealIds = [...new Set(docs.map((d) => d.deal_id))].sort((a, b) => {
+    const rank = (id: string) => (id === first ? 0 : docs.find((d) => d.deal_id === id)?.deals?.status === "closed" ? 2 : 1);
+    return rank(a) - rank(b);
+  });
 
   if (!docs.length) {
     return (
@@ -38,8 +44,17 @@ export async function Documents({ sb }: { sb: SB }) {
       const mine = docs.filter((d) => d.deal_id === dealId);
       const deal = mine[0].deals;
       return (
-        <section key={dealId} className="p-card p-flush">
-          {dealIds.length > 1 && <div className="p-row"><h2>{deal?.address ?? "Your home"}</h2>{deal?.status === "closed" && <span className="p-sub">Closed</span>}</div>}
+        <section key={dealId} className="p-card p-flush" aria-label={`Documents for ${deal?.address ?? "your home"}`}>
+          <div className="dg-head">
+            <span className="dg-ic" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>
+            </span>
+            <div>
+              <span className="c-kicker">{deal?.status === "closed" ? (deal.kind === "sell" ? "Sold" : "Your home") : deal?.kind === "sell" ? "Selling" : "Buying"}</span>
+              <h2>{(deal?.address ?? "Your home").split(",")[0]}</h2>
+              <span className="p-sub">{[(deal?.address ?? "").split(",").slice(1).join(",").trim(), `${mine.length} ${mine.length === 1 ? "file" : "files"}`].filter(Boolean).join(" · ")}</span>
+            </div>
+          </div>
           {byCategory(mine).map(([cat, list]) => (
             <div key={cat}>
               <span className="p-label p-doc-cat">{cat}</span>
