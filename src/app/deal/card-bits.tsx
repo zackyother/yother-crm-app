@@ -32,7 +32,8 @@ export function tileParts(value: string) {
     month: d.toLocaleDateString("en-US", { timeZone: tz, month: "short" }),
     day: d.toLocaleDateString("en-US", { timeZone: tz, day: "numeric" }),
     weekday: d.toLocaleDateString("en-US", { timeZone: tz, weekday: "short" }),
-    time: /^\d{4}-\d{2}-\d{2}$/.test(value) ? null : d.toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }),
+    // A deadline set to midnight Central is a whole-day date (like "closing by Mar 31"), so no time.
+    time: /^\d{4}-\d{2}-\d{2}$/.test(value) ? null : (() => { const t = d.toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" }); return t === "12:00 AM" ? null : t; })(),
   };
 }
 
