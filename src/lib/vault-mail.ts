@@ -63,11 +63,20 @@ export async function gmailAddress(token: string) {
 }
 
 type Part = { filename?: string; mimeType?: string; body?: { attachmentId?: string; size?: number; data?: string }; parts?: Part[] };
-// The email's plain text, for shares whose subject doesn't name the loop.
-const plainTextOf = (p: Part): string =>
-  p.mimeType === "text/plain" && p.body?.data && !p.filename
+// The email's text, for shares whose subject doesn't name the loop. Dotloop sends some of these as
+// HTML only, so the HTML is turned into plain lines when there's no text part.
+const partsOf = (p: Part, type: string): string =>
+  p.mimeType === type && p.body?.data && !p.filename
     ? Buffer.from(p.body.data, "base64url").toString("utf8")
-    : (p.parts ?? []).map(plainTextOf).join("\n");
+    : (p.parts ?? []).map((x) => partsOf(x, type)).join("\n");
+const htmlToLines = (html: string) =>
+  html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, "").replace(/<[^>]+>/g, "\n")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+const plainTextOf = (p: Part): string => {
+  const text = partsOf(p, "text/plain");
+  return /for\s+loop:/i.test(text) ? text : `${text}\n${htmlToLines(partsOf(p, "text/html"))}`;
+};
 const attachmentsOf = (p: Part): Part[] =>
   [...(p.filename && p.body?.attachmentId ? [p] : []), ...(p.parts ?? []).flatMap(attachmentsOf)];
 
