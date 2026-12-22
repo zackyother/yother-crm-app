@@ -40,7 +40,7 @@ export async function POST(req: Request) {
 
   await db.from("messages").insert({
     contact_id: match?.id ?? null, direction: "in", channel: form.MessageSid?.startsWith("MM") ? "mms" : "sms",
-    body: form.Body ?? "", twilio_sid: form.MessageSid, status: "received",
+    body: form.Body ?? "", twilio_sid: form.MessageSid, status: "received", from_phone: form.From ?? null,
   });
   // Twilio's Advanced Opt-Out sends the STOP/START confirmation text itself.
   return new Response("<Response/>", { headers: { "Content-Type": "text/xml" } });

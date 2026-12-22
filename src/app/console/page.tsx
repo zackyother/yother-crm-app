@@ -12,7 +12,7 @@ export default async function Today() {
   const [{ data: due }, { data: deals }, { data: inbox }, { data: leads }, { data: backups }, { data: asks }] = await Promise.all([
     sb.from("contacts").select("id,name,tier,next_touch,phone").lte("next_touch", today).order("next_touch").limit(25),
     sb.from("deals").select("id,address,stage,next_deadline_label,next_deadline_at").eq("status", "active").order("next_deadline_at"),
-    sb.from("messages").select("id,body,created_at,contacts(name)").eq("direction", "in").order("created_at", { ascending: false }).limit(10),
+    sb.from("messages").select("id,body,created_at,from_phone,contacts(name)").eq("direction", "in").order("created_at", { ascending: false }).limit(10),
     sb.from("connect_requests").select("id,name,interest,note,wants_texts,matched_existing,contact_id,created_at").is("handled_at", null).order("created_at", { ascending: false }).limit(25),
     sb.from("backup_runs").select("status,started_at").order("started_at", { ascending: false }).limit(5),
     sb.from("home_questions").select("id,kind,body,address,listing_key,created_at,contact_id,contacts(name,phone)").is("handled_at", null).order("created_at", { ascending: false }).limit(25),
@@ -68,7 +68,7 @@ export default async function Today() {
       ))}</ul>
       <h2>Latest texts</h2>
       <ul className="rows">{inbox?.map((m) => (
-        <li key={m.id}><span>{(m.contacts as unknown as { name: string } | null)?.name ?? "Unknown number"}</span><span>{m.body}</span></li>
+        <li key={m.id}><span>{(m.contacts as unknown as { name: string } | null)?.name ?? `Unknown number${m.from_phone ? ` ${m.from_phone}` : ""}`}</span><span>{m.body}</span></li>
       ))}</ul>
     </>
   );
