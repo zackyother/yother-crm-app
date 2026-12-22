@@ -639,3 +639,8 @@ a.p-card.c-offer-more, a.p-card.hs-near, a.p-card.ak-card { flex-direction:row; 
 .cv button.cv-row { font-weight:400; }
 .cv button.cv-back:hover:not(:disabled) { background:var(--bg); }
 .cv-compose textarea { overflow-y:hidden; } .cv-compose textarea.tall { overflow-y:auto; }
+
+/* Console: a client's personal sign-up link (Dec 22) */
+.signup-link { display:inline-flex; flex-wrap:wrap; gap:6px; align-items:center; min-width:0; }
+.signup-link input { width:min(100%, 320px); font-size:13px; padding:4px 8px; }
+.rows li:has(.signup-link) { flex-wrap:wrap; }
