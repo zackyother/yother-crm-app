@@ -10,3 +10,6 @@ insert into public.deal_clients (deal_id, contact_id)
 select '5a3e0c11-4b2d-4f6a-9c7e-1d2a3b4c5d6e', c.id from public.contacts c
 where c.name = 'Sample: Jordan Ellis'
   and not exists (select 1 from public.deal_clients x where x.deal_id = '5a3e0c11-4b2d-4f6a-9c7e-1d2a3b4c5d6e' and x.contact_id = c.id);
+-- Dec 22: a shared sample file on that closed home ("SAMPLE Closing statement", document
+-- e0c3595c-da55-4c67-aef8-0e5e407b5371) so the Documents tab shows files broken out by home.
+-- Filed with scripts/document-sql.mjs (deal-docs worker), not by this file.
