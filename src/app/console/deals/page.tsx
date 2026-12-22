@@ -2,6 +2,7 @@ import { requireAgent } from "@/lib/supabase-server";
 import { showCentral, toCentralInput } from "@/lib/time";
 import { DealDocuments, type DealDoc } from "./deal-documents";
 import { InviteButton } from "./invite-button";
+import { SignupLink } from "./signup-link";
 import { addClients, linkDeals, saveSharedDates, unlinkDeals } from "./side-actions";
 import { ReachPanel } from "../reach/reach-panel";
 import type { ReachRow } from "@/lib/reach";
@@ -20,7 +21,7 @@ type Deal = {
   property_id: string | null; source_buyer_home_id: string | null;
   mls_number: string | null; listing_key: string | null; photo_url: string | null;
   deal_homes: { id: string; address: string | null; mls_number: string | null; listing_key: string | null; tour_at: string | null; note: string | null; sort: number }[];
-  deal_clients: { contact_id: string; contacts: { name: string; household: string | null } | null }[];
+  deal_clients: { contact_id: string; contacts: { name: string; household: string | null; phone: string | null } | null }[];
   deal_steps: Step[]; offers: Offer[]; deal_documents: DealDoc[];
   show_reach?: boolean; listing_stats?: ReachRow[]; deal_vendors?: { vendor_id: string }[];
 };
@@ -54,7 +55,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
   const { sb } = await requireAgent();
   const [{ data }, { data: people }, { data: saleAreas }, { data: links }, { data: invites }, { data: activeDeals }] = await Promise.all([
     sb.from("deals")
-      .select("*, deal_clients(contact_id, contacts(name, household)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_homes(id,address,mls_number,listing_key,tour_at,note,sort), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error), listing_stats(stat_date,source,views,saves,shares,origin), deal_vendors(vendor_id)")
+      .select("*, deal_clients(contact_id, contacts(name, household, phone)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_homes(id,address,mls_number,listing_key,tour_at,note,sort), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error), listing_stats(stat_date,source,views,saves,shares,origin), deal_vendors(vendor_id)")
       .in("status", show === "closed" ? ["closed", "cancelled"] : ["active"])
       .order("created_at", { ascending: false }),
     sb.from("contacts").select("id,name").in("type", ["Buyer", "Seller"]).order("name"),
@@ -170,6 +171,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
               {d.deal_clients.map((c) => (
                 <li key={c.contact_id}>
                   <a href={`/console/contacts?id=${c.contact_id}`}>{c.contacts?.name}</a>
+                  {d.status === "active" && <SignupLink contactId={c.contact_id} hasCell={(c.contacts?.phone ?? "").replace(/\D/g, "").length >= 10} />}
                   {d.status !== "cancelled" && <a href={`/deal?as=${c.contact_id}${d.status === "active" ? `&deal=${d.id}` : ""}`} target="_blank" rel="noopener">View as client</a>}
                   <form action={removeClient}><input type="hidden" name="deal_id" value={d.id} /><input type="hidden" name="contact_id" value={c.contact_id} /><button className="link">Remove</button></form>
                 </li>
