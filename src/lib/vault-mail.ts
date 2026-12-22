@@ -140,8 +140,13 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
       await db.from("vault_mail_items").upsert({ ...row, message_id: id, subject, loop_address: loop, received_at: received, updated_at: new Date().toISOString() }, { onConflict: "item_key" });
     };
 
+    // Dotloop can attach two files with the same name to one email (each side's agency disclosure,
+    // two addenda). The second one is a different paper, so it gets " 2" on its name and its own key.
+    const seen = new Map<string, number>();
     for (const a of atts) {
-      const name = a.filename!;
+      const k = (seen.get(a.filename!) ?? 0) + 1;
+      seen.set(a.filename!, k);
+      const name = k > 1 ? a.filename!.replace(/(\.[a-z0-9]{2,5})?$/i, ` ${k}$1`) : a.filename!;
       const base = { attachment_name: name };
       if (!verified) { await record({ ...base, item_key: `${id}|${name}|none`, status: "failed", note: "Couldn't confirm the email came from Dotloop" }); out.failed++; continue; }
       const type = docType(name);
