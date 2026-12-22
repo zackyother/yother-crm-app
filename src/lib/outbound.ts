@@ -48,7 +48,7 @@ export async function sendConfirmRequest(to: string) {
     await twilioClient().messages.create({
       messagingServiceSid: process.env.TWILIO_MESSAGING_SERVICE_SID!,
       to,
-      body: "Zack Yother, Capstone Realty: reply YES to confirm texts about your home purchase or sale. Msg & data rates may apply. Reply STOP to opt out.",
+      body: "Zack Yother, Capstone Realty: reply YES to confirm texts about your home purchase or sale. Msg frequency varies. Msg & data rates may apply. Reply HELP for help, STOP to opt out.",
     });
     return true;
   } catch {

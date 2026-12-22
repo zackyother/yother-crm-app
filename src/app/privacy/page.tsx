@@ -1,16 +1,53 @@
-export const metadata = { title: "Privacy policy · Zack Yother, Capstone Realty" };
+import LegalFooter from "@/components/legal-footer";
+
+export const metadata = { title: "Privacy Policy · Zack Yother, Capstone Realty" };
 
 export default function Privacy() {
   return (
-    <main className="wrap narrow">
+    <main className="wrap narrow legal">
       <p className="brand">Zack Yother <span>· Capstone Realty</span></p>
-      <h1>Privacy policy</h1>
-      <p>Zack Yother, a real estate agent with Capstone Realty in Huntsville, Alabama, keeps the name, phone number, email and home details you share so he can help with your purchase or sale and keep in touch.</p>
+      <h1>Privacy Policy</h1>
+      <p>This Privacy Policy explains how Zack Yother, a licensed real estate agent with Capstone Realty in Huntsville, Alabama, collects and uses your information on this website, on your client page and through the Zack Yother text message program.</p>
+
+      <h2>What we collect</h2>
+      <ul>
+        <li>Your name, mobile number and email address.</li>
+        <li>Details about your home purchase or sale, such as the property address, key dates, documents and notes about your transaction.</li>
+        <li>Your text sign-up: the date, the consent wording you agreed to, and your YES or STOP replies.</li>
+        <li>Messages you send us by text or through your client page.</li>
+      </ul>
+
+      <h2>How we use it</h2>
+      <ul>
+        <li>To help you buy or sell your home and keep you updated on each step.</li>
+        <li>To send sign-in codes for your client page.</li>
+        <li>To answer your questions.</li>
+        <li>To keep a record of your text consent and any opt-out.</li>
+      </ul>
+
       <h2>Text messages</h2>
-      <p>If you sign up for texts, your mobile number and your agreement are saved with the date. No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. Text messaging sign-up information and consent are not shared with any third parties. Your information is shared only with service providers that deliver the messages, and only to deliver them.</p>
+      <p><b>We do not sell or share your SMS opt-in data or personal information with third parties for marketing purposes.</b></p>
+      <p>No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. Text message sign-up information and consent are never shared with any third party.</p>
+
+      <h2>Who else sees your information</h2>
+      <ul>
+        <li>Companies that run this website and deliver our texts (website hosting, database and text message services), only so they can provide that service.</li>
+        <li>People involved in your transaction when it&rsquo;s needed to complete it, such as Capstone Realty, your lender, the title company, inspectors and the other agent. This never includes your text sign-up or consent.</li>
+        <li>Anyone the law requires us to share it with.</li>
+      </ul>
+
       <h2>Your choices</h2>
-      <p>Reply STOP to any text to stop getting texts. Reply HELP for help. To see, change or delete your information, text or call 256-783-5077.</p>
-      <p className="muted small">Last updated December 18, 2026.</p>
+      <ul>
+        <li>Reply STOP to any text to stop getting texts. Reply HELP for help.</li>
+        <li>To see, change or delete your information, call or text <a href="tel:+12567835077">256-783-5077</a>.</li>
+      </ul>
+
+      <h2>Contact</h2>
+      <p>Zack Yother, Capstone Realty<br />103 Oakwood Avenue, Huntsville, AL 35801<br /><a href="tel:+12567835077">256-783-5077</a></p>
+
+      <p className="muted">If this policy changes, we&rsquo;ll post the new version here and update the date below.</p>
+      <p className="muted">Last updated December 22, 2026.</p>
+      <LegalFooter />
     </main>
   );
 }
