@@ -81,7 +81,7 @@ export async function NearYou({ sb, deal }: { sb: SB; deal: { listing_key: strin
   const soldRatio = median(sold.filter((x) => x.r.close_price && x.r.list_price).map((x) => Number(x.r.close_price) / Number(x.r.list_price)));
   const soldDom = median(sold.map((x) => dom(x.r)).filter((n): n is number => n != null));
   const lines: string[] = [];
-  if (minePpsf && askPpsf) lines.push(`Yours is listed at $${minePpsf} per sq ft. Similar homes for sale nearby ask a middle of $${askPpsf}.`);
+  if (minePpsf && askPpsf) lines.push(`Yours is listed at $${minePpsf} per sq ft. Similar homes for sale nearby ask a middle of $${askPpsf} per sq ft.`);
   else if (askPpsf) lines.push(`Similar homes for sale nearby ask a middle of $${askPpsf} per sq ft.`);
   if (soldPpsf) lines.push(`Homes that sold in the last 90 days went for a middle of $${soldPpsf} per sq ft${soldRatio ? `, about ${Math.round(soldRatio * 100)}% of their list price` : ""}${soldDom != null ? `, in about ${soldDom} days` : ""}.`);
   const sample = [...forSale, ...sold].some((x) => x.r.source === "sample");
