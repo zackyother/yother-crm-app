@@ -19,9 +19,13 @@ export async function POST(req: Request) {
     return new Response(null, { status: 204 });
   }
 
-  const from = (form.From ?? "").replace(/^\+1/, "");
-  const { data: contacts } = await db.from("contacts").select("id, phone");
-  const match = contacts?.find((c) => (c.phone ?? "").replace(/\D/g, "").endsWith(from.replace(/\D/g, "")));
+  // Find the contact by phone. Ask the database only for numbers ending in the same last four
+  // digits: a plain "all contacts" read stops at 1,000 rows, which missed newer contacts.
+  const from = (form.From ?? "").replace(/^\+1/, "").replace(/\D/g, "");
+  const { data: contacts } = from.length >= 10
+    ? await db.from("contacts").select("id, phone").ilike("phone", `%${from.slice(-4)}%`).limit(50)
+    : { data: [] as { id: string; phone: string | null }[] };
+  const match = contacts?.find((c) => (c.phone ?? "").replace(/\D/g, "").endsWith(from));
   const word = (form.Body ?? "").trim().toUpperCase();
 
   if (match && STOP_WORDS.includes(word)) {
