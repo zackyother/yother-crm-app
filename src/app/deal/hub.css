@@ -1,0 +1,41 @@
+/* ===== Home Hub (closed deals), matches the prototype's Home Hub screen ===== */
+.c-chip.c-chip-home { background:#1E6B45; color:#fff; letter-spacing:.06em; text-transform:uppercase; font-size:11.5px; }
+
+.hub-rems { gap:0; }
+.hub-rems > .p-row { padding-bottom:8px; }
+.hub-rem { display:flex; gap:12px; padding:14px 0; border-top:1px solid var(--line2); }
+.hub-rem-text { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.hub-rem-text > b { font-size:15px; line-height:1.3; display:flex; align-items:center; gap:8px; }
+.hub-rem-text > .p-sub { line-height:1.45; }
+.hub-rem-meta { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:3px; }
+.hub-when { font-size:12.5px; font-weight:600; color:var(--accent-ink); }
+.hub-tag { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; background:rgba(30,107,69,.13); color:var(--green); }
+.hub-rem-btns { display:flex; gap:8px; margin-top:9px; flex-wrap:wrap; }
+.p-shell .p-card button.hub-mini { width:auto; min-height:40px; padding:0 14px; border-radius:10px; font-size:13.5px; font-weight:600; border:1.5px solid var(--line); background:var(--card); color:var(--accent-ink); display:inline-flex; align-items:center; gap:6px; }
+.p-shell .p-card button.hub-mini.is-main { border-color:var(--accent-ink); }
+.p-shell .p-card button.hub-mini:hover:not(:disabled) { background:var(--tint); }
+.p-shell .p-card button.hub-undo { align-self:flex-start; margin-top:6px; min-height:40px; color:var(--muted); font-size:13.5px; }
+.hub-caught { margin:6px 0 2px; }
+
+.hub-season { gap:12px; }
+.hub-seg { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; background:var(--card2); padding:4px; border-radius:12px; }
+.p-shell .p-card .hub-seg button { width:auto; min-height:40px; border-radius:9px; background:none; color:var(--muted); font-size:14px; font-weight:600; padding:0 4px; }
+.p-shell .p-card .hub-seg button.on, .p-shell .p-card .hub-seg button.on:hover:not(:disabled) { background:var(--card); color:var(--accent-ink); box-shadow:0 1px 3px rgba(20,32,43,.12); }
+.p-shell .p-card .hub-seg button:hover:not(:disabled) { background:var(--line2); }
+.hub-checks { list-style:none; margin:0; padding:0; }
+.hub-checks li + li { border-top:1px solid var(--line2); }
+.p-card .hub-checks label { display:flex; gap:12px; align-items:center; min-height:48px; margin:0; padding:6px 0; font-size:14.5px; line-height:1.4; cursor:pointer; }
+.hub-checks input { width:22px; height:22px; accent-color:var(--accent); flex:none; margin:0; }
+.hub-checks input:checked + span { color:var(--muted); text-decoration:line-through; }
+
+.hub-year .c-tl-label { font-weight:500; }
+.hub-yr-when { font-weight:700; }
+.hub-year .c-reply { margin-top:4px; }
+
+.hub-next { gap:12px; }
+.hub-next-row { display:flex; gap:12px; align-items:center; }
+.hub-next-row > div { display:flex; flex-direction:column; gap:2px; } .hub-next-row b { font-size:15.5px; }
+.hub-next .p-btn2 { flex:none; gap:8px; }
+.hub-refer { background:var(--tint); border-color:transparent; color:var(--accent-ink); gap:6px; }
+.hub-refer b { font-size:15.5px; } .hub-refer > span { font-size:14px; line-height:1.45; }
+.p-shell .p-card button.hub-share { flex:none; margin-top:6px; }

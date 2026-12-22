@@ -13,6 +13,7 @@ import { ListingReach } from "./reach";
 import { Vendors } from "./vendors";
 import { InfoTip } from "./info-tip";
 import { findAnswer } from "@/lib/answers";
+import { MarketSnapshot, OwnerSections, WhatsNext } from "./home-hub";
 import {
   Avatar, DateTile, daysUntil, greeting, HomeArt, Icon, ICON, inWords, splitAddress, tileParts, ZACK_SMS, ZACK_TEL,
 } from "./card-bits";
@@ -174,7 +175,7 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
       <div className="c-hero-media">
         {photo ? <ListingPhoto url={photo} alt={deal.address ?? "Your home"} className="c-hero-img" /> : <HomeArt />}
         <div className="c-hero-top">
-          <span className="c-chip">{closed ? (selling ? "Sold" : "Yours") : selling ? "Selling" : "Buying"}</span>
+          <span className={`c-chip${closed ? " c-chip-home" : ""}`}>{closed ? (selling ? "Sold" : "Your home") : selling ? "Selling" : "Buying"}</span>
           {listing?.standard_status && !closed && <StatusBadge status={listing.standard_status} />}
         </div>
         <div className="c-hero-cap">
@@ -187,7 +188,7 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
         {closed ? (
           <div className="c-done">
             <span className="c-done-badge"><Icon d={ICON.check} size={20} /></span>
-            <div><b>Closed{deal.closing_on ? ` ${day(deal.closing_on)}` : ""}</b><span className="p-sub">Your papers stay in Documents for good.</span></div>
+            <div><b>{selling ? "Sold!" : "Welcome home!"}</b><span className="p-sub">Closed{deal.closing_on ? ` ${new Date(`${deal.closing_on}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" })}` : ""} with Zack Yother. Your papers stay in Documents for good.</span></div>
           </div>
         ) : (<>
           <div className="c-steps" role="img" aria-label={`Step ${stageIdx + 1} of ${stages.length}: ${stage}`}>
@@ -243,6 +244,9 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
       </section>
     )}
 
+    {closed && !selling && <OwnerSections dealId={deal.id} closingOn={deal.closing_on} keep={keep} />}
+    {closed && await MarketSnapshot({ sb, area: deal.market_area, keep })}
+
     {!closed && dates.length > 0 && (
       <section className="p-card c-dates" aria-labelledby="dates-h">
         <h2 id="dates-h">Key dates</h2>
@@ -269,7 +273,7 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
       </Link>
     )}
 
-    {!!steps?.length && (
+    {!closed && !!steps?.length && (
       <section className="p-card c-timeline" aria-labelledby="steps-h">
         <div className="p-row"><h2 id="steps-h">Your checklist</h2><span className="p-sub">{steps.length - openSteps.length} of {steps.length} done</span></div>
         <ol>
@@ -316,7 +320,7 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
 
     {!!docCount && (
       <section className="p-card c-docs" aria-labelledby="docs-h">
-        <div className="p-row"><h2 id="docs-h">Documents</h2><Link className="c-more" href={keep("/deal?tab=docs")}>See all {docCount}</Link></div>
+        <div className="p-row"><h2 id="docs-h">{closed ? "Your home file" : "Documents"}</h2><Link className="c-more" href={keep("/deal?tab=docs")}>See all {docCount}</Link></div>
         {(docs ?? []).map((d) => (
           <a key={d.id} className="c-doc" href={`/api/documents/${d.id}`} target="_blank" rel="noopener noreferrer">
             <span className={`c-doc-ic c-cat-${d.category.toLowerCase().replace(/\W+/g, "")}`}><Icon d={ICON.file} /></span>
@@ -348,6 +352,8 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
     )}
 
     {await Vendors({ sb, dealId: deal.id, limit: 4, moreHref: keep("/deal?tab=vendors"), focus: closed ? null : stageNeed(deal.kind, stage) })}
+
+    {closed && <WhatsNext selling={selling} />}
 
     <AgentCard />
     <form action="/logout" method="post" className="p-signout"><button className="link">Sign out</button></form>

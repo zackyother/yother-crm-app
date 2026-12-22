@@ -166,3 +166,10 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Offers screen: "i" on You'd net about, Earnest money, Toward their costs, Inspection period, Closing date (`src/app/deal/info-tip.tsx`, native <dialog>, bottom sheet on phones, centered card on computers, drawn into the .p-shell so dark mode works and the offer card's styles don't leak in). "How to compare offers" card under each offer and on the empty Offers screen.
 - Entry points: "Ask Zack anything" card on Home (after "How your sale works"), on the no-deal page, and an Answers tab only for accounts with no deal (the tab bar stays at five tabs at most).
 - No database change. Going live (on Zack's yes): merge staging -> main.
+
+## Dec 22: Home Hub after closing (staging only, nightly catch-up)
+- Prototype's "Home Hub" screen. On a closed deal the client's Home tab becomes the hub: "Your home" badge, Welcome home / Sold, Latest from Zack, then for purchases: Coming up reminders (homestead, property taxes, first payment, Form 1098, HVAC filter, smoke alarms; worked out from closing_on and today in `src/lib/hub.ts`), first-year checklist, seasonal upkeep. Everyone closed: neighborhood market snapshot (area_sales, last 90 days), "Your home file" (documents), homes near you, what's next, Share Zack with a friend (phone share sheet; site sends nothing). The deal checklist and key dates hide on closed deals.
+- Mark done / Remind me later and seasonal ticks live in the client's own browser (localStorage), no database change.
+- Facts follow src/lib/answers.ts (homestead: own and live there Oct 1, apply by Dec 31; taxes due Oct 1, late after Dec 31).
+- Sample: 214 Sample Creek Ln (closed Dec 17) on Sample: Jordan Ellis, staging only (supabase/seed/staging_home_hub_sample.sql).
+- Gap list: PROTOTYPE_GAPS.md. Going live (on Zack's yes): merge staging -> main; no migration.
