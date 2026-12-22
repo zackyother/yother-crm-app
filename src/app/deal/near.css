@@ -1,0 +1,32 @@
+/* ===== Homes near yours (seller's RE Dashboard, Dec 22) ===== */
+.ny { gap:12px; }
+.ny-head { display:flex; align-items:center; gap:12px; }
+.ny-head > div { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.ny-head .c-empty-ic { width:42px; height:42px; border-radius:12px; flex:none; }
+.ny-sum { margin:0; padding:12px 14px; border-radius:12px; background:var(--tint); color:var(--ink); font-size:14.5px; line-height:1.5; }
+.ny-list { display:flex; flex-direction:column; }
+.ny-list-h { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:6px 0 4px; }
+.ny-list-h b { font-size:15px; }
+.ny-list ul { list-style:none; margin:0; padding:0; }
+.ny-list li + li, .ny-more ul li:first-child { border-top:1px solid var(--line2); }
+.ny-home { display:flex; gap:12px; align-items:flex-start; padding:10px 0; color:var(--ink); }
+.ny-home:hover .ny-top b { text-decoration:underline; }
+.ny-img { flex:none; width:84px; height:84px; border-radius:12px; object-fit:cover; background:var(--card2); display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--muted); font-size:10px; overflow:hidden; }
+.ny-img.h-photo-empty svg { width:26px; height:26px; } .ny-img.h-photo-empty span { display:none; }
+.ny-txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.ny-top { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.ny-top b { font-family:var(--font-display), sans-serif; font-size:17px; letter-spacing:-.01em; }
+.ny-cut { font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px; background:rgba(180,38,26,.1); color:#B4261A; }
+.ny-facts { font-size:13px; color:var(--ink); }
+.ny-facts + .ny-facts { color:var(--muted); }
+.ny-addr { font-size:13px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ny-txt .h-credit { font-size:11px; color:var(--muted); }
+.ny-more summary { cursor:pointer; list-style:none; min-height:44px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:var(--card2); color:var(--accent-ink); font-weight:600; font-size:14px; margin-top:4px; }
+.ny-more summary::-webkit-details-marker { display:none; }
+.ny-more[open] summary { display:none; }
+.ny-foot { display:flex; flex-direction:column; gap:6px; align-items:stretch; }
+.ny-foot .ny-map { gap:8px; }
+.ny-foot .c-reply { align-self:center; }
+.ny-fine { margin:0; line-height:1.45; }
+@media (prefers-color-scheme: dark) { .p-shell:not([data-theme=light]) .ny-cut { color:#FF8A7A; background:rgba(255,138,122,.14); } }
+.p-shell[data-theme=dark] .ny-cut { color:#FF8A7A; background:rgba(255,138,122,.14); }

@@ -10,6 +10,7 @@ import { stageHelp, stageNames, stageNeed } from "@/lib/stages";
 import { Documents } from "./documents";
 import { HomeScreenTip } from "@/components/home-screen-tip";
 import { ListingReach } from "./reach";
+import { NearYou } from "./near-you";
 import { Vendors } from "./vendors";
 import { InfoTip } from "./info-tip";
 import { findAnswer } from "@/lib/answers";
@@ -264,8 +265,9 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
     )}
 
     {!closed && selling && await ListingReach({ sb, dealId: deal.id })}
+    {!closed && selling && await NearYou({ sb, deal })}
 
-    {(selling || closed) && (
+    {closed && (
       <Link href={`/homes${deal.market_area ? `?area=${encodeURIComponent(deal.market_area)}` : ""}`} className="p-card hs-near">
         <span className="c-empty-ic"><Icon d={ICON.search} size={22} /></span>
         <span><b>{selling && !closed ? "See what's for sale near you" : "Homes for sale near you"}</b>

@@ -4,6 +4,7 @@ import "./globals.css";
 import "./homes/search.css";
 import "./answers/answers.css";
 import "./deal/hub.css";
+import "./deal/near.css";
 import { isStaging } from "@/lib/staging";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" });

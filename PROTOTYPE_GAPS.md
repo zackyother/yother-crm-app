@@ -48,3 +48,13 @@ Separate projects, not built here: AI chat box (Ask Zack), signing inside the po
 - Public start / landing page and move-plan quiz: not approved.
 
 Naming: the prototype's "Home Hub" is called "<client's first name>'s RE Dashboard" in the app (fallback "Your RE Dashboard"). Zack, Dec 22: "Let's not call it Home Hub".
+
+## Homes near yours (seller's RE Dashboard): check against ValleyMLS rules when the agreement arrives
+Built Dec 22 on the test site (src/app/deal/near-you.tsx) at Zack's ask. Before it shows real MLS homes, confirm:
+- Sold data: the "sold in the last 90 days" half needs a VOW (or an IDX agreement that allows solds). It shows only to signed-in clients and only when Console > MLS feed > "Show recently sold homes" is on (database rule). On the test site it's on for sample homes; on the live site it's off.
+- Listing office credit on every home, and its required size and placement (shown under each home today).
+- The MLS disclaimer text and "last updated" line (from MLS settings).
+- Derived figures: price per sq ft, sold-to-list percent, distance and the plain comparison line. Check that showing these, and comparing them to the client's own list price, is allowed (some MLSs treat this like a market analysis or limit computed values).
+- Photos of sold homes, and how many sold homes may be shown at once.
+- Homes whose seller hid the address (shown as "Address withheld"), and homes flagged no-internet-display (hidden by the database rule).
+- Days on market: which field ValleyMLS wants shown (DOM vs cumulative DOM).
