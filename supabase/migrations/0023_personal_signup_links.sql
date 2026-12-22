@@ -9,7 +9,7 @@ alter table public.contacts add column if not exists signup_token text unique;
 create or replace function public.signup_link_info(p_token text)
 returns table (first_name text, phone_last4 text)
 language sql stable security definer set search_path = public as $$
-  select split_part(trim(c.name), ' ', 1),
+  select split_part(regexp_replace(trim(c.name), '^Sample:\s*', ''), ' ', 1),
          right(regexp_replace(coalesce(c.phone, ''), '\D', '', 'g'), 4)
   from contacts c
   where p_token is not null and length(p_token) >= 24 and c.signup_token = p_token
