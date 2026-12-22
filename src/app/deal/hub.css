@@ -44,3 +44,8 @@
 /* Privacy line under "Share Zack with a friend" (Zack, Dec 22) */
 .hub-refer .hub-private { display:flex; align-items:flex-start; gap:6px; margin-top:4px; font-size:12.5px; line-height:1.45; color:var(--muted); }
 .hub-refer .hub-private svg { flex:none; margin-top:2px; }
+
+/* "View as client": Zack's read-only look at one client's page */
+.c-viewas { position:sticky; top:0; z-index:20; display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; justify-content:center; text-align:center; padding:9px 14px; background:#16324F; color:#fff; font-size:13.5px; line-height:1.4; }
+.c-viewas b { font-weight:700; }
+.c-viewas a { color:#fff; text-decoration:underline; font-weight:600; white-space:nowrap; }

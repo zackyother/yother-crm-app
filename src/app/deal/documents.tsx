@@ -14,10 +14,13 @@ const when = (v: string) => new Date(v).toLocaleDateString("en-US", { timeZone: 
 // broken out by home (Zack, Dec 22: "the files should be broken out based on the house they apply
 // to"). Homes still in progress come first, the one the client was looking at on top, then
 // closed homes. The database only returns files on their own deals that Zack marked as shared.
-export async function Documents({ sb, first }: { sb: SB; first?: string }) {
-  const { data } = await sb.from("deal_documents")
+export async function Documents({ sb, first, onlyDeals }: { sb: SB; first?: string; onlyDeals?: string[] }) {
+  // A client's own sign-in only gets shared files on their deals; "View as client" asks for the same.
+  let q = sb.from("deal_documents")
     .select("id,deal_id,category,label,size_bytes,uploaded_at,deals(address,status,kind)")
-    .order("uploaded_at", { ascending: false });
+    .eq("visible_to_client", true).eq("status", "ready");
+  if (onlyDeals) q = q.in("deal_id", onlyDeals.length ? onlyDeals : ["00000000-0000-0000-0000-000000000000"]);
+  const { data } = await q.order("uploaded_at", { ascending: false });
   const docs = ((data ?? []) as unknown as Doc[]).filter((d) => d.deals?.status !== "cancelled");
   // Newest upload first within each home; homes ordered: the one picked, then active, then closed.
   const dealIds = [...new Set(docs.map((d) => d.deal_id))].sort((a, b) => {
