@@ -10,6 +10,7 @@ import { Icon, ICON } from "./card-bits";
 // needs to see, and nothing is lost if they switch phones except a few ticks.
 
 const KEY = "yz-hub-v1";
+const FIRST = 4; // reminders shown before "See all"
 type Store = Record<string, string>;
 const load = (): Store => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 const save = (s: Store) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } };
@@ -17,6 +18,7 @@ const plusDays = (ymd: string, n: number) => { const d = new Date(`${ymd}T12:00:
 
 export function Reminders({ dealId, items, today, tips }: { dealId: string; items: (Reminder & { when: string; month: string; day: string })[]; today: string; tips: Record<string, React.ReactNode> }) {
   const [store, setStore] = useState<Store | null>(null);
+  const [all, setAll] = useState(false);
   useEffect(() => { setStore(load()); }, []);
   const k = (r: Reminder) => `${dealId}:${r.id}:${r.date}`;
   const hidden = (r: Reminder) => {
@@ -27,11 +29,14 @@ export function Reminders({ dealId, items, today, tips }: { dealId: string; item
   const undo = () => { const next = load(); items.forEach((r) => delete next[k(r)]); save(next); setStore(next); };
   const shown = items.filter((r) => !hidden(r));
   const doneCount = items.length - shown.length;
+  // Collapsed list: the next few by date, but a money-saving one-time deadline (homestead) always makes the cut.
+  const key = shown.find((r) => r.tag && shown.indexOf(r) >= FIRST);
+  const firstFew = key ? [...shown.slice(0, FIRST - 1), key] : shown.slice(0, FIRST);
 
   return (
     <section className="p-card hub-rems" aria-labelledby="hub-up-h">
       <div className="p-row"><h2 id="hub-up-h">Coming up</h2><span className="p-sub">{shown.length ? `${shown.length} for your home` : "All caught up"}</span></div>
-      {shown.map((r) => (
+      {(all ? shown : firstFew).map((r) => (
         <div key={r.id} className="hub-rem">
           <span className="c-tile" aria-hidden="true"><span>{r.month}</span><b>{r.day}</b></span>
           <div className="hub-rem-text">
@@ -48,6 +53,7 @@ export function Reminders({ dealId, items, today, tips }: { dealId: string; item
           </div>
         </div>
       ))}
+      {!all && shown.length > FIRST && <button type="button" className="hub-all" onClick={() => setAll(true)}>See all {shown.length}</button>}
       {!shown.length && <p className="p-sub hub-caught">Nice work. New reminders show up here as their dates come around.</p>}
       {doneCount > 0 && <button type="button" className="link hub-undo" onClick={undo}>Show {doneCount} hidden</button>}
     </section>
