@@ -41,7 +41,7 @@ export async function GET(req: Request) {
 
   const run = await runVaultCheck(db, 200_000).catch((e) => ({ filed: 0, waiting: 0, skipped: 0, failed: 0, messages: 0, note: (e as Error).message }));
   return page("Vault inbox connected",
-    `Your CRM now checks ${s.gmail_address} every 15 minutes. First check: ${run.filed} file${run.filed === 1 ? "" : "s"} filed as only you` +
+    `Your CRM now checks ${s.gmail_address} every 15 minutes. First check: ${run.filed} file${run.filed === 1 ? "" : "s"} filed and shown to your clients` +
     (run.waiting ? `, ${run.waiting} waiting for a deal` : "") + (run.skipped ? `, ${run.skipped} skipped` : "") +
     (run.failed ? `, ${run.failed} to retry` : "") + `.${run.note ? " " + run.note : ""} You can close this page.`);
 }

@@ -79,6 +79,8 @@ export function labelFor(fileName: string): string {
     .replace(/\.(xlsx?|docx?|pdf)\b.*$/i, "")
     .replace(/\s+-\s+#\d+.*$/, "")
     .replace(/\s+\(\d+\)$/, "")
+    .replace(/_+/g, " ")
+    .replace(/\s{2,}/g, " ")
     .trim();
   return (label || fileName).slice(0, 140);
 }
