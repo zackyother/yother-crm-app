@@ -1,5 +1,6 @@
 import { supabaseServer } from "@/lib/supabase-server";
 import { byCategory, docSize } from "@/lib/documents";
+import { isSearchPlaceholder } from "./card-bits";
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
 type Doc = {
@@ -51,7 +52,7 @@ export async function Documents({ sb, first }: { sb: SB; first?: string }) {
             </span>
             <div>
               <span className="c-kicker">{deal?.status === "closed" ? (deal.kind === "sell" ? "Sold" : "Your home") : deal?.kind === "sell" ? "Selling" : "Buying"}</span>
-              <h2>{(deal?.address ?? "Your home").split(",")[0]}</h2>
+              <h2>{deal?.kind === "buy" && deal.status !== "closed" && isSearchPlaceholder(deal.address ?? null) ? "Your next home" : (deal?.address ?? "Your home").split(",")[0]}</h2>
               <span className="p-sub">{[(deal?.address ?? "").split(",").slice(1).join(",").trim(), `${mine.length} ${mine.length === 1 ? "file" : "files"}`].filter(Boolean).join(" · ")}</span>
             </div>
           </div>

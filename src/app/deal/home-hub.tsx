@@ -34,7 +34,7 @@ function tip(id: string, label: string) {
 }
 
 // Buyer-only: reminders, first year, seasonal upkeep.
-export function OwnerSections({ dealId, closingOn, keep }: { dealId: string; closingOn: string | null; keep: (q: string) => string }) {
+export function OwnerSections({ dealId, closingOn, keep, hasVendors = true }: { dealId: string; closingOn: string | null; keep: (q: string) => string; hasVendors?: boolean }) {
   const today = todayCentral();
   const items = homeownerReminders(closingOn, today).map((r) => {
     const [, m, d] = r.date.split("-").map(Number);
@@ -73,11 +73,11 @@ export function OwnerSections({ dealId, closingOn, keep }: { dealId: string; clo
     )}
 
     <Seasonal start={seasonOf(today)} year={Number(today.slice(0, 4))} />
-    <Link href={keep("/deal?tab=vendors")} className="p-card hs-near">
+    {hasVendors && <Link href={keep("/deal?tab=vendors")} className="p-card hs-near">
       <span className="c-empty-ic"><Icon d={ICON.phone} size={22} /></span>
       <span><b>Need help? Find a trusted pro</b><span className="p-sub">Inspectors, HVAC, roofers and more that Zack trusts</span></span>
       <span aria-hidden="true" className="hs-near-go">›</span>
-    </Link>
+    </Link>}
   </>);
 }
 

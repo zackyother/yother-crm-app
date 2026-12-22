@@ -51,6 +51,12 @@ export function greeting(): string {
 }
 
 // The street line and the rest, so the card can show the street big and the town smaller.
+// A buy deal still searching has a stand-in like "Next home (search in progress)" with no street
+// number. Clients should see "Your next home", not the note Zack typed for himself.
+export function isSearchPlaceholder(address: string | null): boolean {
+  return !address || !/\d/.test(address);
+}
+
 export function splitAddress(address: string | null): [string, string] {
   if (!address) return ["Your home", ""];
   const i = address.indexOf(",");

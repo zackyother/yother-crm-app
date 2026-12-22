@@ -16,7 +16,7 @@ import { InfoTip } from "./info-tip";
 import { findAnswer } from "@/lib/answers";
 import { MarketSnapshot, OwnerSections, WhatsNext } from "./home-hub";
 import {
-  Avatar, DateTile, dashboardName, daysUntil, greeting, HomeArt, Icon, ICON, inWords, splitAddress, tileParts, ZACK_SMS, ZACK_TEL,
+  Avatar, DateTile, dashboardName, daysUntil, greeting, HomeArt, Icon, ICON, inWords, isSearchPlaceholder, splitAddress, tileParts, ZACK_SMS, ZACK_TEL,
 } from "./card-bits";
 
 const fmt = (n?: number | null) => (n == null ? "—" : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
@@ -144,7 +144,9 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
       : Promise.resolve(null),
   ]);
   const photo = listing?.primary_photo_url ?? deal.photo_url;
-  const [street, town] = splitAddress(deal.address);
+  // A purchase with no home picked yet reads "Your next home · Search in progress".
+  const searching = deal.kind === "buy" && !closed && isSearchPlaceholder(deal.address);
+  const [street, town] = searching ? ["Your next home", "Search in progress"] : splitAddress(deal.address);
 
   // Next thing with a date: Zack's own "next deadline" first, else the first open step with a date.
   const openSteps = (steps ?? []).filter((s) => !s.done);
@@ -169,7 +171,7 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
         {deals.map((d) => (
           <Link key={d.id} href={d.id === deals[0].id ? "/deal" : `/deal?deal=${d.id}`} className={d.id === deal.id ? "on" : ""} aria-current={d.id === deal.id ? "page" : undefined}>
             <span className="c-kicker">{d.status === "closed" ? "Closed" : d.kind === "sell" ? "Selling" : "Buying"}</span>
-            <span>{splitAddress(d.address)[0]}</span>
+            <span>{d.kind === "buy" && d.status !== "closed" && isSearchPlaceholder(d.address) ? "Next home" : splitAddress(d.address)[0]}</span>
           </Link>
         ))}
       </nav>
@@ -231,7 +233,7 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
           <Avatar size="sm" />
           <div><b>Zack Yother</b><span className="p-sub">Your agent</span></div>
         </div>
-        <p className="c-bubble">{`Welcome${firstName ? `, ${firstName}` : ""}! This is your page for ${street}. I'll post updates, key dates and documents here as we go, so you always know what step we're on. Text me anytime.`}</p>
+        <p className="c-bubble">{`Welcome${firstName ? `, ${firstName}` : ""}! This is your page for ${searching ? "your home search" : street}. I'll post updates, key dates and documents here as we go, so you always know what step we're on. Text me anytime.`}</p>
         <a className="c-reply" href={ask("Hi Zack, ")}>Text Zack</a>
       </section>
     )}
@@ -249,7 +251,7 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
       </section>
     )}
 
-    {closed && !selling && <OwnerSections dealId={deal.id} closingOn={deal.closing_on} keep={keep} />}
+    {closed && !selling && <OwnerSections dealId={deal.id} closingOn={deal.closing_on} keep={keep} hasVendors={await hasVendors(sb, deal.id)} />}
     {closed && await MarketSnapshot({ sb, area: deal.market_area, keep })}
 
     {!closed && dates.length > 0 && (
@@ -270,7 +272,8 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
     {!closed && selling && await ListingReach({ sb, dealId: deal.id })}
     {near}
 
-    {(closed || (selling && !near)) && (
+    {/* Once under contract, "homes yours is up against" no longer applies, so the link waits until after closing. */}
+    {(closed || (selling && !near && stageIdx < 2)) && (
       <Link href={`/homes${deal.market_area ? `?area=${encodeURIComponent(deal.market_area)}` : ""}`} className="p-card hs-near">
         <span className="c-empty-ic"><Icon d={ICON.search} size={22} /></span>
         <span><b>{selling && !closed ? "See what's for sale near you" : "Homes for sale near you"}</b>
@@ -364,6 +367,13 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
     <AgentCard />
     <form action="/logout" method="post" className="p-signout"><button className="link">Sign out</button></form>
   </>);
+}
+
+// Whether "People Zack trusts" has anyone to show. With nobody added, the card and the links
+// to it stay hidden, so clients never land on an empty "Coming soon" page.
+async function hasVendors(sb: SB, dealId: string): Promise<boolean> {
+  const { data } = await sb.rpc("client_vendors", { p_deal: dealId });
+  return !!(data as unknown[] | null)?.length;
 }
 
 type TourListing = { listing_key: string; list_price: number | null; primary_photo_url: string | null; bedrooms_total: number | null; bathrooms_total_integer: number | null; standard_status: string | null; unparsed_address: string | null; city: string | null; internet_address_display_yn: boolean };
