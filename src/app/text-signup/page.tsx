@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CONSENT_TEXT } from "@/lib/consent";
+import { contactCardOn } from "@/lib/staging";
 import LegalFooter from "@/components/legal-footer";
 
 function pretty(e164: string) {
@@ -40,6 +41,7 @@ export default function TextSignup() {
           <h1>Check your texts</h1>
           <p>Thanks, {name.trim().split(" ")[0]}. We&rsquo;re texting <b>{pretty(done)}</b> from Zack Yother to confirm.</p>
           <p><b>Reply YES to that text to finish signing up.</b> You won&rsquo;t get any other texts from us until you reply YES.</p>
+          {contactCardOn() && <a className="legal-btn legal-save" href="/zack.vcf">Save Zack&rsquo;s contact</a>}
           <p className="muted">Message frequency varies. Message and data rates may apply. Reply HELP for help or STOP to opt out at any time.</p>
         </section>
       ) : (

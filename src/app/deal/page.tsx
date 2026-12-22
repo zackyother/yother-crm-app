@@ -10,6 +10,7 @@ import { stageHelp, stageNames, stageNeed } from "@/lib/stages";
 import { Documents } from "./documents";
 import { HomeScreenTip } from "@/components/home-screen-tip";
 import { ListingReach } from "./reach";
+import { contactCardOn } from "@/lib/staging";
 import { NearYou } from "./near-you";
 import { Vendors } from "./vendors";
 import { InfoTip } from "./info-tip";
@@ -509,6 +510,9 @@ function AgentCard() {
         <a className="p-btn2" href={ZACK_TEL}><Icon d={ICON.phone} /> Call</a>
         <a className="p-btn" href={ZACK_SMS}><Icon d={ICON.chat} /> Text Zack</a>
       </div>
+      {contactCardOn() && (
+        <a className="c-save-contact" href="/zack.vcf"><Icon d={ICON.book} size={16} /> Save Zack&rsquo;s contact<span className="p-sub">So texts from Zack always show his name</span></a>
+      )}
     </section>
   );
 }
