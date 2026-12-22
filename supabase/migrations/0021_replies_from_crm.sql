@@ -43,8 +43,11 @@ begin
      and b !~ '\mSTOP\M' then
     b := b || E'\nReply STOP to opt out.';
   end if;
+  -- The test database sets meta 'texting' {"testOnly": true}: replies there are saved as test texts, never sent.
   insert into messages (contact_id, direction, channel, body, status, scheduled_for, approved_by_agent)
-  values (p_contact, 'out', 'sms', b, 'scheduled', now(), true) returning id into mid;
+  values (p_contact, 'out', 'sms', b,
+    case when coalesce((select (value->>'testOnly')::boolean from meta where key = 'texting'), false) then 'test' else 'scheduled' end,
+    now(), true) returning id into mid;
   if p_draft is not null and to_regclass('public.reply_drafts') is not null then
     execute 'update public.reply_drafts set status = ''sent'', body = $1, sent_message_id = $2, decided_at = now() where id = $3 and status = ''pending'''
       using b, mid, p_draft;
@@ -59,3 +62,5 @@ grant execute on function public.queue_reply(uuid, text, uuid, boolean) to authe
 
 -- Zack's pick, Dec 22: "Reply to anyone" (who texts him first). STOP still blocks.
 insert into public.meta (key, value) values ('texting', '{"replyToTexters": true}') on conflict (key) do update set value = public.meta.value || '{"replyToTexters": true}', updated_at = now();
+-- On the TEST database only (never the real one), also run:
+--   update public.meta set value = value || '{"testOnly": true}' where key = 'texting';
