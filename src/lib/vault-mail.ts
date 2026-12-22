@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createHash } from "crypto";
 import { DOC_BUCKET, DOC_MAX_BYTES, docType, safeFileName } from "@/lib/documents";
 import {
-  type DealLite, categoryFor, dealsForFile, labelFor, loopAddressFromSubject, matchDeals, senderVerified,
+  type DealLite, categoryFor, dealsForFile, labelFor, loopAddressFromBody, loopAddressFromSubject, matchDeals, sameDocument, senderVerified,
 } from "@/lib/vault-rules";
 
 // Reads the vault Gmail inbox (read-only Google access) and files Dotloop shares into deal folders.
@@ -62,7 +62,12 @@ export async function gmailAddress(token: string) {
   return ((await r.json()).emailAddress as string).toLowerCase();
 }
 
-type Part = { filename?: string; mimeType?: string; body?: { attachmentId?: string; size?: number }; parts?: Part[] };
+type Part = { filename?: string; mimeType?: string; body?: { attachmentId?: string; size?: number; data?: string }; parts?: Part[] };
+// The email's plain text, for shares whose subject doesn't name the loop.
+const plainTextOf = (p: Part): string =>
+  p.mimeType === "text/plain" && p.body?.data && !p.filename
+    ? Buffer.from(p.body.data, "base64url").toString("utf8")
+    : (p.parts ?? []).map(plainTextOf).join("\n");
 const attachmentsOf = (p: Part): Part[] =>
   [...(p.filename && p.body?.attachmentId ? [p] : []), ...(p.parts ?? []).flatMap(attachmentsOf)];
 
@@ -117,7 +122,7 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
     const h = (n: string) => headers.filter((x) => x.name.toLowerCase() === n).map((x) => x.value);
     const subject = h("subject")[0] ?? "";
     const received = msg.internalDate ? new Date(Number(msg.internalDate)).toISOString() : null;
-    const loop = loopAddressFromSubject(subject);
+    const loop = loopAddressFromSubject(subject) ?? loopAddressFromBody(plainTextOf(msg.payload));
     const atts = attachmentsOf(msg.payload);
     const verified = senderVerified(h("from")[0] ?? "", h("authentication-results"), s.allowed_sender);
     const matched = loop ? matchDeals(loop, deals) : [];
@@ -148,12 +153,23 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
           const path = `${d.id}/${docId}/${file}`;
           const up = await db.storage.from(DOC_BUCKET).upload(path, bytes, { contentType: type, upsert: false });
           if (up.error) throw new Error(`Storage: ${up.error.message}`);
+          // Zack's rule (Dec 22): "Always use the latest document shared as the one they see."
+          // A newer copy of paperwork already in the folder takes its place: the new one is shown to
+          // the clients if the old one was, and the old one leaves their view (Zack still has it).
+          const label = labelFor(name);
+          const { data: older } = await db.from("deal_documents").select("id,label,visible_to_client").eq("deal_id", d.id).eq("status", "ready");
+          const replaced = (older ?? []).filter((o) => sameDocument(o.label, label));
           const ins = await db.from("deal_documents").insert({
-            id: docId, deal_id: d.id, category: categoryFor(name), label: labelFor(name), file_name: file,
-            content_type: type, size_bytes: bytes.length, storage_path: path, visible_to_client: false, status: "ready",
+            id: docId, deal_id: d.id, category: categoryFor(name), label, file_name: file,
+            content_type: type, size_bytes: bytes.length, storage_path: path,
+            visible_to_client: replaced.some((o) => o.visible_to_client), status: "ready",
           });
           if (ins.error) { await db.storage.from(DOC_BUCKET).remove([path]); throw new Error(`Saving the file: ${ins.error.message}`); }
-          await record({ ...base, item_key: key, deal_id: d.id, document_id: docId, status: "filed", note: "Filed as only you" });
+          for (const o of replaced) {
+            await db.from("deal_documents").update({ visible_to_client: false, label: `${labelFor(o.label.replace(/\s*\(earlier version\)$/i, ""))} (earlier version)`.slice(0, 160) }).eq("id", o.id);
+          }
+          const shown = replaced.some((o) => o.visible_to_client);
+          await record({ ...base, item_key: key, deal_id: d.id, document_id: docId, status: "filed", note: replaced.length ? (shown ? "Filed and shown in place of the earlier copy" : "Filed in place of the earlier copy, as only you") : "Filed as only you" });
           out.filed++;
         }
         await db.from("vault_mail_items").delete().eq("item_key", `${id}|${name}|none`);

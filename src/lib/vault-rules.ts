@@ -11,6 +11,21 @@ export function loopAddressFromSubject(subject: string): string | null {
   return m ? m[1].trim() : null;
 }
 
+// A one-document share has no address in its subject ("Please review Financed Sales Contract"),
+// so the loop comes from the email text: "Zack has shared a document with you for loop:
+// 109 Cotton Seed Court, New Market, AL, USA".
+export function loopAddressFromBody(text: string): string | null {
+  const m = /for\s+loop:\s*\n?\s*([^\n"|]+)/i.exec(text) ?? /\bIN LOOP\s*[\n| ]*([0-9][^\n"|]+)/.exec(text);
+  const a = m?.[1].trim();
+  return a && /\d/.test(a) ? a : null;
+}
+
+// Same paperwork, newer copy: "Financed Sales Contract" matches "financed sales contract".
+export function sameDocument(a: string, b: string): boolean {
+  const norm = (s: string) => s.toLowerCase().replace(/\(earlier version\)/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  return norm(a) === norm(b);
+}
+
 // House number plus the first street word, ignoring a direction: "314 West Valley Way" -> "314 valley".
 export function addressKey(address: string | null | undefined): string | null {
   if (!address) return null;
