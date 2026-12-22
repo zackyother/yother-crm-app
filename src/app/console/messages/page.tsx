@@ -2,12 +2,14 @@ import { requireAgent } from "@/lib/supabase-server";
 import { showCentral } from "@/lib/time";
 import { cancelScheduled } from "./actions";
 
+const prettyPhone = (p: string) => { const d = p.replace(/\D/g, "").slice(-10); return d.length === 10 ? `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` : p; };
+
 // Messages: every text in and out, newest first, with who it was and delivery status.
 export default async function Messages() {
   const { sb } = await requireAgent();
   const { data: signups } = await sb.from("sms_signups").select("id,name,phone,created_at,contact_id,confirmed_at").order("created_at", { ascending: false }).limit(50);
   const { data: queued } = await sb.from("messages").select("id,body,scheduled_for,contact_id,contacts(name)").eq("status", "scheduled").order("scheduled_for");
-  const { data } = await sb.from("messages").select("id,direction,body,status,created_at,contact_id,contacts(name)").neq("status", "scheduled").order("created_at", { ascending: false }).limit(100);
+  const { data } = await sb.from("messages").select("id,direction,body,status,created_at,contact_id,from_phone,contacts(name)").neq("status", "scheduled").order("created_at", { ascending: false }).limit(100);
   return (
     <>
       <h1>Messages</h1>
@@ -35,7 +37,7 @@ export default async function Messages() {
       <h2>Texts</h2>
       <ul className="rows">{data?.map((m) => (
         <li key={m.id}>
-          <span>{m.contact_id ? <a href={`/console/contacts?id=${m.contact_id}`}>{(m.contacts as unknown as { name: string } | null)?.name}</a> : "Unknown number"}</span>
+          <span>{m.contact_id ? <a href={`/console/contacts?id=${m.contact_id}`}>{(m.contacts as unknown as { name: string } | null)?.name}</a> : `Unknown number${m.from_phone ? ` ${prettyPhone(m.from_phone)}` : ""}`}</span>
           <span className="tag">{m.direction === "in" ? "Received" : m.status ?? "Sent"}</span>
           <span>{m.body}</span>
           <span className="muted">{new Date(m.created_at).toLocaleString("en-US", { timeZone: "America/Chicago", dateStyle: "short", timeStyle: "short" })}</span>
