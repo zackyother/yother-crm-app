@@ -87,7 +87,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   const sub = {
     offers: "Presented by Zack Yother",
     docs: "Kept here for good, even after closing",
-    market: deal.market_area ? `${deal.market_area} and around Huntsville` : "Around Huntsville",
+    market: deal.market_area && !/^huntsville$/i.test(deal.market_area.trim()) ? `${deal.market_area} and around Huntsville` : "Huntsville and around",
     vendors: "Local pros for every step",
   }[current];
 
