@@ -249,7 +249,7 @@ a.btn-sm { background:var(--accent); color:#fff; border-radius:8px; padding:.3re
 /* Greeting */
 .c-hello { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:2px 2px 0; }
 .c-hello > div { display:flex; flex-direction:column; gap:2px; min-width:0; }
-.c-hello-hi { font-family:var(--font-display), sans-serif; font-weight:700; font-size:24px; letter-spacing:-.02em; line-height:1.15; }
+.c-hello-hi { margin:0; font-family:var(--font-display), sans-serif; font-weight:700; font-size:24px; letter-spacing:-.02em; line-height:1.15; }
 .c-hello .p-sub { font-size:14px; }
 .c-hello-av { flex:none; border-radius:50%; }
 .c-av-sm { width:40px; height:40px; font-size:14px; } .c-av-md { width:48px; height:48px; } .c-av-lg { width:56px; height:56px; font-size:18px; }

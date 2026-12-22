@@ -15,7 +15,7 @@ import { InfoTip } from "./info-tip";
 import { findAnswer } from "@/lib/answers";
 import { MarketSnapshot, OwnerSections, WhatsNext } from "./home-hub";
 import {
-  Avatar, DateTile, daysUntil, greeting, HomeArt, Icon, ICON, inWords, splitAddress, tileParts, ZACK_SMS, ZACK_TEL,
+  Avatar, DateTile, dashboardName, daysUntil, greeting, HomeArt, Icon, ICON, inWords, splitAddress, tileParts, ZACK_SMS, ZACK_TEL,
 } from "./card-bits";
 
 const fmt = (n?: number | null) => (n == null ? "—" : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
@@ -94,7 +94,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
     <div className="p-shell" data-theme={themeAttr}>
       {current !== "home" && (
         <header className="p-head">
-          <div><h1>{title}</h1><span className="p-sub">{sub}</span></div>
+          <div><span className="c-kicker">{dashboardName(firstName as string | null)}</span><h1>{title}</h1><span className="p-sub">{sub}</span></div>
           <Avatar size="sm" />
         </header>
       )}
@@ -110,19 +110,13 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   );
 }
 
-// After closing, the Home tab is the client's "RE Dashboard" (Zack's name for it, Dec 22):
-// "Donna’s RE Dashboard", or "Your RE Dashboard" when we don't have a first name.
-function dashboardName(name: string | null): string {
-  const n = name?.trim();
-  return n ? `${n}’s RE Dashboard` : "Your RE Dashboard";
-}
-
-function Hello({ name, line, title }: { name: string | null; line: string; title?: string }) {
+// The top of the Home tab: the client's RE Dashboard name, then a greeting and where things stand.
+function Hello({ name, line, greet = true }: { name: string | null; line: string; greet?: boolean }) {
   return (
     <div className="c-hello">
       <div>
-        <span className="c-hello-hi">{title ?? `${greeting()}${name ? `, ${name}` : ""}`}</span>
-        <span className="p-sub">{line}</span>
+        <h1 className="c-hello-hi">{dashboardName(name)}</h1>
+        <span className="p-sub">{greet ? `${greeting()}. ${line}` : line}</span>
       </div>
       <a href={ZACK_SMS} className="c-hello-av" aria-label="Text Zack"><Avatar size="sm" /></a>
     </div>
@@ -164,7 +158,7 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
       : `Here's where your ${selling ? "sale" : "purchase"} stands.`;
 
   return (<>
-    <Hello name={firstName} line={line} title={closed ? dashboardName(firstName) : undefined} />
+    <Hello name={firstName} line={line} greet={!closed} />
 
     {deals.length > 1 && (
       <nav className="c-switch" aria-label="Your homes">

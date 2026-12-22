@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ALL_ANSWERS, ANSWERS_REVIEWED, plain, TOPICS, type Answer, type TopicKey } from "@/lib/answers";
-import { Avatar, Icon, ICON, ZACK_SMS } from "@/app/deal/card-bits";
+import { Avatar, dashboardName, Icon, ICON, ZACK_SMS } from "@/app/deal/card-bits";
 
 const sms = (body: string) => `${ZACK_SMS}?&body=${encodeURIComponent(body)}`;
 const words = (s: string) => s.toLowerCase().replace(/[^a-z0-9$% ]+/g, " ").split(/\s+/).filter((w) => w.length > 1);
@@ -34,8 +34,8 @@ export function AnswerBody({ lines }: { lines: string[] }) {
   return <>{out}</>;
 }
 
-export default function AnswersView({ order, initialTopic, initialQuery, theme, tabs }: {
-  order: TopicKey[]; initialTopic: TopicKey | null; initialQuery: string; theme?: string; tabs: React.ReactNode;
+export default function AnswersView({ order, initialTopic, initialQuery, theme, tabs, firstName }: {
+  order: TopicKey[]; initialTopic: TopicKey | null; initialQuery: string; theme?: string; tabs: React.ReactNode; firstName: string | null;
 }) {
   const [query, setQuery] = useState(initialQuery);
   const [topic, setTopic] = useState<TopicKey | null>(initialTopic);
@@ -101,7 +101,7 @@ export default function AnswersView({ order, initialTopic, initialQuery, theme, 
         <div className="ak-head-in">
           <div className="ak-title">
             <Link href="/deal" className="ak-back" aria-label="Back to your home page"><Icon d="M15 5l-7 7 7 7" size={20} /></Link>
-            <div><h1>Ask Zack anything</h1><span className="p-sub">Plain answers to the questions clients ask most</span></div>
+            <div><span className="c-kicker">{dashboardName(firstName)}</span><h1>Ask Zack anything</h1><span className="p-sub">Plain answers to the questions clients ask most</span></div>
           </div>
           <a href={ZACK_SMS} className="ak-av" aria-label="Text Zack"><Avatar size="sm" /></a>
         </div>
