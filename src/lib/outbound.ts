@@ -13,8 +13,11 @@ export function textingReady() {
 // Sends one text to one opted-in contact and logs it as a touch. On the test copy it only
 // records the text as "test", so sample clients never get a real message.
 // Returns the Twilio status, or an error message.
-export async function deliver(db: SupabaseClient, c: Contact, body: string, mediaUrl?: string | null) {
-  if (!canText(c)) return { error: "This contact hasn't opted in to texts" };
+// `replyOk` is for replies: the caller already checked reply_block_reason() in the database,
+// which also allows someone who texted Zack first (his pick, Dec 22). STOP always blocks.
+export async function deliver(db: SupabaseClient, c: Contact, body: string, mediaUrl?: string | null, replyOk = false) {
+  if (c.sms_opted_out_at) return { error: "They texted STOP, so texts to them are off" };
+  if (!replyOk && !canText(c)) return { error: "This contact hasn't opted in to texts" };
   const to = toE164(c.phone ?? "");
   if (!to) return { error: "Phone number looks wrong" };
 
