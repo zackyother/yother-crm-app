@@ -162,23 +162,23 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
           const path = `${d.id}/${docId}/${file}`;
           const up = await db.storage.from(DOC_BUCKET).upload(path, bytes, { contentType: type, upsert: false });
           if (up.error) throw new Error(`Storage: ${up.error.message}`);
-          // Zack's rule (Dec 22): "Always use the latest document shared as the one they see."
-          // A newer copy of paperwork already in the folder takes its place: the new one is shown to
-          // the clients if the old one was, and the old one leaves their view (Zack still has it).
+          // Zack's rules (Dec 22): "I'd like for my clients to see anything that I've shared to the
+          // vault. That's what it's for." and "Always use the latest document shared as the one they
+          // see." Every filed paper is shown to the deal's clients; a newer copy of paperwork already in
+          // the folder takes its place, and the old one leaves their view (Zack still has it).
           const label = labelFor(name);
           const { data: older } = await db.from("deal_documents").select("id,label,visible_to_client").eq("deal_id", d.id).eq("status", "ready");
           const replaced = (older ?? []).filter((o) => sameDocument(o.label, label));
           const ins = await db.from("deal_documents").insert({
             id: docId, deal_id: d.id, category: categoryFor(name), label, file_name: file,
             content_type: type, size_bytes: bytes.length, storage_path: path,
-            visible_to_client: replaced.some((o) => o.visible_to_client), status: "ready",
+            visible_to_client: true, status: "ready",
           });
           if (ins.error) { await db.storage.from(DOC_BUCKET).remove([path]); throw new Error(`Saving the file: ${ins.error.message}`); }
           for (const o of replaced) {
             await db.from("deal_documents").update({ visible_to_client: false, label: `${labelFor(o.label.replace(/\s*\(earlier version\)$/i, ""))} (earlier version)`.slice(0, 160) }).eq("id", o.id);
           }
-          const shown = replaced.some((o) => o.visible_to_client);
-          await record({ ...base, item_key: key, deal_id: d.id, document_id: docId, status: "filed", note: replaced.length ? (shown ? "Filed and shown in place of the earlier copy" : "Filed in place of the earlier copy, as only you") : "Filed as only you" });
+          await record({ ...base, item_key: key, deal_id: d.id, document_id: docId, status: "filed", note: replaced.length ? "Filed and shown in place of the earlier copy" : "Filed and shown to the clients" });
           out.filed++;
         }
         await db.from("vault_mail_items").delete().eq("item_key", `${id}|${name}|none`);
