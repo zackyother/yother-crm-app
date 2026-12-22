@@ -49,3 +49,7 @@
 .c-viewas { position:sticky; top:0; z-index:20; display:flex; flex-wrap:wrap; gap:4px 12px; align-items:center; justify-content:center; text-align:center; padding:9px 14px; background:#16324F; color:#fff; font-size:13.5px; line-height:1.4; }
 .c-viewas b { font-weight:700; }
 .c-viewas a { color:#fff; text-decoration:underline; font-weight:600; white-space:nowrap; }
+
+/* Offers tab while under contract: the accepted offer */
+.c-uc-lead { margin:0; line-height:1.45; }
+.c-uc .c-terms > div > span:last-child:not(.c-tl) { font-size:12px; color:var(--muted); }
