@@ -266,3 +266,6 @@ a.hs-near:hover { border-color:var(--accent-ink); }
 /* Create-account and "New here?" cards: body text readable on phones */
 .p-join .p-sub, .p-connect-cta > .p-sub { font-size:14px; line-height:1.45; }
 .p-join .p-fine { font-size:12.5px; line-height:1.4; }
+
+/* Tablet (600-899px, list view): two homes per row so one photo doesn't fill the screen (Dec 22) */
+@media (min-width:600px) and (max-width:899px) { .hs-grid { grid-template-columns:1fr 1fr; } .hd-similar { grid-auto-columns:46%; } }
