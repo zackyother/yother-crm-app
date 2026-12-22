@@ -556,3 +556,13 @@ body:has(.p-shell[data-theme=dark]) { background:#0B121A; }
   .p-shell .c-quick a[href^="sms:+12567835077"]::after,
   .p-shell .c-quick a[href^="tel:+12567835077"]::after { content:"256-783-5077"; display:block; font-size:11.5px; font-weight:500; color:var(--muted); }
 }
+
+/* ===== Link cards (icon · title + line · arrow): one clean row at every width (Dec 22) =====
+   .p-card is a column by default, so "How to compare offers" stacked its icon, title and arrow.
+   Also keep the icon and arrow from being squeezed on narrow phones. */
+a.p-card.c-offer-more, a.p-card.hs-near, a.p-card.ak-card { flex-direction:row; align-items:center; gap:12px; color:var(--ink); text-align:left; }
+:is(a.c-offer-more, a.hs-near, a.ak-card) > .c-empty-ic { flex:none; width:44px; height:44px; border-radius:12px; }
+:is(a.c-offer-more, a.hs-near, a.ak-card) > span:not(.c-empty-ic):not([aria-hidden]) { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+:is(a.c-offer-more, a.hs-near, a.ak-card) b { display:block; font-size:15px; line-height:1.3; }
+:is(a.c-offer-more, a.hs-near, a.ak-card) .p-sub { display:block; font-size:13px; line-height:1.4; overflow-wrap:anywhere; }
+:is(a.c-offer-more, a.hs-near, a.ak-card) > [aria-hidden="true"] { flex:none; margin-left:auto; color:var(--muted); font-size:22px; line-height:1; }
