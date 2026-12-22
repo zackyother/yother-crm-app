@@ -127,6 +127,9 @@ function Hello({ name, line, greet = true }: { name: string | null; line: string
 async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; deals: Deal[]; firstName: string | null; keep: (q: string) => string }) {
   const closed = deal.status === "closed";
   const selling = deal.kind === "sell";
+  // Homes near yours (sellers mid-deal). Hidden until there are listings to show; until then the
+  // plain "See what's for sale near you" link stays, as it was.
+  const near = !closed && selling ? await NearYou({ sb, deal }) : null;
   const stages = stageNames(deal.kind, deal.stage_names);
   const stageIdx = Math.min(Math.max(deal.stage, 1), stages.length) - 1;
   const stage = stages[stageIdx];
@@ -265,9 +268,9 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
     )}
 
     {!closed && selling && await ListingReach({ sb, dealId: deal.id })}
-    {!closed && selling && await NearYou({ sb, deal })}
+    {near}
 
-    {closed && (
+    {(closed || (selling && !near)) && (
       <Link href={`/homes${deal.market_area ? `?area=${encodeURIComponent(deal.market_area)}` : ""}`} className="p-card hs-near">
         <span className="c-empty-ic"><Icon d={ICON.search} size={22} /></span>
         <span><b>{selling && !closed ? "See what's for sale near you" : "Homes for sale near you"}</b>
