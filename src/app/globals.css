@@ -571,3 +571,18 @@ a.p-card.c-offer-more, a.p-card.hs-near, a.p-card.ak-card { flex-direction:row; 
 .c-agent .c-save-contact { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:4px; padding-top:12px; border-top:1px solid var(--line2); font-size:14px; font-weight:600; color:var(--accent-ink); }
 .c-agent .c-save-contact .p-sub { flex-basis:100%; margin-left:24px; font-weight:400; }
 a.legal-save { display:flex; align-items:center; justify-content:center; border-radius:12px; background:var(--accent, #16324F); color:#fff; font-weight:600; text-decoration:none; margin:.5rem 0 .25rem; }
+
+/* ===== Console: suggested replies to approve (Dec 22) ===== */
+.dr-list { list-style:none; padding:0; margin:0 0 1rem; display:flex; flex-direction:column; gap:.75rem; }
+.dr-card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:.9rem 1rem; display:flex; flex-direction:column; gap:.45rem; }
+.dr-head { display:flex; justify-content:space-between; align-items:baseline; gap:.75rem; flex-wrap:wrap; }
+.dr-their { margin:0; padding:.55rem .75rem; background:var(--card2, #F3F5F8); border-radius:10px; line-height:1.45; overflow-wrap:anywhere; }
+.dr-label { font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-top:.2rem; }
+.dr-body { margin:0; line-height:1.45; overflow-wrap:anywhere; }
+.dr-card textarea { width:100%; font:inherit; line-height:1.45; padding:.55rem .7rem; border:1px solid var(--line); border-radius:10px; resize:vertical; }
+.dr-actions { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+.dr-actions button { min-height:40px; }
+.dr-actions button.secondary { background:transparent; color:var(--accent-ink, #16324F); border:1px solid var(--line); }
+.dr-msg { margin:0; font-size:.9rem; color:var(--muted); }
+.dr-done { flex-direction:row; justify-content:space-between; align-items:center; }
+@media (max-width:520px) { .dr-actions button:not(.link) { flex:1 1 auto; } }

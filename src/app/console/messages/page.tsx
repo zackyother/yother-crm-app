@@ -1,6 +1,7 @@
 import { requireAgent } from "@/lib/supabase-server";
 import { showCentral } from "@/lib/time";
 import { cancelScheduled } from "./actions";
+import { Drafts, type Draft } from "./drafts";
 
 // Messages: every text in and out, newest first, with who it was and delivery status.
 export default async function Messages() {
@@ -8,9 +9,17 @@ export default async function Messages() {
   const { data: signups } = await sb.from("sms_signups").select("id,name,phone,created_at,contact_id,confirmed_at").order("created_at", { ascending: false }).limit(50);
   const { data: queued } = await sb.from("messages").select("id,body,scheduled_for,contact_id,contacts(name)").eq("status", "scheduled").order("scheduled_for");
   const { data } = await sb.from("messages").select("id,direction,body,status,created_at,contact_id,contacts(name)").neq("status", "scheduled").order("created_at", { ascending: false }).limit(100);
+  const { data: pend } = await sb.from("reply_drafts")
+    .select("id,body,created_at,contact_id,contacts(name),messages!reply_drafts_message_id_fkey(body,created_at)")
+    .eq("status", "pending").order("created_at", { ascending: false }).limit(30);
+  const drafts: Draft[] = ((pend ?? []) as unknown as { id: string; body: string; created_at: string; contact_id: string | null; contacts: { name: string } | null; messages: { body: string | null; created_at: string } | null }[])
+    .map((r) => ({ id: r.id, body: r.body, created_at: r.created_at, contact_id: r.contact_id, name: r.contacts?.name ?? null, their: r.messages?.body ?? null, theirAt: r.messages?.created_at ?? null }));
   return (
     <>
       <h1>Messages</h1>
+      <h2>Replies to approve{drafts.length ? ` (${drafts.length})` : ""}</h2>
+      <p className="muted">When a client texts, a reply in your tone is drafted here. Nothing goes out until you tap Approve and send. On Sundays it asks you first.</p>
+      <Drafts drafts={drafts} />
       <h2>Text sign-ups</h2>
       <p className="muted">People who agreed to texts on your <a href="/text-signup">sign-up page</a>. Each person gets one text asking them to reply YES. Only that YES opts them in, so a typo or a stranger can&rsquo;t sign someone else up, and the form never undoes an earlier STOP.</p>
       <ul className="rows">{signups?.length ? signups.map((s) => (
