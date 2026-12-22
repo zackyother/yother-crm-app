@@ -30,3 +30,9 @@
 .ny-fine { margin:0; line-height:1.45; }
 @media (prefers-color-scheme: dark) { .p-shell:not([data-theme=light]) .ny-cut { color:#FF8A7A; background:rgba(255,138,122,.14); } }
 .p-shell[data-theme=dark] .ny-cut { color:#FF8A7A; background:rgba(255,138,122,.14); }
+
+/* ===== Documents tab: one card per home (Dec 22) ===== */
+.dg-head { display:flex; align-items:center; gap:12px; padding:0 0 10px; margin-bottom:4px; border-bottom:1px solid var(--line2); }
+.dg-head > div { display:flex; flex-direction:column; gap:1px; min-width:0; }
+.p-flush .dg-head h2 { margin:0; font-size:17px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.dg-ic { width:40px; height:40px; border-radius:12px; flex:none; display:flex; align-items:center; justify-content:center; background:var(--tint); color:var(--accent-ink); }
