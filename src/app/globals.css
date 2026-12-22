@@ -525,3 +525,20 @@ body:has(.p-shell[data-theme=dark]) { background:#0B121A; }
 .p-oops h1 { margin:6px 0 0; font-size:22px; } .p-oops .p-sub { font-size:14.5px; line-height:1.5; }
 .p-oops .p-btn, .p-oops .p-btn2 { width:100%; flex:none; }
 .p-signed-out { margin:0; padding:10px 14px; border-radius:12px; background:var(--tint); color:var(--accent-ink); font-size:14px; }
+
+/* Public text sign-up, Privacy Policy and Terms & Conditions */
+.legal { padding-top:1.5rem; padding-bottom:2rem; line-height:1.55; }
+.legal h1 { font-size:1.75rem; line-height:1.2; }
+.legal ul { padding-left:1.15rem; margin:.4rem 0; } .legal li { margin:.35rem 0; }
+.legal p { margin:.6rem 0; }
+.legal a { text-decoration:underline; text-underline-offset:2px; }
+.legal input:not([type=checkbox]) { font-size:16px; min-height:46px; }
+.legal-consent { font-size:.88rem; line-height:1.5; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:.8rem .9rem; }
+.legal-consent input { width:20px; height:20px; margin-top:.15rem; accent-color:var(--accent); }
+.legal-btn { width:100%; min-height:48px; font-size:1rem; margin-top:.25rem; }
+.small-note { font-size:.82rem; margin-top:.8rem; }
+.legal-done { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:1.1rem 1.2rem; margin-top:.5rem; }
+.legal-foot { margin-top:2.5rem; padding-top:1rem; border-top:1px solid var(--line); font-size:.8rem; color:var(--muted); }
+.legal-foot nav { display:flex; flex-wrap:wrap; gap:.4rem 1.1rem; margin-bottom:.5rem; }
+.legal-foot nav a { font-weight:600; padding:.2rem 0; }
+.legal-foot p { margin:0; line-height:1.5; }
