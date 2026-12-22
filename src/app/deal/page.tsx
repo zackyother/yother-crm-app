@@ -113,7 +113,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
       )}
       <main className={`p-main${current === "home" ? " c-main" : ""}`}>
         {current === "home" && await Home({ sb, deal, deals, firstName: firstName as string | null, keep, viewAs: !!viewAs, withAs })}
-        {current === "offers" && await Offers({ sb, dealId: deal.id, picked: pickedOffer, keep })}
+        {current === "offers" && await Offers({ sb, dealId: deal.id, picked: pickedOffer, keep, underContract: deal.stage >= 3 })}
         {current === "docs" && await Documents({ sb, first: deal.id, onlyDeals: viewAs ? deals.map((d) => d.id) : undefined })}
         {current === "market" && await Market({ sb, area: deal.market_area, selling })}
         {current === "vendors" && ((await Vendors({ sb, dealId: deal.id, bare: true, focus: deal.status === "closed" ? null : stageNeed(deal.kind, stageNames(deal.kind, deal.stage_names)[Math.min(Math.max(deal.stage, 1), deal.stage_names?.length || 6) - 1]) })) ?? <section className="p-card c-empty-sm"><span className="c-empty-ic"><Icon d={ICON.phone} size={22} /></span><h2>Coming soon</h2><p className="p-sub">Zack&rsquo;s go-to lenders, inspectors and movers will show up here.</p></section>)}
@@ -411,10 +411,24 @@ async function hasVendors(sb: SB, dealId: string): Promise<boolean> {
 
 type TourListing = { listing_key: string; list_price: number | null; primary_photo_url: string | null; bedrooms_total: number | null; bathrooms_total_integer: number | null; standard_status: string | null; unparsed_address: string | null; city: string | null; internet_address_display_yn: boolean };
 
-async function Offers({ sb, dealId, picked, keep }: { sb: SB; dealId: string; picked?: string; keep: (q: string) => string }) {
+async function Offers({ sb, dealId, picked, keep, underContract = false }: { sb: SB; dealId: string; picked?: string; keep: (q: string) => string; underContract?: boolean }) {
   const { data: offers } = await sb.from("offers")
-    .select("id,label,price,financing,concessions,est_costs,net_to_seller,status,earnest_money,inspection_days,close_on")
+    .select("id,label,price,financing,concessions,est_costs,net_to_seller,status,earnest_money,inspection_days,close_on,accepted_on,closing_agent,earnest_held_by,inspection_working_days,contingencies")
     .eq("deal_id", dealId).neq("status", "declined").order("price", { ascending: false });
+  // Under contract (Zack, Dec 22): the tab shows the offer they accepted and what still has to
+  // happen, not a list to compare. Other offers stay out of the way below it.
+  const accepted = (offers ?? []).find((o) => o.status === "approved");
+  if (underContract && accepted) return <UnderContract o={accepted} />;
+  if (underContract && !offers?.length) {
+    return (<>
+      <section className="p-card c-empty-sm">
+        <span className="c-empty-ic"><Icon d={ICON.check} size={22} /></span>
+        <h2>You&rsquo;re under contract</h2>
+        <p className="p-sub">Zack will add the terms you agreed to here. Your key dates are on Home.</p>
+      </section>
+      <AgentCard />
+    </>);
+  }
   if (!offers?.length) {
     return (<>
       <Shield />
@@ -466,6 +480,59 @@ async function Offers({ sb, dealId, picked, keep }: { sb: SB; dealId: string; pi
       <a className="p-btn" href={ZACK_TEL}>Talk strategy</a>
     </div>
     <OffersHelp />
+  </>);
+}
+
+type Accepted = {
+  price: number | null; financing: string | null; concessions: number | null; net_to_seller: number | null; earnest_money: number | null;
+  inspection_days: number | null; close_on: string | null; accepted_on: string | null; closing_agent: string | null;
+  earnest_held_by: string | null; inspection_working_days: boolean | null; contingencies: string[] | null;
+};
+
+// The accepted offer as a seller sees it while under contract: the deal they agreed to, then what
+// has to happen before closing. Buyers stay "the buyers" (no names) on every client page.
+function UnderContract({ o }: { o: Accepted }) {
+  const lead = [
+    o.accepted_on ? `You accepted this offer on ${day(o.accepted_on)}.` : "You accepted this offer.",
+    o.close_on ? `Closing is set for on or before ${day(o.close_on)}${o.closing_agent ? ` at ${o.closing_agent}` : ""}.` : null,
+  ].filter(Boolean).join(" ");
+  return (<>
+    <section className="p-card c-offer c-uc">
+      <div className="p-row">
+        <span className="c-kicker">Under contract</span>
+        {o.financing && <span className="c-chip c-chip-soft">{o.financing}</span>}
+      </div>
+      <div className="c-offer-price">{fmt(o.price)}</div>
+      <p className="p-sub c-uc-lead">{lead}</p>
+      {o.net_to_seller != null && (
+        <div className="c-net">
+          <span className="c-tl">You&rsquo;d net about<Tip id="net" label="Your net" title={"What \u201cYou\u2019d net about\u201d means"} /></span>
+          <b>{fmt(o.net_to_seller)}</b>
+          <span className="p-sub">before your mortgage payoff</span>
+        </div>
+      )}
+      <div className="c-terms">
+        <div><span className="c-tl">Earnest money<Tip id="earnest-money" label="Earnest money" title="Earnest money" /></span><b>{fmt(o.earnest_money)}</b>{o.earnest_held_by && <span>Held by {o.earnest_held_by}</span>}</div>
+        <div><span className="c-tl">Toward their costs<Tip id="seller-paid-costs" label="Seller-paid costs" title="Toward their costs (seller-paid costs)" /></span><b>{o.concessions ? `Up to ${fmt(o.concessions)}` : fmt(o.concessions)}</b></div>
+        <div><span className="c-tl">Inspection period<Tip id="inspection-period" label="Inspection period" title="Inspection period" /></span><b>{o.inspection_days ? `${o.inspection_days} ${o.inspection_working_days ? "working days" : "days"}` : "—"}</b></div>
+        <div><span className="c-tl">Closing date<Tip id="closing-date" label="Closing date" title="Closing date" /></span><b>{o.close_on ? `By ${day(o.close_on)}` : "—"}</b></div>
+      </div>
+    </section>
+    {!!o.contingencies?.length && (
+      <section className="p-card c-timeline" aria-labelledby="uc-h">
+        <div className="p-row"><h2 id="uc-h">Before closing</h2><span className="p-sub">What the contract depends on</span></div>
+        <ol>
+          {o.contingencies.map((c) => (
+            <li key={c}><span className="c-node" /><div><span className="c-tl-label">{c}</span></div></li>
+          ))}
+        </ol>
+      </section>
+    )}
+    {o.net_to_seller != null && <span className="p-fine">Net = price − what you pay toward their costs − your estimated selling costs. Estimates only.</span>}
+    <div className="p-actions">
+      <a className="p-btn2" href={ask("Question about our contract: ")}>Ask about it</a>
+      <a className="p-btn" href={ZACK_TEL}>Call Zack</a>
+    </div>
   </>);
 }
 
