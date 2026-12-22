@@ -10,9 +10,11 @@ const ICONS: Record<string, React.ReactNode> = {
   docs: <path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
 };
 
-export function PortalTabs({ current, selling, hasDeal = true, dealParam }: { current: string; selling?: boolean; hasDeal?: boolean; dealParam?: string }) {
+export function PortalTabs({ current, selling, hasDeal = true, dealParam, extraParam }: { current: string; selling?: boolean; hasDeal?: boolean; dealParam?: string; extraParam?: string }) {
   // Someone buying and selling at once keeps the home they picked as they move between tabs.
-  const d = (href: string) => (dealParam && href.startsWith("/deal") ? `${href}${href.includes("?") ? "&" : "?"}deal=${dealParam}` : href);
+  // extraParam keeps "View as client" on as Zack moves between the client's tabs.
+  const add = (href: string, p?: string) => (p && href.startsWith("/deal") ? `${href}${href.includes("?") ? "&" : "?"}${p}` : href);
+  const d = (href: string) => add(add(href, dealParam ? `deal=${dealParam}` : undefined), extraParam);
   const tabs = [
     ...(hasDeal ? [{ key: "home", label: "Home", href: "/deal" }] : []),
     ...(selling ? [{ key: "offers", label: "Offers", href: "/deal?tab=offers" }] : []),

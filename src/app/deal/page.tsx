@@ -24,7 +24,7 @@ const short = (n: number) => (n >= 1e6 ? `$${(n / 1e6).toFixed(2)}M` : `$${Math.
 const day = (d?: string | null) => (d ? new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : "—");
 const ask = (text: string) => `${ZACK_SMS}?&body=${encodeURIComponent(text)}`;
 
-type Search = { tab?: string; offer?: string; deal?: string; theme?: string };
+type Search = { tab?: string; offer?: string; deal?: string; theme?: string; as?: string };
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
 type Deal = {
   id: string; kind: string; status: string; address: string | null; price: number | null; stage: number; stage_names: string[];
@@ -36,19 +36,26 @@ type Deal = {
 // database). The Home tab opens on one big deal card (photo, where we are, what's next, a way to
 // reach Zack), then smaller cards. Everything is a card; nothing reads like a form.
 export default async function DealPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const { tab = "home", offer: pickedOffer, deal: pickedDeal, theme } = await searchParams;
+  const { tab = "home", offer: pickedOffer, deal: pickedDeal, theme, as: asParam } = await searchParams;
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect("/login?next=/deal");
   const themeAttr = theme === "dark" || theme === "light" ? theme : undefined;
 
+  // "View as client" (Zack, Dec 22): Zack's own sign-in opens one client's page exactly as they'd
+  // see it, read only. Only an agent can use it; for anyone else the parameter is ignored. The
+  // database lets the agent read every deal, so here the page narrows to that client's deals and
+  // to the files shared with them, the same rows their own sign-in would get.
+  const viewAs = asParam && /^[0-9a-f-]{36}$/i.test(asParam) ? await viewAsClient(sb, user.id, asParam) : null;
+
+  const dealsQuery = sb.from("deals")
+    .select("id,kind,status,address,price,stage,stage_names,next_deadline_at,next_deadline_label,latest_update,latest_update_at,market_area,listing_key,photo_url,closing_on")
+    .in("status", ["active", "closed"])
+    .order("status", { ascending: true })            // "active" sorts before "closed"
+    .order("closing_on", { ascending: false, nullsFirst: false });
   const [{ data: dealRows }, { data: firstName }] = await Promise.all([
-    sb.from("deals")
-      .select("id,kind,status,address,price,stage,stage_names,next_deadline_at,next_deadline_label,latest_update,latest_update_at,market_area,listing_key,photo_url,closing_on")
-      .in("status", ["active", "closed"])
-      .order("status", { ascending: true })            // "active" sorts before "closed"
-      .order("closing_on", { ascending: false, nullsFirst: false }),
-    sb.rpc("my_first_name"),
+    viewAs ? dealsQuery.in("id", viewAs.dealIds.length ? viewAs.dealIds : ["00000000-0000-0000-0000-000000000000"]) : dealsQuery,
+    viewAs ? Promise.resolve({ data: viewAs.first }) : sb.rpc("my_first_name"),
   ]);
   const deals = (dealRows ?? []) as Deal[];
   // An active deal comes first. Once everything has closed, the hub stays open on the latest closed
@@ -56,11 +63,15 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   const deal = deals.find((d) => d.id === pickedDeal) ?? deals[0];
   const closed = deal?.status === "closed";
   const selling = deal?.kind === "sell";
-  const keep = (q: string) => (deal && deal.id !== deals[0]?.id ? `${q}${q.includes("?") ? "&" : "?"}deal=${deal.id}` : q);
+  const asQ = viewAs ? `as=${viewAs.id}` : "";
+  const withAs = (q: string) => (asQ && q.startsWith("/deal") ? `${q}${q.includes("?") ? "&" : "?"}${asQ}` : q);
+  const keep = (q: string) => withAs(deal && deal.id !== deals[0]?.id ? `${q}${q.includes("?") ? "&" : "?"}deal=${deal.id}` : q);
+  const banner = viewAs ? <ViewAsBanner name={viewAs.name} /> : null;
 
   if (!deal) {
     return (
       <div className="p-shell" data-theme={themeAttr}>
+        {banner}
         <main className="p-main c-main">
           <Hello name={firstName as string | null} line="Nothing active right now." />
           <section className="p-card c-empty">
@@ -93,6 +104,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="p-shell" data-theme={themeAttr}>
+      {banner}
       {current !== "home" && (
         <header className="p-head">
           <div><span className="c-kicker">{dashboardName(firstName as string | null)}</span><h1>{title}</h1><span className="p-sub">{sub}</span></div>
@@ -100,13 +112,13 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
         </header>
       )}
       <main className={`p-main${current === "home" ? " c-main" : ""}`}>
-        {current === "home" && await Home({ sb, deal, deals, firstName: firstName as string | null, keep })}
+        {current === "home" && await Home({ sb, deal, deals, firstName: firstName as string | null, keep, viewAs: !!viewAs, withAs })}
         {current === "offers" && await Offers({ sb, dealId: deal.id, picked: pickedOffer, keep })}
-        {current === "docs" && await Documents({ sb, first: deal.id })}
+        {current === "docs" && await Documents({ sb, first: deal.id, onlyDeals: viewAs ? deals.map((d) => d.id) : undefined })}
         {current === "market" && await Market({ sb, area: deal.market_area, selling })}
         {current === "vendors" && ((await Vendors({ sb, dealId: deal.id, bare: true, focus: deal.status === "closed" ? null : stageNeed(deal.kind, stageNames(deal.kind, deal.stage_names)[Math.min(Math.max(deal.stage, 1), deal.stage_names?.length || 6) - 1]) })) ?? <section className="p-card c-empty-sm"><span className="c-empty-ic"><Icon d={ICON.phone} size={22} /></span><h2>Coming soon</h2><p className="p-sub">Zack&rsquo;s go-to lenders, inspectors and movers will show up here.</p></section>)}
       </main>
-      <PortalTabs current={current} selling={selling && !closed} dealParam={deal.id !== deals[0]?.id ? deal.id : undefined} />
+      <PortalTabs current={current} selling={selling && !closed} dealParam={deal.id !== deals[0]?.id ? deal.id : undefined} extraParam={asQ || undefined} />
     </div>
   );
 }
@@ -124,7 +136,7 @@ function Hello({ name, line, greet = true }: { name: string | null; line: string
   );
 }
 
-async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; deals: Deal[]; firstName: string | null; keep: (q: string) => string }) {
+async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs = (q: string) => q }: { sb: SB; deal: Deal; deals: Deal[]; firstName: string | null; keep: (q: string) => string; viewAs?: boolean; withAs?: (q: string) => string }) {
   const closed = deal.status === "closed";
   const selling = deal.kind === "sell";
   // Homes near yours (sellers mid-deal). Hidden until there are listings to show; until then the
@@ -138,7 +150,7 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
   const [{ data: steps }, { data: tours }, { data: docs, count: docCount }, listing] = await Promise.all([
     sb.from("deal_steps").select("label,due_at,done,done_at").eq("deal_id", deal.id).order("sort"),
     sb.from("deal_homes").select("id,address,tour_at,note,listing_key,listings(listing_key,list_price,primary_photo_url,bedrooms_total,bathrooms_total_integer,standard_status,unparsed_address,city,internet_address_display_yn)").eq("deal_id", deal.id).order("sort"),
-    sb.from("deal_documents").select("id,label,category,uploaded_at", { count: "exact" }).eq("deal_id", deal.id).order("uploaded_at", { ascending: false }).limit(3),
+    sb.from("deal_documents").select("id,label,category,uploaded_at", { count: "exact" }).eq("deal_id", deal.id).eq("visible_to_client", true).eq("status", "ready").order("uploaded_at", { ascending: false }).limit(3),
     deal.listing_key
       ? sb.from("listings").select("listing_key,standard_status,primary_photo_url,bedrooms_total,bathrooms_total_integer,living_area").eq("listing_key", deal.listing_key).maybeSingle().then((r) => r.data)
       : Promise.resolve(null),
@@ -169,7 +181,7 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
     {deals.length > 1 && (
       <nav className="c-switch" aria-label="Your homes">
         {deals.map((d) => (
-          <Link key={d.id} href={d.id === deals[0].id ? "/deal" : `/deal?deal=${d.id}`} className={d.id === deal.id ? "on" : ""} aria-current={d.id === deal.id ? "page" : undefined}>
+          <Link key={d.id} href={withAs(d.id === deals[0].id ? "/deal" : `/deal?deal=${d.id}`)} className={d.id === deal.id ? "on" : ""} aria-current={d.id === deal.id ? "page" : undefined}>
             <span className="c-kicker">{d.status === "closed" ? "Closed" : d.kind === "sell" ? "Selling" : "Buying"}</span>
             <span>{d.kind === "buy" && d.status !== "closed" && isSearchPlaceholder(d.address) ? "Next home" : splitAddress(d.address)[0]}</span>
           </Link>
@@ -365,8 +377,29 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
     {closed && <WhatsNext selling={selling} />}
 
     <AgentCard />
-    <form action="/logout" method="post" className="p-signout"><button className="link">Sign out</button></form>
+    {!viewAs && <form action="/logout" method="post" className="p-signout"><button className="link">Sign out</button></form>}
   </>);
+}
+
+// Checks that the signed-in person is Zack (an agent) and gathers the client's deals and first name.
+async function viewAsClient(sb: SB, userId: string, contactId: string) {
+  const { data: me } = await sb.from("profiles").select("role").eq("id", userId).maybeSingle();
+  if (me?.role !== "agent") return null;
+  const [{ data: c }, { data: links }] = await Promise.all([
+    sb.from("contacts").select("id,name").eq("id", contactId).maybeSingle(),
+    sb.from("deal_clients").select("deal_id").eq("contact_id", contactId),
+  ]);
+  if (!c) return null;
+  return { id: c.id as string, name: (c.name as string) || "this client", first: ((c.name as string) || "").trim().split(/\s+/)[0] || null, dealIds: (links ?? []).map((l) => l.deal_id as string) };
+}
+
+function ViewAsBanner({ name }: { name: string }) {
+  return (
+    <div className="c-viewas" role="note">
+      <span><b>Viewing as {name}</b> · read only, nothing is sent</span>
+      <Link href="/console/deals">Back to console</Link>
+    </div>
+  );
 }
 
 // Whether "People Zack trusts" has anyone to show. With nobody added, the card and the links

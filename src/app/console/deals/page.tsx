@@ -170,6 +170,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
               {d.deal_clients.map((c) => (
                 <li key={c.contact_id}>
                   <a href={`/console/contacts?id=${c.contact_id}`}>{c.contacts?.name}</a>
+                  {d.status !== "cancelled" && <a href={`/deal?as=${c.contact_id}${d.status === "active" ? `&deal=${d.id}` : ""}`} target="_blank" rel="noopener">View as client</a>}
                   <form action={removeClient}><input type="hidden" name="deal_id" value={d.id} /><input type="hidden" name="contact_id" value={c.contact_id} /><button className="link">Remove</button></form>
                 </li>
               ))}
