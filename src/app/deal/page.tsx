@@ -110,11 +110,18 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   );
 }
 
-function Hello({ name, line }: { name: string | null; line: string }) {
+// After closing, the Home tab is the client's "RE Dashboard" (Zack's name for it, Dec 22):
+// "Donna’s RE Dashboard", or "Your RE Dashboard" when we don't have a first name.
+function dashboardName(name: string | null): string {
+  const n = name?.trim();
+  return n ? `${n}’s RE Dashboard` : "Your RE Dashboard";
+}
+
+function Hello({ name, line, title }: { name: string | null; line: string; title?: string }) {
   return (
     <div className="c-hello">
       <div>
-        <span className="c-hello-hi">{greeting()}{name ? `, ${name}` : ""}</span>
+        <span className="c-hello-hi">{title ?? `${greeting()}${name ? `, ${name}` : ""}`}</span>
         <span className="p-sub">{line}</span>
       </div>
       <a href={ZACK_SMS} className="c-hello-av" aria-label="Text Zack"><Avatar size="sm" /></a>
@@ -157,7 +164,7 @@ async function Home({ sb, deal, deals, firstName, keep }: { sb: SB; deal: Deal; 
       : `Here's where your ${selling ? "sale" : "purchase"} stands.`;
 
   return (<>
-    <Hello name={firstName} line={line} />
+    <Hello name={firstName} line={line} title={closed ? dashboardName(firstName) : undefined} />
 
     {deals.length > 1 && (
       <nav className="c-switch" aria-label="Your homes">

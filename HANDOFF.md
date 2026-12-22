@@ -173,3 +173,6 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Facts follow src/lib/answers.ts (homestead: own and live there Oct 1, apply by Dec 31; taxes due Oct 1, late after Dec 31).
 - Sample: 214 Sample Creek Ln (closed Dec 17) on Sample: Jordan Ellis, staging only (supabase/seed/staging_home_hub_sample.sql).
 - Gap list: PROTOTYPE_GAPS.md. Going live (on Zack's yes): merge staging -> main; no migration.
+
+## Dec 22: Home Hub renamed
+- Zack: "Let's not call it Home Hub - let's call it something like [clients name] RE Dashboard". The closed-deal Home tab now opens with "<first name>'s RE Dashboard" (my_first_name of the signed-in person; "Your RE Dashboard" if none) in place of the greeting. "Home Hub" appears nowhere a client can see; it's only the prototype's name in code comments. No text or email template used the name. Staging only.

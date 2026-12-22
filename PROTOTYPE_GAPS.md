@@ -16,7 +16,7 @@ Separate projects, not built here: AI chat box (Ask Zack), signing inside the po
 - Ask Zack anything answers page, without the chat box (Answers)
 
 ## Built on the test site
-- 2026-12-22: Home Hub for closed purchases (prototype "Home Hub"): Welcome home card, Coming up
+- 2026-12-22: RE Dashboard for closed purchases (prototype "Home Hub"; Zack renamed it "<first name>'s RE Dashboard" on Dec 22): Welcome home card, Coming up
   reminders (homestead, property taxes, first payment, Form 1098, HVAC filter, smoke alarms) with
   Mark done / Remind me later, first-year checklist, seasonal upkeep, neighborhood market snapshot,
   "Your home file", Thinking about what's next, Share Zack with a friend. Closed sales get the
@@ -36,9 +36,9 @@ Separate projects, not built here: AI chat box (Ask Zack), signing inside the po
 9. Tours list for buyers (prototype btours); today only "Homes to see" on Home.
 
 ## Needs Zack's yes (not built)
-- Home Hub estimated value and equity: needs a value source (paid data like ATTOM, or the ValleyMLS feed).
-- Home Hub "Around Huntsville" events: needs a local calendar feed.
-- Home Hub notification choices (text / email / app only): needs texting and email live and consent wording.
+- RE Dashboard estimated value and equity: needs a value source (paid data like ATTOM, or the ValleyMLS feed).
+- RE Dashboard "Around Huntsville" events: needs a local calendar feed.
+- RE Dashboard notification choices (text / email / app only): needs texting and email live and consent wording.
 - First-year list: prototype says "Zack checks in at each of these". Test site words it as the
   client's own to-do list until Zack says he wants that promise shown.
 - Showing approvals (approve / decline / new time): needs ShowingTime access.
@@ -46,3 +46,5 @@ Separate projects, not built here: AI chat box (Ask Zack), signing inside the po
 - Brokerage Services Disclosure step and "Full Service with Zack" intro: legal and wording call.
 - Photo and video packages with prices: business call (prices, vendors).
 - Public start / landing page and move-plan quiz: not approved.
+
+Naming: the prototype's "Home Hub" is called "<client's first name>'s RE Dashboard" in the app (fallback "Your RE Dashboard"). Zack, Dec 22: "Let's not call it Home Hub".

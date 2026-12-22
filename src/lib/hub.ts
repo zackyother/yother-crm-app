@@ -1,6 +1,6 @@
 import { TZ } from "@/lib/time";
 
-// Home Hub: what a client sees after closing on a home they bought (matches the prototype's
+// RE Dashboard (the prototype's "Home Hub"): what a client sees after closing on a home they bought (matches the prototype's
 // "Home Hub" screen). Everything here is worked out from the closing date and today's date, so
 // it needs no database change. Facts follow src/lib/answers.ts (reviewed December 2026).
 

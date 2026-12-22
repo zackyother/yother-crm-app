@@ -6,8 +6,8 @@ import { InfoTip } from "./info-tip";
 import { Reminders, Seasonal, ShareZack } from "./hub-client";
 import { Avatar, Icon, ICON, ZACK_SMS } from "./card-bits";
 
-// Home Hub: the closed-deal version of the client's Home tab, matching the prototype's "Home Hub"
-// screen. A buyer gets homeowner reminders, a first-year checklist and seasonal upkeep. Everyone who
+// RE Dashboard: the closed-deal version of the client's Home tab, matching the prototype's "Home Hub"
+// screen, named "<first name>'s RE Dashboard" for clients (Zack, Dec 22). A buyer gets homeowner reminders, a first-year checklist and seasonal upkeep. Everyone who
 // closed gets the neighborhood market, "what's next" and a way to pass Zack's name to a friend.
 // Not built yet (need a data source or Zack's call): estimated home value and equity, local
 // events, notification choices. See PROTOTYPE_GAPS.md.

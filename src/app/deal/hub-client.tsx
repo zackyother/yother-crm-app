@@ -5,7 +5,7 @@ import type { Reminder, Season } from "@/lib/hub";
 import { SEASONS, SEASON_TASKS } from "@/lib/hub";
 import { Icon, ICON } from "./card-bits";
 
-// The Home Hub's tap-able parts. "Mark done", "Later" and the seasonal ticks are kept on the
+// The RE Dashboard's tap-able parts. "Mark done", "Later" and the seasonal ticks are kept on the
 // client's own phone (localStorage), not in the database: they're private to-dos, nothing Zack
 // needs to see, and nothing is lost if they switch phones except a few ticks.
 

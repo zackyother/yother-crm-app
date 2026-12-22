@@ -1,5 +1,5 @@
 -- STAGING ONLY (yother-crm-staging). A closed sample purchase for the sample client Jordan Ellis,
--- so the Home Hub (the closed-deal Home tab) can be checked on the test site. Safe to run twice.
+-- so the RE Dashboard (the closed-deal Home tab) can be checked on the test site. Safe to run twice.
 -- Remove: delete from deals where id = '5a3e0c11-4b2d-4f6a-9c7e-1d2a3b4c5d6e';
 insert into public.deals (id, kind, status, address, price, stage, stage_names, closing_on, market_area, latest_update, latest_update_at)
 values ('5a3e0c11-4b2d-4f6a-9c7e-1d2a3b4c5d6e', 'buy', 'closed', '214 Sample Creek Ln, Madison', 389000, 6,
