@@ -16,5 +16,5 @@ export async function signupLinkFor(contactId: string): Promise<{ url: string } 
     const { error } = await sb.from("contacts").update({ signup_token: token }).eq("id", contactId);
     if (error) return { error: "Couldn't make the link just now. Try again." };
   }
-  return { url: `${PORTAL_LINK}/text-signup/${token}` };
+  return { url: `${PORTAL_LINK}/join/${token}` };
 }
