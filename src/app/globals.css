@@ -658,3 +658,8 @@ a.legal-save { display:flex; align-items:center; justify-content:center; border-
   .cv-body { padding:.5rem .6rem .8rem; }
   .console .cv-compose button[type=submit] { min-height:44px; }
 }
+.cv button.cv-row:hover:not(:disabled) { background:var(--bg); }
+.cv button.cv-row.on, .cv button.cv-row.on:hover:not(:disabled) { background:var(--tint); }
+.cv button.cv-row { font-weight:400; }
+.cv button.cv-back:hover:not(:disabled) { background:var(--bg); }
+.cv-compose textarea { overflow-y:hidden; } .cv-compose textarea.tall { overflow-y:auto; }

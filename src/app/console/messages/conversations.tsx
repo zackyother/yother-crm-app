@@ -125,7 +125,7 @@ function Thread({ c, onBack, onSent }: { c: Convo; onBack: () => void; onSent: (
   const box = useRef<HTMLTextAreaElement>(null);
   const all = [...c.msgs, ...pending.filter((p) => !c.msgs.some((m) => m.b === p.b && m.d === "out" && m.t >= p.t.slice(0, 16)))];
   useEffect(() => { body.current?.scrollTo({ top: body.current.scrollHeight }); }, [all.length]);
-  useEffect(() => { const t = box.current; if (t) { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 180) + "px"; } }, [text]);
+  useEffect(() => { const t = box.current; if (t) { t.style.height = "auto"; const h = t.scrollHeight + 2; t.style.height = Math.min(h, 180) + "px"; t.classList.toggle("tall", h > 180); } }, [text]);
 
   const send = (sundayOk = false) => start(async () => {
     setNote(null);

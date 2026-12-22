@@ -3,7 +3,8 @@ import { isStaging } from "@/lib/staging";
 import { Conversations, type Convo } from "@/app/console/messages/conversations";
 
 // Test site only: the console's Messages screen with made-up texts, to check its layout without signing in.
-export default function DevMessages() {
+export default async function DevMessages({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
+  const { c } = await searchParams;
   if (!isStaging()) notFound();
   const ago = (h: number) => new Date(Date.now() - h * 36e5).toISOString();
   const convos: Convo[] = [
@@ -16,5 +17,5 @@ export default function DevMessages() {
     { key: "c-3", contactId: "3", name: "Sample: Casey Dalton", phone: "2565550103", unknown: false, blocked: "They texted STOP, so texts to them are off until they text START.", draft: null,
       msgs: [{ id: "e", d: "out", b: "Happy home anniversary, Casey!", s: "delivered", t: ago(80), at: null }, { id: "f", d: "in", b: "STOP", s: "received", t: ago(79), at: null }] },
   ];
-  return <div className="console" style={{ display: "block" }}><section><h1>Messages</h1><Conversations convos={convos} initial={null} /></section></div>;
+  return <div className="console" style={{ display: "block" }}><section><h1>Messages</h1><Conversations convos={convos} initial={c ?? null} /></section></div>;
 }
