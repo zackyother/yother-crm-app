@@ -1,6 +1,7 @@
 import twilio from "twilio";
 import { supabaseAdmin } from "@/lib/supabase-server";
 import { START_WORDS, STOP_WORDS } from "@/lib/texting";
+import { autoInviteOnOptIn } from "@/lib/auto-invite";
 
 // Twilio calls this for incoming texts and delivery updates. Requests are checked against
 // Twilio's signature so nobody else can post here.
@@ -42,6 +43,13 @@ export async function POST(req: Request) {
     contact_id: match?.id ?? null, direction: "in", channel: form.MessageSid?.startsWith("MM") ? "mms" : "sms",
     body: form.Body ?? "", twilio_sid: form.MessageSid, status: "received", from_phone: form.From ?? null,
   });
+  // A client on an active deal who just said YES gets their sign-in link right away (Zack's pick,
+  // Dec 22), after their YES is saved so Messages shows them in order. A failure here never
+  // blocks the reply to Twilio; the console's Invite button still works as before.
+  if (match && START_WORDS.includes(word)) {
+    try { await autoInviteOnOptIn(db, match.id); } catch { /* Zack can still tap Invite */ }
+  }
+
   // Twilio's Advanced Opt-Out sends the STOP/START confirmation text itself.
   return new Response("<Response/>", { headers: { "Content-Type": "text/xml" } });
 }
