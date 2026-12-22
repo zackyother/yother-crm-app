@@ -41,3 +41,6 @@
 .hub-refer { background:var(--tint); border-color:transparent; color:var(--accent-ink); gap:6px; }
 .hub-refer b { font-size:15.5px; } .hub-refer > span { font-size:14px; line-height:1.45; }
 .p-shell .p-card button.hub-share { flex:none; margin-top:6px; }
+/* Privacy line under "Share Zack with a friend" (Zack, Dec 22) */
+.hub-refer .hub-private { display:flex; align-items:flex-start; gap:6px; margin-top:4px; font-size:12.5px; line-height:1.45; color:var(--muted); }
+.hub-refer .hub-private svg { flex:none; margin-top:2px; }

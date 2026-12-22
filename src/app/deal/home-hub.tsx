@@ -118,6 +118,7 @@ export function WhatsNext({ selling }: { selling: boolean }) {
       <b id="hub-refer-h">Know someone who&rsquo;s moving?</b>
       <span>Introduce them to Zack. The best compliment is a friend&rsquo;s name.</span>
       <ShareZack />
+      <span className="hub-private"><Icon d={ICON.lock} size={14} /> Your friend gets their own private sign-in. They won&rsquo;t see your home, documents or anything else on your dashboard.</span>
     </section>
   </>);
 }
