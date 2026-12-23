@@ -12,6 +12,7 @@ import { HomeScreenTip } from "@/components/home-screen-tip";
 import { ListingReach } from "./reach";
 import { contactCardOn } from "@/lib/staging";
 import { NearYou } from "./near-you";
+import { BuyerGlance, LaunchPlan } from "./stage-cards";
 import { Vendors } from "./vendors";
 import { InfoTip } from "./info-tip";
 import { findAnswer } from "@/lib/answers";
@@ -120,7 +121,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
         </header>
       )}
       <main className={`p-main${current === "home" ? " c-main" : ""}`}>
-        {current === "home" && await Home({ sb, deal, deals, firstName: firstName as string | null, keep, viewAs: !!viewAs, withAs })}
+        {current === "home" && await Home({ sb, deal, deals, firstName: firstName as string | null, keep, viewAs: !!viewAs, withAs, contactId: viewAs ? viewAs.id : await myContactId(sb, user.id) })}
         {current === "offers" && await Offers({ sb, dealId: deal.id, picked: pickedOffer, keep, underContract: deal.stage >= 3 })}
         {current === "docs" && await Documents({ sb, first: deal.id, onlyDeals: viewAs ? deals.map((d) => d.id) : undefined })}
         {current === "market" && await Market({ sb, area: deal.market_area, selling })}
@@ -144,7 +145,7 @@ function Hello({ name, line, greet = true }: { name: string | null; line: string
   );
 }
 
-async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs = (q: string) => q }: { sb: SB; deal: Deal; deals: Deal[]; firstName: string | null; keep: (q: string) => string; viewAs?: boolean; withAs?: (q: string) => string }) {
+async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs = (q: string) => q, contactId = null }: { sb: SB; deal: Deal; deals: Deal[]; firstName: string | null; keep: (q: string) => string; viewAs?: boolean; withAs?: (q: string) => string; contactId?: string | null }) {
   const closed = deal.status === "closed";
   const selling = deal.kind === "sell";
   // Homes near yours (sellers mid-deal). Hidden until there are listings to show; until then the
@@ -154,6 +155,8 @@ async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs =
   const stageIdx = Math.min(Math.max(deal.stage, 1), stages.length) - 1;
   const stage = stages[stageIdx];
   const nextStage = stages[stageIdx + 1];
+  // A sale still in its first step isn't on ValleyMLS yet (prototype: "not live yet").
+  const prepping = selling && !closed && stageIdx === 0 && !deal.listing_key;
 
   const [{ data: steps }, { data: tours }, { data: docs, count: docCount }, listing] = await Promise.all([
     sb.from("deal_steps").select("label,due_at,done,done_at").eq("deal_id", deal.id).order("sort"),
@@ -202,7 +205,7 @@ async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs =
       <div className="c-hero-media">
         {photo ? <ListingPhoto url={photo} alt={deal.address ?? "Your home"} className="c-hero-img" /> : deal.is_land ? <LandArt /> : <HomeArt />}
         <div className="c-hero-top">
-          <span className={`c-chip${closed ? " c-chip-home" : ""}`}>{closed ? (selling ? "Sold" : deal.is_land ? "Your land" : "Your home") : selling ? "Selling" : "Buying"}</span>
+          <span className={`c-chip${closed ? " c-chip-home" : prepping ? " c-chip-prep" : ""}`}>{closed ? (selling ? "Sold" : deal.is_land ? "Your land" : "Your home") : prepping ? "Getting ready · not live yet" : selling ? "Selling" : "Buying"}</span>
           {listing?.standard_status && !closed && <StatusBadge status={listing.standard_status} />}
         </div>
         <div className="c-hero-cap">
@@ -273,6 +276,9 @@ async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs =
 
     {closed && !selling && <OwnerSections dealId={deal.id} closingOn={deal.closing_on} keep={keep} hasVendors={await hasVendors(sb, deal.id)} />}
     {closed && await MarketSnapshot({ sb, area: deal.market_area, keep })}
+
+    {prepping && await LaunchPlan({ sb, dealId: deal.id })}
+    {!selling && !closed && stageIdx < 2 && await BuyerGlance({ sb, dealId: deal.id, contactId })}
 
     {!closed && dates.length > 0 && (
       <section className="p-card c-dates" aria-labelledby="dates-h">
@@ -387,6 +393,11 @@ async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs =
     <AgentCard />
     {!viewAs && <form action="/logout" method="post" className="p-signout"><button className="link">Sign out</button></form>}
   </>);
+}
+
+async function myContactId(sb: SB, userId: string): Promise<string | null> {
+  const { data } = await sb.from("profiles").select("contact_id").eq("id", userId).maybeSingle();
+  return (data?.contact_id as string | null) ?? null;
 }
 
 // Checks that the signed-in person is Zack (an agent) and gathers the client's deals and first name.

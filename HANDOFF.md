@@ -212,3 +212,5 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - "Client sign-in" in the header and "Already a client? Sign in" in the hero go to /login. Home Screen app: manifest start_url is now "/?app=1", which sends signed-out people to /login; icons saved before this (start_url "/") are caught client-side (standalone mode -> /login).
 - The front door is the only indexable page, live only (robots index on production, noindex on staging; every other page keeps the layout's noindex).
 - To go live: merge to main. Nothing on the database.
+## Dec 23 nightly catch-up (staging only)
+- Buyer "Your home search" tiles and seller "Zack's launch plan" on the client Home tab (src/app/deal/stage-cards.tsx, stage-cards.css). No migration. Staging sample rows: supabase/seed/staging_stage_cards_sample.sql. Details in PROTOTYPE_GAPS.md.
