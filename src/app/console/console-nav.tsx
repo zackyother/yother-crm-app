@@ -45,7 +45,10 @@ export function ConsoleNav() {
   const on = (href: string) => (href === "/console" ? path === "/console" : path === href || path.startsWith(href + "/"));
   const restOn = REST.some((r) => on(r.href));
   const signOut = (
-    <form action="/logout" method="post" className="cn-out"><button className="link">Sign out</button></form>
+    <div className="cn-out">
+      <Link className="cn-public" href="/?preview=landing" target="_blank" rel="noopener">Your public page ↗</Link>
+      <form action="/logout" method="post"><button className="link">Sign out</button></form>
+    </div>
   );
   return (
     <>

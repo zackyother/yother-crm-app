@@ -7,10 +7,10 @@ const ZACK_CELL = "+12567835077";
 // could put in my IG bio"). Signed-out visitors to "/" see this; signed-in people still go
 // straight to their page. One sign-up box leads into the text sign-up, the YES reply makes them
 // a Lead and texts them the link to their own page.
-export function Landing() {
+export function Landing({ preview = false }: { preview?: boolean }) {
   return (
     <div className="lp">
-      <AppOpenToSignIn />
+      {!preview && <AppOpenToSignIn />}
       <header className="lp-top">
         <div className="lp-brand">
           <span className="p-avatar sm" aria-hidden="true">ZY</span>
