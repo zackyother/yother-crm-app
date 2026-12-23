@@ -26,15 +26,15 @@ export async function NoDealHome({ sb, kind, intent, readOnly }: { sb: SB; kind:
   const sideKind = intent === "buy" ? "buy" : "sell";
   const first = intent ? stageNames(sideKind, null)[0] : null;
   const title = intent === "sell" ? "Your home sale" : intent === "buy" ? "Your next home" : "Your next move";
-  const sub = intent === "both" ? "Selling and buying, in one plan" : kind === "past" ? "Whenever it comes" : "Whenever you're ready";
+  const sub = intent === "both" ? "Selling and buying, in one plan" : kind === "past" ? "Here whenever it comes" : "Whenever you're ready";
   const market = await MarketSnapshot({ sb, area: "Huntsville", keep: (q) => q });
   const today = todayCentral();
 
   const plan = (
     <section className="c-hero" aria-label="Your plan">
-      <div className="c-hero-media pl-media">
+      <div className={`c-hero-media pl-media${kind === "past" ? " pl-media-low" : ""}`}>
         <HomeArt />
-        <div className="c-hero-top"><span className="c-chip">{kind === "past" ? "Past client" : "Getting started"}</span></div>
+        <div className="c-hero-top"><span className="c-chip">{kind === "past" ? "No rush" : "Getting started"}</span></div>
         <div className="c-hero-cap">
           <h1 className="c-street">{title}</h1>
           <span className="c-town">{sub}</span>
@@ -88,7 +88,7 @@ export async function NoDealHome({ sb, kind, intent, readOnly }: { sb: SB; kind:
   const teasers = <Unlocks kind={kind} intent={intent} />;
 
   return (<>
-    {plan}
+    {kind !== "past" && plan}
     {kind === "prospect" ? (<>
       {teasers}
       {intent !== "buy" && value}
@@ -96,12 +96,15 @@ export async function NoDealHome({ sb, kind, intent, readOnly }: { sb: SB; kind:
       {ask}
       {refer}
     </>) : kind === "past" ? (<>
+      {/* Zack (Dec 23): "I'm not trying to push them in to a move. I want it there but not at top."
+          Past clients lead with what helps them now; the next-move card and previews sit lower. */}
       {value}
       {market}
       <Seasonal start={seasonOf(today)} year={Number(today.slice(0, 4))} />
+      {ask}
+      {plan}
       {teasers}
       {refer}
-      {ask}
     </>) : (<>
       {market}
       {teasers}
