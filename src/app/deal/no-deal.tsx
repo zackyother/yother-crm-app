@@ -136,7 +136,7 @@ function Unlocks({ kind, intent }: { kind: PageKind; intent: Intent }) {
         <div className="c-steps" aria-hidden="true"><span className="is-done" /><span className="is-done" /><span className="is-now" /><span /><span /><span /></div>
         <div className="pl-sample-next">
           <span className="pl-mini-tile"><span>MAR</span><b>14</b></span>
-          <span><b>Inspection</b><span className="p-sub">Up next · in 4 days</span></span>
+          <span><b>Inspection</b><span className="p-sub">Up next</span></span>
         </div>
         <span className="p-sub pl-sample-cap">You always know what step you&rsquo;re on and what happens next.</span>
       </div>

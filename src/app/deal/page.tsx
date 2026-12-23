@@ -397,7 +397,7 @@ async function viewAsClient(sb: SB, userId: string, contactId: string) {
     sb.from("deal_clients").select("deal_id").eq("contact_id", contactId),
   ]);
   if (!c) return null;
-  return { id: c.id as string, name: (c.name as string) || "this client", first: ((c.name as string) || "").trim().split(/\s+/)[0] || null, dealIds: (links ?? []).map((l) => l.deal_id as string), type: (c.type as string | null) ?? null, tags: (c.tags as string[] | null) ?? null };
+  return { id: c.id as string, name: (c.name as string) || "this client", first: ((c.name as string) || "").replace(/^\s*Sample:\s*/i, "").trim().split(/\s+/)[0] || null, dealIds: (links ?? []).map((l) => l.deal_id as string), type: (c.type as string | null) ?? null, tags: (c.tags as string[] | null) ?? null };
 }
 
 function ViewAsBanner({ name }: { name: string }) {

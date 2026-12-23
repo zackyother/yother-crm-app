@@ -9,7 +9,7 @@
 .p-shell .pl-chips button { min-height:44px; padding:0 6px; border-radius:11px; background:var(--card); color:var(--accent-ink); border:1.5px solid var(--line); font-size:14px; font-weight:600; white-space:nowrap; }
 .p-shell .pl-chips button:hover:not(:disabled) { background:var(--tint); }
 .p-shell .pl-chips button.on, .p-shell .pl-chips button.on:hover:not(:disabled) { background:var(--accent); border-color:var(--accent); color:#fff; }
-@media (max-width:370px) { .pl-chips { grid-template-columns:repeat(2,1fr); } }
+@media (max-width:430px) { .pl-chips { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 .pl-note { width:100%; box-sizing:border-box; border:1.5px solid var(--line); border-radius:11px; padding:10px 12px; font:inherit; font-size:15px; background:var(--card); color:var(--ink); resize:vertical; min-height:48px; }
 .p-shell button.pl-send { min-height:48px; border-radius:12px; font-size:15px; width:100%; }
 .p-shell button.pl-send:disabled { opacity:.55; cursor:default; }
