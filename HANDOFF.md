@@ -199,3 +199,11 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - autoInviteOnOptIn (src/lib/auto-invite.ts) no longer needs an active deal. No-deal contacts get pageInviteText() (src/lib/sms.ts), filed in client_invites with deal_id null, purpose "homes". Still once per person, any day (it answers their YES).
 - Twilio inbound: a YES from a number on no contact calls contact_from_text_signup() (migration 0027, staging only): if that number signed up on the website in the last 30 days, it becomes a Lead contact (tags Lead, Text sign-up; next touch today, Monday if Sunday; opted in), linked to the sign-up, then gets the link. Never a second contact for a known number; a bare YES with no sign-up stays an unknown number.
 - To go live: apply 0027 to the real database, then merge to main.
+
+## Dec 23: public front door at the site root (staging only)
+- Zack: "do we need a landing page for prospective clients? Something that I could put in my IG bio ... Once they sign up it would take them to their other page?"
+- "/" signed out now shows the front door (src/app/landing.tsx, landing-form.tsx, landing.css) instead of redirecting to /login. Signed-in people still go to /console or /deal. Works on any domain, so yotherrealty.com can point straight at it.
+- One sign-up box (name, mobile, the exact CONSENT_TEXT) posts to the existing /api/text-signup. Their YES reply makes them a Lead (contact_from_text_signup, 0027) and auto-invite texts the link to their no-deal page. No migration.
+- "Client sign-in" in the header and "Already a client? Sign in" in the hero go to /login. Home Screen app: manifest start_url is now "/?app=1", which sends signed-out people to /login; icons saved before this (start_url "/") are caught client-side (standalone mode -> /login).
+- The front door is the only indexable page, live only (robots index on production, noindex on staging; every other page keeps the layout's noindex).
+- To go live: merge to main. Nothing on the database.
