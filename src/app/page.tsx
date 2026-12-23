@@ -20,8 +20,10 @@ export const metadata: Metadata = {
   robots: isStaging() ? { index: false } : { index: true, follow: true },
 };
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ app?: string }> }) {
-  const { app } = await searchParams;
+export default async function Home({ searchParams }: { searchParams: Promise<{ app?: string; preview?: string }> }) {
+  const { app, preview } = await searchParams;
+  // "/?preview=landing": see the front door as a stranger would, even when signed in.
+  if (preview === "landing") return <Landing preview />;
   const { user, agent, sb } = await requireAgent();
   if (!user) {
     if (app === "1") redirect("/login");

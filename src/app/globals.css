@@ -714,3 +714,5 @@ a.legal-save { display:flex; align-items:center; justify-content:center; border-
 .join-video { display:block; width:100%; max-width:240px; aspect-ratio:9/16; border-radius:12px; background:#0b1d30; margin:.2rem auto 0; }
 .join-video-cap { text-align:center; font-size:.85rem; margin:.4rem 0 0 !important; }
 .join-h2 { font-size:1.1rem; margin:0 0 .3rem; }
+.cn-out .cn-public { display:block; padding:.5rem .7rem; font-size:.92rem; font-weight:500; }
+.cn-sheet .cn-out .cn-public { min-height:50px; display:flex; align-items:center; padding:0 12px; font-size:16px; }
