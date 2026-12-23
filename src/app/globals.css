@@ -659,3 +659,18 @@ a.p-card.c-offer-more, a.p-card.hs-near, a.p-card.ak-card { flex-direction:row; 
   .contact-list li { padding:0; min-height:0; }
   .contact-list .row-link { padding:.75rem .9rem; min-height:48px; }
 }
+
+/* Dec 22 tidy pass: document rows read as title, then one short line, with buttons that never squeeze them */
+.rows li.doc-row { align-items:center; }
+.doc-main { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.doc-title { font-weight:600; overflow-wrap:anywhere; line-height:1.3; }
+.doc-meta { font-size:.85rem; color:var(--muted); overflow-wrap:anywhere; }
+.doc-meta .docs-shared { font-size:inherit; }
+.docs-bad { color:#a3261b; }
+.doc-acts { display:flex; gap:.75rem; flex:none; }
+.doc-acts form { margin:0; }
+@media (max-width:760px) {
+  .rows li.doc-row { flex-wrap:wrap; }
+  .doc-acts { width:100%; gap:1.25rem; }
+  .doc-acts .link { padding:.35rem 0; }
+}

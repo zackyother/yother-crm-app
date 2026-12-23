@@ -38,7 +38,7 @@ export function DocsUpload({ dealId, address, clients }: { dealId: string; addre
       setMsg(`Could not upload: ${up.error.message}`); setBusy(false); return;
     }
     await sb.from("deal_documents").update({ status: "ready" }).eq("id", id);
-    setMsg(shared && clients ? `Added. ${clients} can open it in their client hub.` : "Added. Only you can see it until you share it.");
+    setMsg(shared && clients ? `Added. ${clients} can see it.` : "Added. Only you can see it.");
     setLabel(""); if (fileRef.current) fileRef.current.value = "";
     setBusy(false); router.refresh();
   }
@@ -49,14 +49,14 @@ export function DocsUpload({ dealId, address, clients }: { dealId: string; addre
       <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Kind of document">
         {DOC_CATEGORIES.map((c) => <option key={c}>{c}</option>)}
       </select>
-      <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Name clients see, like Home inspection report" aria-label="Name" />
-      <label className="check"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Share with the clients on this deal</label>
+      <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Name, like Inspection report" aria-label="Name" />
+      <label className="check"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Share with clients</label>
       <p className="docs-dest">
-        Saving to the private folder for <b>{address}</b>.{" "}
-        {!shared ? "Only you will see it. You can share it later." : clients ? <><b>{clients}</b> will be able to open it in their client hub.</> : "No client is linked to this deal yet, so only you will see it for now."}
+        <b>{address}</b>:{" "}
+        {!shared ? "only you will see it." : clients ? <>{clients} will see it.</> : "no client on this deal yet, so only you will see it."}
       </p>
-      <p className="docs-pii">Don&rsquo;t upload anything with Social Security, bank, card or ID numbers on it.</p>
-      <button type="button" onClick={upload} disabled={busy}>{shared && clients ? `Save and share with ${clients}` : "Save to folder (only you)"}</button>
+      <p className="docs-pii">No Social Security, bank, card or ID numbers.</p>
+      <button type="button" onClick={upload} disabled={busy}>{shared && clients ? "Add and share" : "Add (only you)"}</button>
       {msg && <span className="muted" role="status">{msg}</span>}
     </div>
   );
