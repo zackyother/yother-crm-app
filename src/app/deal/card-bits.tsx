@@ -67,6 +67,37 @@ export function splitAddress(address: string | null): [string, string] {
 // Shown when a home has no photo yet: a calm navy scene instead of an empty grey box.
 // Most real deals start without a photo (the MLS feed or Zack adds one later), so this is
 // what many clients see first and it has to look intentional.
+// The same calm scene for a land deal: open rolling ground, a tree line and a fence, no house,
+// so a client selling or buying a lot never sees a house that isn't there.
+export function LandArt() {
+  return (
+    <svg className="c-art" viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Photo coming soon">
+      <defs>
+        <linearGradient id="c-sky-l" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#24507C" /><stop offset="1" stopColor="#0E2238" />
+        </linearGradient>
+        <radialGradient id="c-glow-l" cx=".72" cy=".28" r=".55">
+          <stop offset="0" stopColor="#F3C77A" stopOpacity=".45" /><stop offset="1" stopColor="#F3C77A" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="400" height="225" fill="url(#c-sky-l)" />
+      <rect width="400" height="225" fill="url(#c-glow-l)" />
+      <circle cx="288" cy="62" r="16" fill="#F6D9A0" opacity=".9" />
+      <g fill="#102A45">
+        <circle cx="30" cy="150" r="16" /><circle cx="52" cy="146" r="20" /><circle cx="78" cy="152" r="14" />
+        <circle cx="330" cy="148" r="18" /><circle cx="356" cy="144" r="22" /><circle cx="384" cy="150" r="16" />
+      </g>
+      <path d="M0 160 Q90 138 190 152 T400 146 V225 H0Z" fill="#163556" />
+      <path d="M0 184 Q120 166 230 178 T400 172 V225 H0Z" fill="#0F2740" />
+      <g stroke="#F3C77A" strokeOpacity=".7" strokeWidth="2" strokeLinecap="round">
+        <path d="M120 196 v-18 M160 194 v-18 M200 192 v-18 M240 191 v-18 M280 190 v-18" />
+        <path d="M118 184 L282 179 M118 191 L282 186" strokeWidth="1.4" />
+      </g>
+      <path d="M0 200 Q140 190 260 196 T400 194 V225 H0Z" fill="#0B1D30" />
+    </svg>
+  );
+}
+
 export function HomeArt() {
   return (
     <svg className="c-art" viewBox="0 0 400 225" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Photo coming soon">

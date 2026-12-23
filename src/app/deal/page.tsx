@@ -16,7 +16,7 @@ import { InfoTip } from "./info-tip";
 import { findAnswer } from "@/lib/answers";
 import { MarketSnapshot, OwnerSections, WhatsNext } from "./home-hub";
 import {
-  Avatar, DateTile, dashboardName, daysUntil, greeting, HomeArt, Icon, ICON, inWords, isSearchPlaceholder, splitAddress, tileParts, ZACK_SMS, ZACK_TEL,
+  Avatar, DateTile, dashboardName, daysUntil, greeting, HomeArt, LandArt, Icon, ICON, inWords, isSearchPlaceholder, splitAddress, tileParts, ZACK_SMS, ZACK_TEL,
 } from "./card-bits";
 
 const fmt = (n?: number | null) => (n == null ? "—" : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
@@ -29,7 +29,7 @@ type SB = Awaited<ReturnType<typeof supabaseServer>>;
 type Deal = {
   id: string; kind: string; status: string; address: string | null; price: number | null; stage: number; stage_names: string[];
   next_deadline_at: string | null; next_deadline_label: string | null; latest_update: string | null; latest_update_at: string | null;
-  market_area: string | null; listing_key: string | null; photo_url: string | null; closing_on: string | null;
+  market_area: string | null; listing_key: string | null; photo_url: string | null; closing_on: string | null; is_land?: boolean | null;
 };
 
 // What a client sees after opening the link in a text: their own deal(s) only (enforced by the
@@ -49,7 +49,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   const viewAs = asParam && /^[0-9a-f-]{36}$/i.test(asParam) ? await viewAsClient(sb, user.id, asParam) : null;
 
   const dealsQuery = sb.from("deals")
-    .select("id,kind,status,address,price,stage,stage_names,next_deadline_at,next_deadline_label,latest_update,latest_update_at,market_area,listing_key,photo_url,closing_on")
+    .select("id,kind,status,address,price,stage,stage_names,next_deadline_at,next_deadline_label,latest_update,latest_update_at,market_area,listing_key,photo_url,closing_on,is_land")
     .in("status", ["active", "closed"])
     .order("status", { ascending: true })            // "active" sorts before "closed"
     .order("closing_on", { ascending: false, nullsFirst: false });
@@ -170,7 +170,7 @@ async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs =
   if (closingAt && !dates.some((s) => /closing/i.test(s.label)) && daysUntil(closingAt) >= 0) dates.push({ label: "Closing", due_at: closingAt, done: false, done_at: null });
 
   const line = closed
-    ? (selling ? "Congratulations on your sale." : "Welcome home.")
+    ? (selling ? "Congratulations on your sale." : deal.is_land ? "Congratulations on your land." : "Welcome home.")
     : closingAt && daysUntil(closingAt) >= 0
       ? `${daysUntil(closingAt) === 0 ? "Closing is today" : `${daysUntil(closingAt)} day${daysUntil(closingAt) === 1 ? "" : "s"} to closing`}. Here's where things stand.`
       : `Here's where your ${selling ? "sale" : "purchase"} stands.`;
@@ -192,9 +192,9 @@ async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs =
     {/* The deal card: the one thing every client sees first. */}
     <section className="c-hero" aria-label="Your deal">
       <div className="c-hero-media">
-        {photo ? <ListingPhoto url={photo} alt={deal.address ?? "Your home"} className="c-hero-img" /> : <HomeArt />}
+        {photo ? <ListingPhoto url={photo} alt={deal.address ?? "Your home"} className="c-hero-img" /> : deal.is_land ? <LandArt /> : <HomeArt />}
         <div className="c-hero-top">
-          <span className={`c-chip${closed ? " c-chip-home" : ""}`}>{closed ? (selling ? "Sold" : "Your home") : selling ? "Selling" : "Buying"}</span>
+          <span className={`c-chip${closed ? " c-chip-home" : ""}`}>{closed ? (selling ? "Sold" : deal.is_land ? "Your land" : "Your home") : selling ? "Selling" : "Buying"}</span>
           {listing?.standard_status && !closed && <StatusBadge status={listing.standard_status} />}
         </div>
         <div className="c-hero-cap">
@@ -207,7 +207,7 @@ async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs =
         {closed ? (
           <div className="c-done">
             <span className="c-done-badge"><Icon d={ICON.check} size={20} /></span>
-            <div><b>{selling ? "Sold!" : "Welcome home!"}</b><span className="p-sub">Closed{deal.closing_on ? ` ${new Date(`${deal.closing_on}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" })}` : ""} with Zack Yother. Your papers stay in Documents for good.</span></div>
+            <div><b>{selling ? "Sold!" : deal.is_land ? "It's yours!" : "Welcome home!"}</b><span className="p-sub">Closed{deal.closing_on ? ` ${new Date(`${deal.closing_on}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" })}` : ""} with Zack Yother. Your papers stay in Documents for good.</span></div>
           </div>
         ) : (<>
           <div className="c-steps" role="img" aria-label={`Step ${stageIdx + 1} of ${stages.length}: ${stage}`}>
