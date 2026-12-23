@@ -6,7 +6,7 @@ import { SignupLink } from "./signup-link";
 import { addClients, linkDeals, saveSharedDates, unlinkDeals } from "./side-actions";
 import { ReachPanel } from "../reach/reach-panel";
 import type { ReachRow } from "@/lib/reach";
-import { addDealVendor, removeDealVendor } from "../vendors/actions";
+import { addDealVendor, hideDealVendor, removeDealVendor, unhideDealVendor } from "../vendors/actions";
 import { stageNames } from "@/lib/stages";
 import {
   addClient, addOffer, addStep, addTourHome, removeTourHome, deleteOffer, deleteStep, removeClient, saveDeal, setOfferStatus, toggleStep,
@@ -23,7 +23,7 @@ type Deal = {
   deal_homes: { id: string; address: string | null; mls_number: string | null; listing_key: string | null; tour_at: string | null; note: string | null; sort: number }[];
   deal_clients: { contact_id: string; contacts: { name: string; household: string | null; phone: string | null } | null }[];
   deal_steps: Step[]; offers: Offer[]; deal_documents: DealDoc[];
-  show_reach?: boolean; listing_stats?: ReachRow[]; deal_vendors?: { vendor_id: string }[];
+  show_reach?: boolean; listing_stats?: ReachRow[]; deal_vendors?: { vendor_id: string }[]; deal_vendor_hides?: { vendor_id: string }[];
 };
 
 const x0 = (m: { name: string }[]) => m[0]?.name ?? "";
@@ -55,7 +55,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
   const { sb } = await requireAgent();
   const [{ data }, { data: people }, { data: saleAreas }, { data: links }, { data: invites }, { data: activeDeals }] = await Promise.all([
     sb.from("deals")
-      .select("*, deal_clients(contact_id, contacts(name, household, phone)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_homes(id,address,mls_number,listing_key,tour_at,note,sort), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error), listing_stats(stat_date,source,views,saves,shares,origin), deal_vendors(vendor_id)")
+      .select("*, deal_clients(contact_id, contacts(name, household, phone)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_homes(id,address,mls_number,listing_key,tour_at,note,sort), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error), listing_stats(stat_date,source,views,saves,shares,origin), deal_vendors(vendor_id), deal_vendor_hides(vendor_id)")
       .in("status", show === "closed" ? ["closed", "cancelled"] : ["active"])
       .order("created_at", { ascending: false }),
     sb.from("contacts").select("id,name").in("type", ["Buyer", "Seller"]).order("name"),
@@ -201,6 +201,18 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
                   <button>Add</button></form>
               ) : <span className="muted">Recommend vendors first on <a href="/console/vendors">Vendors</a>.</span>}</li>
             </ul>
+            {vendorList.length > 0 && <>
+              <h3>Hidden on this deal <span className="muted">· the client won&rsquo;t see these in &ldquo;People Zack trusts&rdquo;</span></h3>
+              <ul className="rows">
+                {(d.deal_vendor_hides ?? []).map((v) => (
+                  <li key={v.vendor_id}><span>{vendorName(v.vendor_id)}</span>
+                    <form action={unhideDealVendor}><input type="hidden" name="deal_id" value={d.id} /><input type="hidden" name="vendor_id" value={v.vendor_id} /><button className="link">Show again</button></form></li>
+                ))}
+                <li><form action={hideDealVendor} className="inline"><input type="hidden" name="deal_id" value={d.id} />
+                  <select name="vendor_id" defaultValue=""><option value="" disabled>Pick a vendor to hide</option>{vendorList.filter((v) => v.active && !(d.deal_vendor_hides ?? []).some((x) => x.vendor_id === v.id)).map((v) => <option key={v.id} value={v.id}>{v.contacts?.name} ({v.category})</option>)}</select>
+                  <button>Hide</button></form></li>
+              </ul>
+            </>}
 
             {(() => {
               const side = otherSide(d.id);
