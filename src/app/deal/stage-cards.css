@@ -1,0 +1,28 @@
+/* ===== Buyer "Your home search" tiles and seller launch plan (prototype bhome / home before going live) ===== */
+.bg-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.bg-tile { display:flex; flex-direction:column; gap:2px; min-width:0; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); text-decoration:none; min-height:88px; transition:background .15s, border-color .15s; }
+.bg-tile:hover { background:var(--tint); border-color:var(--accent-ink); }
+.bg-tile:focus-visible { outline:2px solid var(--accent-ink); outline-offset:2px; }
+.bg-label { font-size:12.5px; color:var(--muted); }
+.bg-num { font-family:var(--font-display), sans-serif; font-size:24px; line-height:1.15; letter-spacing:-.01em; }
+.bg-sub { font-size:12.5px; line-height:1.35; color:var(--muted); overflow-wrap:anywhere; }
+.bg-sub.is-ok { color:var(--green); font-weight:600; }
+.bg-sub.is-go { color:var(--accent-ink); font-weight:600; }
+@media (max-width:340px) { .bg-num { font-size:21px; } .bg-tile { padding:10px; } }
+
+.c-chip.c-chip-prep { background:#7A400B; color:#fff; letter-spacing:.06em; text-transform:uppercase; font-size:11.5px; }
+.lp-card { gap:6px; }
+.lp-list { list-style:none; margin:0; padding:0; }
+.lp-list li { display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line2); font-size:14.5px; line-height:1.4; }
+.lp-dot { width:20px; height:20px; border-radius:10px; border:2px solid var(--line); flex:none; display:flex; align-items:center; justify-content:center; margin-top:1px; color:#fff; }
+.lp-list li.is-done .lp-dot { background:var(--green); border-color:var(--green); }
+.lp-list li.is-next .lp-dot { border-color:var(--accent-ink); }
+.lp-list li.is-done .lp-text > span:first-child { color:var(--muted); }
+.lp-text { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.lp-text .c-now { margin-left:8px; }
+.lp-note { margin:0; }
+.lp-note svg { margin-top:2px; }
+/* On computers the tiles that text Zack show his number on its own small line, not in brackets */
+@media (hover:hover) and (pointer:fine) {
+  .p-shell a.bg-tile[href^="sms:+12567835077"]::after { content:"Text 256-783-5077"; display:block; font-size:12px; font-weight:500; color:var(--muted); margin-top:1px; white-space:nowrap; }
+}

@@ -1,0 +1,123 @@
+import Link from "next/link";
+import type { supabaseServer } from "@/lib/supabase-server";
+import { countNewSince, criteriaFromSaved, criteriaToQuery, searchPage } from "@/lib/mls";
+import { Icon, ICON, tileParts, ZACK_SMS } from "./card-bits";
+
+type SB = Awaited<ReturnType<typeof supabaseServer>>;
+const ask = (text: string) => `${ZACK_SMS}?&body=${encodeURIComponent(text)}`;
+const when = (iso: string) => { const t = tileParts(iso); return [t.weekday, `${t.month} ${t.day}`, t.time].filter(Boolean).join(", "); };
+
+// Buyer's search at a glance (prototype "bhome": Homes for you, Saved homes, Showings, Offers).
+// Shown on a purchase while still getting pre-approved or touring. Every number is the client's
+// own: their saved searches, their hearts, the homes Zack lined up on this deal, offers on this deal.
+// While there are no homes in the search (live site before the MLS feed), the two search tiles
+// would always read 0, so the card waits unless Zack has added showings or offers.
+export async function BuyerGlance({ sb, dealId, contactId }: { sb: SB; dealId: string; contactId: string | null }) {
+  const nowIso = new Date().toISOString();
+  const [{ count: inventory }, { data: searches }, { count: likes }, { data: tours }, { data: offers }] = await Promise.all([
+    sb.from("listings").select("listing_key", { count: "exact", head: true }),
+    contactId ? sb.from("saved_searches").select("id,criteria,last_seen_at").eq("contact_id", contactId).order("created_at", { ascending: false }) : Promise.resolve({ data: [] as { id: string; criteria: unknown; last_seen_at: string | null }[] }),
+    contactId ? sb.from("listing_reactions").select("listing_key", { count: "exact", head: true }).eq("contact_id", contactId).eq("reaction", "like") : Promise.resolve({ count: 0 }),
+    sb.from("deal_homes").select("tour_at").eq("deal_id", dealId).gte("tour_at", nowIso).order("tour_at"),
+    sb.from("offers").select("status").eq("deal_id", dealId),
+  ]);
+  const hasHomes = (inventory ?? 0) > 0;
+  const live = (offers ?? []).filter((o) => o.status !== "declined");
+  if (!hasHomes && !tours?.length && !live.length) return null;
+
+  // Homes for you: matches for the newest saved search, plus anything new across all of them.
+  let match: { total: number; href: string } | null = null;
+  let fresh = 0;
+  if (hasHomes && searches?.length) {
+    const crits = searches.map((s) => ({ s, c: criteriaFromSaved(s.criteria) }));
+    const [top, news] = await Promise.all([
+      searchPage(sb, crits[0].c, 0, 1),
+      Promise.all(crits.map(({ s, c }) => (s.last_seen_at ? countNewSince(sb, c, s.last_seen_at) : Promise.resolve(0)))),
+    ]);
+    match = { total: top.total, href: `/homes?${criteriaToQuery(crits[0].c).toString()}` };
+    fresh = news.reduce((a, b) => a + b, 0);
+  }
+
+  const offerWord: Record<string, string> = { open: "Sent to the seller", countered: "Seller countered", approved: "Accepted" };
+  const tiles = [
+    ...(hasHomes ? [
+      {
+        label: "Homes for you", value: match ? match.total : 0, href: match?.href ?? "/homes",
+        sub: match ? (fresh ? `${fresh} new since you looked` : "From your saved search") : "Save a search to see matches",
+        tone: match && fresh ? "ok" : match ? "" : "go",
+      },
+      { label: "Saved homes", value: likes ?? 0, href: "/homes?picks=like", sub: likes ? "Homes you hearted" : "Tap the heart on any home", tone: "" },
+    ] : []),
+    {
+      label: "Showings", value: tours?.length ?? 0,
+      href: tours?.length ? "#tours-h" : ask("Hi Zack, I'd like to see a home: "),
+      sub: tours?.length ? `Next: ${when(tours[0].tour_at as string)}` : "None scheduled yet", tone: "",
+    },
+    {
+      label: "Offers", value: live.length,
+      href: ask(live.length ? "Hi Zack, about my offer: " : "Hi Zack, I have a question about making an offer: "),
+      sub: live.length ? (offerWord[live[0].status] ?? "With Zack") : "Ask Zack anytime", tone: live.length ? "" : "go",
+    },
+  ];
+
+  return (
+    <section className="p-card bg-card" aria-labelledby="bg-h">
+      <div className="p-row"><h2 id="bg-h">Your home search</h2>{hasHomes && <Link className="c-more" href="/homes">Browse homes</Link>}</div>
+      <div className="bg-grid">
+        {tiles.map((t) => {
+          const inner = (<>
+            <span className="bg-label">{t.label}</span>
+            <b className="bg-num">{t.value}</b>
+            <span className={`bg-sub${t.tone ? ` is-${t.tone}` : ""}`}>{t.sub}</span>
+          </>);
+          return t.href.startsWith("/") ? <Link key={t.label} href={t.href} className="bg-tile">{inner}</Link> : <a key={t.label} href={t.href} className="bg-tile">{inner}</a>;
+        })}
+      </div>
+    </section>
+  );
+}
+
+// Seller's launch plan (prototype "home" before the listing is live): the steps between signing
+// and going live on ValleyMLS. A step is ticked only when Zack's own checklist on this deal shows
+// it done (or, for the agreement, when the signed listing agreement is in the client's documents),
+// so nothing is ticked on a guess. "Goes live after you approve it": clients approve everything.
+const PLAN: { label: string; match: RegExp }[] = [
+  { label: "Listing agreement signed", match: /listing agreement|right to sell|agreement signed/i },
+  { label: "You tell Zack about your home", match: /questionnaire|about (your|the) home|property info|seller('s)? disclosure/i },
+  { label: "You and Zack set the price", match: /\bpric(e|ing)\b/i },
+  { label: "Photo shoot", match: /photo/i },
+  { label: "You approve the description", match: /description/i },
+  { label: "You approve the listing", match: /approve.*listing|listing.*approv|final review/i },
+];
+
+export async function LaunchPlan({ sb, dealId }: { sb: SB; dealId: string }) {
+  const [{ data: steps }, { data: docs }] = await Promise.all([
+    sb.from("deal_steps").select("label,due_at,done").eq("deal_id", dealId),
+    sb.from("deal_documents").select("label").eq("deal_id", dealId).eq("visible_to_client", true).eq("status", "ready"),
+  ]);
+  const rows = PLAN.map((p, i) => {
+    const step = (steps ?? []).find((s) => p.match.test(s.label));
+    const doc = i === 0 && (docs ?? []).some((d) => p.match.test(d.label ?? ""));
+    return { label: p.label, done: !!step?.done || doc, due: !step?.done && step?.due_at ? step.due_at : null };
+  });
+  rows.push({ label: "Zack puts it live on ValleyMLS", done: false, due: null });
+  const next = rows.findIndex((r) => !r.done);
+
+  return (<>
+    <section className="p-card lp-card" aria-labelledby="lp-h">
+      <div className="p-row"><h2 id="lp-h">Zack&rsquo;s launch plan</h2><span className="p-sub">{rows.filter((r) => r.done).length} of {rows.length} done</span></div>
+      <ol className="lp-list">
+        {rows.map((r, i) => (
+          <li key={r.label} className={r.done ? "is-done" : i === next ? "is-next" : ""}>
+            <span className="lp-dot">{r.done && <Icon d={ICON.check} size={12} />}</span>
+            <span className="lp-text">
+              <span>{r.label}{i === next && <span className="c-now">Up next</span>}</span>
+              {r.due && <span className="p-sub">{when(r.due)}</span>}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+    <p className="p-note lp-note"><Icon d={ICON.clock} size={16} /> <span>Your showings, online views and offers show up here once Zack puts your listing on ValleyMLS. Nothing goes live until you approve it.</span></p>
+  </>);
+}
