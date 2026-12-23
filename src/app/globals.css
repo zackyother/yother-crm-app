@@ -698,3 +698,19 @@ a.legal-save { display:flex; align-items:center; justify-content:center; border-
   .doc-acts { width:100%; gap:1.25rem; }
   .doc-acts .link { padding:.35rem 0; }
 }
+
+/* Dec 23: Blake's feedback. Step one on the sign-in page: save to Home Screen. */
+.save-first { border:1.5px solid var(--accent); }
+.save-first-k { margin:0; font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--gold); }
+.save-first h2 { margin:.2rem 0 .3rem; font-size:1.15rem; }
+.save-first ol { margin:.6rem 0 .2rem; padding-left:1.25rem; display:grid; gap:.45rem; font-size:.95rem; line-height:1.45; }
+.save-first-ic { vertical-align:-3px; }
+.save-first-acts { display:flex; gap:1rem; align-items:center; margin-top:.8rem; flex-wrap:wrap; }
+.save-first-acts .p-btn { flex:1 1 12rem; }
+/* The personal sign-up link says what it's for before the consent part. */
+.join-why { background:var(--tint); border-radius:14px; padding:1rem 1.1rem; margin:.4rem 0 1.2rem; }
+.join-why p { margin:0 0 .6rem; }
+.join-steps { margin:.2rem 0 .8rem; padding-left:1.3rem; display:grid; gap:.35rem; }
+.join-video { display:block; width:100%; max-width:240px; aspect-ratio:9/16; border-radius:12px; background:#0b1d30; margin:.2rem auto 0; }
+.join-video-cap { text-align:center; font-size:.85rem; margin:.4rem 0 0 !important; }
+.join-h2 { font-size:1.1rem; margin:0 0 .3rem; }
