@@ -22,3 +22,7 @@
 .lp-text .c-now { margin-left:8px; }
 .lp-note { margin:0; }
 .lp-note svg { margin-top:2px; }
+/* On computers the tiles that text Zack show his number on its own small line, not in brackets */
+@media (hover:hover) and (pointer:fine) {
+  .p-shell a.bg-tile[href^="sms:+12567835077"]::after { content:"Text 256-783-5077"; display:block; font-size:12px; font-weight:500; color:var(--muted); margin-top:1px; white-space:nowrap; }
+}
