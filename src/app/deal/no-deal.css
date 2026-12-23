@@ -59,3 +59,4 @@
 .pl-art-list span { height:9px; border-radius:4px; background:var(--line); position:relative; padding-left:0; }
 .pl-art-list span.on { background:linear-gradient(90deg,var(--green) 0 9px,var(--line) 9px 13px,var(--line) 13px); }
 .pl-unlock > .p-btn { flex:none; }
+.pl-media-low { aspect-ratio:16/6; }
