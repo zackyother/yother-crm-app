@@ -48,9 +48,9 @@ export function Landing() {
           <div className="lp-how-copy">
             <h2 id="lp-how-h">Three steps, about a minute</h2>
             <ol className="lp-steps">
-              <li><b>Sign up below</b> with your name and mobile number.</li>
-              <li><b>Reply YES</b> to the text you get from Zack.</li>
-              <li><b>Tap the link</b> we text back to open your page.</li>
+              <li><span><b>Sign up below</b> with your name and mobile number.</span></li>
+              <li><span><b>Reply YES</b> to the text you get from Zack.</span></li>
+              <li><span><b>Tap the link</b> we text back to open your page.</span></li>
             </ol>
             <p className="lp-muted">Each time you sign in, you get a fresh code by text. Nothing to remember.</p>
           </div>
@@ -115,7 +115,7 @@ function Preview() {
           <div className="lp-art" aria-hidden="true"><span className="lp-roof" /><span className="lp-house" /></div>
           <div className="lp-card-body">
             <b>123 Sample Ridge Dr</b>
-            <span className="lp-small">Huntsville · Listed at $389,900</span>
+            <span className="lp-small">Huntsville · $389,900</span>
             <div className="c-steps" aria-hidden="true"><span className="is-done" /><span className="is-done" /><span className="is-now" /><span /><span /><span /></div>
             <span className="lp-stage">Step 3 of 6 · Under contract</span>
             <div className="lp-next">
