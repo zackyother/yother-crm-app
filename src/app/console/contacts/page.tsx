@@ -34,12 +34,13 @@ export default async function Contacts({ searchParams }: { searchParams: Promise
         </select>
         <button>Filter</button>
       </form>
-      <div className="split">
-        <ul className="rows">{list?.map((c) => (
-          <li key={c.id}><a href={`?q=${q}&tier=${tier}&id=${c.id}`}>{c.name}</a><span className="tag">{c.tier ?? "–"}</span><span className="muted">{c.type}</span></li>
+      <div className={open ? "split has-open" : "split"}>
+        <ul className="rows contact-list">{list?.map((c) => (
+          <li key={c.id} className={c.id === open?.id ? "on" : undefined}><a className="row-link" href={`?q=${encodeURIComponent(q)}&tier=${tier}&id=${c.id}`} aria-current={c.id === open?.id ? "true" : undefined}><span className="row-name">{c.name}</span><span className="tag">{c.tier ?? "–"}</span><span className="muted">{c.type}</span></a></li>
         ))}</ul>
         {open && (
-          <article className="card">
+          <article className="card contact-card" id="contact">
+            <a className="back-link" href={`?q=${encodeURIComponent(q)}&tier=${tier}`}>&larr; All contacts</a>
             <h2>{open.name}</h2>
             <p className="muted">{[open.phone, open.email].filter(Boolean).join(" · ")}</p>
             <p>Next touch: {open.next_touch ?? "not set"}</p>
