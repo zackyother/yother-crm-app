@@ -95,6 +95,13 @@ function trimTo(text: string, max: number) {
 
 // The invite a client gets when Zack taps Invite on their deal. Each person gets their own,
 // sent to their own phone or email, and signs in with their own code.
+// The automatic sign-in text for someone with no deal yet (a past client, friend or new lead
+// who signed up for texts and replied YES). Zack, Dec 23: "If someone texts the page, they should
+// absolutely get a page".
+export function pageInviteText(first: string, link: string) {
+  return `Hi ${first}, it's Zack Yother with Capstone Realty. Your real estate page is ready, with the local market, plain answers and an easy way to reach me. Sign in with this number: ${link}/login`;
+}
+
 export function inviteText(first: string, address: string, link: string) {
   return `Hi ${first}, it's Zack Yother with Capstone Realty. Your page for ${address} is ready, with every step, date and document in one place. Sign in with this number: ${link}/login`;
 }
