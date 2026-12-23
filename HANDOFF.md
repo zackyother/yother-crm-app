@@ -193,3 +193,9 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Tabs: everyone now has Home and Market (no-deal: Home, Homes, Market, Answers). /deal?tab=market works with no deal (Huntsville).
 - View as client strips "Sample:" from the first name; the picker and value button are read only there.
 - To go live: apply 0026 to the real database, then merge to main.
+
+## Dec 23: everyone who texts YES gets a page (staging only)
+- Zack: "If someone texts the page, they should absolutely get a page lol."
+- autoInviteOnOptIn (src/lib/auto-invite.ts) no longer needs an active deal. No-deal contacts get pageInviteText() (src/lib/sms.ts), filed in client_invites with deal_id null, purpose "homes". Still once per person, any day (it answers their YES).
+- Twilio inbound: a YES from a number on no contact calls contact_from_text_signup() (migration 0027, staging only): if that number signed up on the website in the last 30 days, it becomes a Lead contact (tags Lead, Text sign-up; next touch today, Monday if Sunday; opted in), linked to the sign-up, then gets the link. Never a second contact for a known number; a bare YES with no sign-up stays an unknown number.
+- To go live: apply 0027 to the real database, then merge to main.

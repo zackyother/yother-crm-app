@@ -26,8 +26,16 @@ export async function POST(req: Request) {
   const { data: contacts } = from.length >= 10
     ? await db.from("contacts").select("id, phone").ilike("phone", `%${from.slice(-4)}%`).limit(50)
     : { data: [] as { id: string; phone: string | null }[] };
-  const match = contacts?.find((c) => (c.phone ?? "").replace(/\D/g, "").endsWith(from));
+  let match = contacts?.find((c) => (c.phone ?? "").replace(/\D/g, "").endsWith(from));
   const word = (form.Body ?? "").trim().toUpperCase();
+
+  // A YES from a number that signed up on the website but isn't on any contact yet: the sign-up
+  // becomes a Lead contact first, so they get a page like everyone else (Zack, Dec 23). A bare
+  // YES from a number that never signed up stays an unknown number.
+  if (!match && START_WORDS.includes(word) && form.From) {
+    const { data: newId } = await db.rpc("contact_from_text_signup", { p_phone: form.From });
+    if (newId) match = { id: newId as string, phone: form.From };
+  }
 
   if (match && STOP_WORDS.includes(word)) {
     await db.from("contacts").update({ sms_opted_out_at: new Date().toISOString() }).eq("id", match.id);
@@ -43,8 +51,8 @@ export async function POST(req: Request) {
     contact_id: match?.id ?? null, direction: "in", channel: form.MessageSid?.startsWith("MM") ? "mms" : "sms",
     body: form.Body ?? "", twilio_sid: form.MessageSid, status: "received", from_phone: form.From ?? null,
   });
-  // A client on an active deal who just said YES gets their sign-in link right away (Zack's pick,
-  // Dec 22), after their YES is saved so Messages shows them in order. A failure here never
+  // Anyone who just said YES gets their sign-in link right away (Zack's pick, Dec 22 for deal
+  // clients, Dec 23 for everyone else), after their YES is saved so Messages shows them in order. A failure here never
   // blocks the reply to Twilio; the console's Invite button still works as before.
   if (match && START_WORDS.includes(word)) {
     try { await autoInviteOnOptIn(db, match.id); } catch { /* Zack can still tap Invite */ }
