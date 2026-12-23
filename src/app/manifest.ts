@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Zack Yother · Your home",
     short_name: "My Home",
     description: "Every step of your sale or purchase with Zack Yother, Capstone Realty.",
-    start_url: "/",
+    start_url: "/?app=1",
     display: "standalone",
     background_color: "#F6F7F9",
     theme_color: "#16324F",
