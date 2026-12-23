@@ -16,12 +16,13 @@ export function PortalTabs({ current, selling, hasDeal = true, dealParam, extraP
   const add = (href: string, p?: string) => (p && href.startsWith("/deal") ? `${href}${href.includes("?") ? "&" : "?"}${p}` : href);
   const d = (href: string) => add(add(href, dealParam ? `deal=${dealParam}` : undefined), extraParam);
   const tabs = [
-    ...(hasDeal ? [{ key: "home", label: "Home", href: "/deal" }] : []),
+    // Everyone has a Home tab: people with no deal yet get the same dashboard, not started.
+    { key: "home", label: "Home", href: "/deal" },
     ...(selling ? [{ key: "offers", label: "Offers", href: "/deal?tab=offers" }] : []),
     // Documents stays on for anyone with a deal, active or closed: their private folder.
     ...(hasDeal ? [{ key: "docs", label: "Documents", href: "/deal?tab=docs" }] : []),
     { key: "homes", label: "Homes", href: "/homes" },
-    ...(hasDeal ? [{ key: "market", label: "Market", href: "/deal?tab=market" }] : []),
+    { key: "market", label: "Market", href: "/deal?tab=market" },
     // Answers gets its own tab only where there's room (accounts without a deal). Everyone else
     // reaches it from the cards on Home and Offers, so the bar never goes past five tabs.
     ...(!hasDeal ? [{ key: "answers", label: "Answers", href: "/answers" }] : []),

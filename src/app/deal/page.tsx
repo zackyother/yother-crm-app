@@ -16,6 +16,8 @@ import { Vendors } from "./vendors";
 import { InfoTip } from "./info-tip";
 import { findAnswer } from "@/lib/answers";
 import { MarketSnapshot, OwnerSections, WhatsNext } from "./home-hub";
+import { NO_DEAL_LINES, NoDealHome } from "./no-deal";
+import { pageKindOf, type Intent, type PageKind } from "@/lib/page-kind";
 import {
   Avatar, DateTile, dashboardName, daysUntil, greeting, HomeArt, LandArt, Icon, ICON, inWords, isSearchPlaceholder, splitAddress, tileParts, ZACK_SMS, ZACK_TEL,
 } from "./card-bits";
@@ -70,25 +72,30 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   const banner = viewAs ? <ViewAsBanner name={viewAs.name} /> : null;
 
   if (!deal) {
+    // No deal yet (past client not in the system, friends and family, prospects): the same
+    // dashboard in its "not started" state, with Home, Homes, Market and Answers tabs.
+    const pk = viewAs ? pageKindOf(viewAs.type, viewAs.tags) : await sb.rpc("my_page_kind").then((r) => {
+      const row = (r.data as { kind: PageKind; intent: Intent }[] | null)?.[0];
+      return row ? { kind: row.kind, intent: row.intent } : { kind: "sphere" as PageKind, intent: null as Intent };
+    });
+    const onMarket = tab === "market";
     return (
       <div className="p-shell" data-theme={themeAttr}>
         {banner}
-        <main className="p-main c-main">
-          <Hello name={firstName as string | null} line="Nothing active right now." />
-          <section className="p-card c-empty">
-            <div className="c-empty-art"><HomeArt /></div>
-            <h2>When you and Zack start a sale or purchase, every step shows up here.</h2>
-            <p className="p-sub">In the meantime you can browse homes and tap ♥ on the ones you like.</p>
-            <Link className="p-btn" href="/homes">Browse homes</Link>
-          </section>
-          <Link href="/answers" className="p-card ak-card">
-            <span className="c-journey-ic"><Icon d={ICON.chat} /></span>
-            <span><b>Ask Zack anything</b><span className="p-sub">Plain answers about buying, selling and closing</span></span>
-            <span aria-hidden="true" className="ak-card-go">›</span>
-          </Link>
-          <AgentCard />
+        {onMarket && (
+          <header className="p-head">
+            <div><span className="c-kicker">{dashboardName(firstName as string | null)}</span><h1>Your market</h1><span className="p-sub">Huntsville and around</span></div>
+            <Avatar size="sm" />
+          </header>
+        )}
+        <main className={`p-main${onMarket ? "" : " c-main"}`}>
+          {onMarket ? await Market({ sb, area: "Huntsville", selling: pk.intent === "sell" || pk.intent === "both" }) : (<>
+            <Hello name={firstName as string | null} line={NO_DEAL_LINES[pk.kind]} />
+            {await NoDealHome({ sb, kind: pk.kind, intent: pk.intent, readOnly: !!viewAs })}
+            <AgentCard />
+          </>)}
         </main>
-        <PortalTabs current="none" hasDeal={false} />
+        <PortalTabs current={onMarket ? "market" : "home"} hasDeal={false} extraParam={asQ || undefined} />
       </div>
     );
   }
@@ -387,11 +394,11 @@ async function viewAsClient(sb: SB, userId: string, contactId: string) {
   const { data: me } = await sb.from("profiles").select("role").eq("id", userId).maybeSingle();
   if (me?.role !== "agent") return null;
   const [{ data: c }, { data: links }] = await Promise.all([
-    sb.from("contacts").select("id,name").eq("id", contactId).maybeSingle(),
+    sb.from("contacts").select("id,name,type,tags").eq("id", contactId).maybeSingle(),
     sb.from("deal_clients").select("deal_id").eq("contact_id", contactId),
   ]);
   if (!c) return null;
-  return { id: c.id as string, name: (c.name as string) || "this client", first: ((c.name as string) || "").trim().split(/\s+/)[0] || null, dealIds: (links ?? []).map((l) => l.deal_id as string) };
+  return { id: c.id as string, name: (c.name as string) || "this client", first: ((c.name as string) || "").trim().split(/\s+/)[0] || null, dealIds: (links ?? []).map((l) => l.deal_id as string), type: (c.type as string | null) ?? null, tags: (c.tags as string[] | null) ?? null };
 }
 
 function ViewAsBanner({ name }: { name: string }) {
