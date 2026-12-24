@@ -62,7 +62,7 @@ export function dayName(iso: string): string {
   if (ago === 1) return "Yesterday";
   return new Date(iso).toLocaleDateString("en-US", ago < 7 ? { timeZone: TZ, weekday: "long" } : { timeZone: TZ, month: "short", day: "numeric" });
 }
-export const lastOn = (iso: string) => `${dayName(iso)}, ${clock(iso)}`;
+export const lastOn = (iso: string) => `Last on ${dayName(iso).replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase())}, ${clock(iso)}`;
 
 // Their history as visits, newest first, each read in the order it happened.
 export function visitsOf(events: ActEvent[] | null): { at: string; items: ActEvent[] }[] {

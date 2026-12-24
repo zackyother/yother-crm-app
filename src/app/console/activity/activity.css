@@ -17,7 +17,7 @@
 .ca-who b { font-size:1rem; } .ca-who span { color:var(--muted); font-size:.85rem; }
 .ca-see { position:absolute; top:.95rem; right:.95rem; display:inline-flex; align-items:center; min-height:36px; padding:0 .8rem; border:1.5px solid var(--accent); border-radius:999px; font-size:.85rem; font-weight:600; background:var(--card); }
 .ca-see:hover { background:var(--tint); }
-.ca-line { display:flex; align-items:center; gap:.6rem 1rem; flex-wrap:wrap; padding:0 .95rem .85rem 4.4rem; font-size:.88rem; color:var(--muted); }
+.ca-line { display:flex; align-items:center; gap:.6rem 1rem; flex-wrap:wrap; padding:0 .95rem .85rem calc(.95rem + 40px + .75rem); font-size:.88rem; color:var(--muted); }
 .ca-line > a { font-weight:600; }
 .ca-last { flex:1; min-width:9.5rem; display:flex; flex-direction:column; line-height:1.35; }
 .ca-last b { color:var(--ink); font-weight:600; }
@@ -27,7 +27,7 @@
 .ca-days i { width:7px; height:3px; border-radius:2px; background:var(--line); }
 .ca-days i.on { background:var(--accent); border-radius:3px 3px 0 0; }
 .ca-chev { font-size:1.4rem; line-height:1; transition:transform .15s; } details[open] .ca-chev { transform:rotate(90deg); }
-.ca-hist { border-top:1px solid var(--line2); padding:.4rem .95rem .9rem 4.4rem; }
+.ca-hist { border-top:1px solid var(--line2); padding:.4rem .95rem .9rem calc(.95rem + 40px + .75rem); }
 .ca-visit { padding-top:.75rem; }
 .ca-when { font-size:.8rem; font-weight:700; }
 .ca-visit ul { list-style:none; margin:.25rem 0 0; padding:0; }
