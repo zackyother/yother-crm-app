@@ -234,3 +234,14 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Checks: `node scripts/check-vault-mail.mjs` (pretend inbox and database, no network).
 - The test site has no vault inbox connected, so the first real email is the first full proof.
 - Dec 24 LIVE (Zack: "Put it live and file it"): 0030 on the real database, merged to main, own_sender set to his Gmail address. Donna's signed VA contract is the first paper through.
+
+## Dec 24: Client activity (staging only until Zack's yes)
+- Zack: "I need a view of people who have activated their accounts.. do i get to see who is interacting with what and when they are?"
+- Migration 0031_client_activity.sql (STAGING ONLY): `client_activity` (one row per screen, document, home or answer a signed-in client opens, plus Text/Call Zack taps), `log_client_activity()` (the only way in; person comes from the sign-in, agent ignored, 5-minute repeats dropped, 400 a day cap, rows cleared after a year) and `client_activity_report()` (agent sign-in or the owner's own database connection only). Clients can't read any of it. Sign-ins, vendor taps, hearts, saved searches, questions and sent forms come from the tables that already held them.
+- Screens are counted in the browser (`src/components/track.tsx`), so links loaded ahead of time and "View as client" don't count. Documents are counted in /api/documents/[id].
+- Where someone stands: Signed in (has opened a session) > Signed up (replied YES or has a login) > Invited (invite sent, sign-up form filled, or their personal sign-up link was made) > Not invited. A visit = activity with no gap over 30 minutes.
+- Console > Client activity (`src/app/console/activity`). The CRM page in Claude has the same view (Deals tab > Client activity) and "View as client" by each client's name: activity.js + activity.css in /mnt/project-files/yother-crm-page; live build waiting as live-next-activity.html.
+- /deal?as=<id> while signed out now comes back to that client after signing in.
+- Privacy page: two new lines (what's collected, why) + date. They go live with the rest.
+- To go live, on Zack's yes: apply 0031 to the real database, merge branch claude/client-activity-view-dpcrc6 to main, publish live-next-activity.html to the pinned page. main is safe without 0031 (nothing is counted, the view says it couldn't load).
+- Staging sample rows: supabase/seed/staging_client_activity_sample.sql.
