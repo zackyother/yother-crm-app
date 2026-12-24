@@ -3,16 +3,19 @@ import { createHash } from "crypto";
 import { DOC_BUCKET, DOC_MAX_BYTES, docType, safeFileName } from "@/lib/documents";
 import {
   type DealLite, categoryFor, dealsForFile, labelFor, loopAddressFromBody, loopAddressFromSubject, matchDeals, sameDocument, senderVerified,
+  dealsForOwnFile, matchOwnMail, ownSenderVerified, replaceWithOwn,
 } from "@/lib/vault-rules";
 
-// Reads the vault Gmail inbox (read-only Google access) and files Dotloop shares into deal folders.
+// Reads the vault Gmail inbox (read-only Google access) and files Dotloop shares into deal folders,
+// plus any PDF Zack emails or forwards there from his own address (own_sender) with the property's
+// address in it.
 // Nothing here sends, deletes or changes mail.
 
 export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
 
 export type VaultSettings = {
-  gmail_address: string; allowed_sender: string; refresh_token: string | null;
+  gmail_address: string; allowed_sender: string; own_sender?: string | null; refresh_token: string | null;
   needs_reconnect: boolean; setup_token_hash: string | null; setup_token_expires_at: string | null;
 };
 
@@ -77,6 +80,8 @@ const plainTextOf = (p: Part): string => {
   const text = partsOf(p, "text/plain");
   return /for\s+loop:/i.test(text) ? text : `${text}\n${htmlToLines(partsOf(p, "text/html"))}`;
 };
+// An email Zack wrote or forwarded, as plain text.
+const ownTextOf = (p: Part): string => partsOf(p, "text/plain") || htmlToLines(partsOf(p, "text/html"));
 const attachmentsOf = (p: Part): Part[] =>
   [...(p.filename && p.body?.attachmentId ? [p] : []), ...(p.parts ?? []).flatMap(attachmentsOf)];
 
@@ -108,9 +113,14 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
     return { ...out, note: err.message };
   }
 
-  const q = encodeURIComponent(`from:${s.allowed_sender} has:attachment newer_than:180d`);
-  const list = await gmail<{ messages?: { id: string }[] }>(token, `/messages?q=${q}&maxResults=100`);
-  const ids = (list.messages ?? []).map((m) => m.id);
+  const idsFrom = async (sender: string) => {
+    const q = encodeURIComponent(`from:${sender} has:attachment newer_than:180d`);
+    const list = await gmail<{ messages?: { id: string }[] }>(token, `/messages?q=${q}&maxResults=100`);
+    return (list.messages ?? []).map((m) => m.id);
+  };
+  // Zack's own emails count only once own_sender is set (null = Dotloop only).
+  const ownIds = new Set(s.own_sender ? await idsFrom(s.own_sender) : []);
+  const ids = [...ownIds, ...(await idsFrom(s.allowed_sender)).filter((id) => !ownIds.has(id))];
 
   // What's already settled: a message is done once none of its rows are waiting or failed.
   const { data: seen } = ids.length
@@ -131,10 +141,14 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
     const h = (n: string) => headers.filter((x) => x.name.toLowerCase() === n).map((x) => x.value);
     const subject = h("subject")[0] ?? "";
     const received = msg.internalDate ? new Date(Number(msg.internalDate)).toISOString() : null;
-    const loop = loopAddressFromSubject(subject) ?? loopAddressFromBody(plainTextOf(msg.payload));
+    const own = ownIds.has(id);
+    const mine = own ? matchOwnMail(subject, ownTextOf(msg.payload), deals) : null;
+    const loop = mine ? mine.address : loopAddressFromSubject(subject) ?? loopAddressFromBody(plainTextOf(msg.payload));
     const atts = attachmentsOf(msg.payload);
-    const verified = senderVerified(h("from")[0] ?? "", h("authentication-results"), s.allowed_sender);
-    const matched = loop ? matchDeals(loop, deals) : [];
+    const verified = own
+      ? ownSenderVerified({ from: h("from"), to: [...h("to"), ...h("cc")], auth: h("authentication-results") }, s.own_sender!, s.gmail_address)
+      : senderVerified(h("from")[0] ?? "", h("authentication-results"), s.allowed_sender);
+    const matched = mine ? mine.deals : loop ? matchDeals(loop, deals) : [];
 
     const record = async (row: Record<string, unknown>) => {
       await db.from("vault_mail_items").upsert({ ...row, message_id: id, subject, loop_address: loop, received_at: received, updated_at: new Date().toISOString() }, { onConflict: "item_key" });
@@ -148,16 +162,20 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
       seen.set(a.filename!, k);
       const name = k > 1 ? a.filename!.replace(/(\.[a-z0-9]{2,5})?$/i, ` ${k}$1`) : a.filename!;
       const base = { attachment_name: name };
-      if (!verified) { await record({ ...base, item_key: `${id}|${name}|none`, status: "failed", note: "Couldn't confirm the email came from Dotloop" }); out.failed++; continue; }
+      if (!verified) { await record({ ...base, item_key: `${id}|${name}|none`, status: "failed", note: own ? "Couldn't confirm this email came from you" : "Couldn't confirm the email came from Dotloop" }); out.failed++; continue; }
       const type = docType(name);
       if (!type) { await record({ ...base, item_key: `${id}|${name}|none`, status: "skipped", note: "Not a file type the folders take" }); out.skipped++; continue; }
+      // Emails carry signature pictures and logos, so only PDFs count from Zack's own mail.
+      if (own && type !== "application/pdf") { await record({ ...base, item_key: `${id}|${name}|none`, status: "skipped", note: "Only PDFs are filed from your own emails" }); out.skipped++; continue; }
       if ((a.body?.size ?? 0) > DOC_MAX_BYTES) { await record({ ...base, item_key: `${id}|${name}|none`, status: "skipped", note: "Over 25 MB" }); out.skipped++; continue; }
-      const targets = dealsForFile(name, matched);
-      if (!targets.length) { await record({ ...base, item_key: `${id}|${name}|none`, status: "no_deal", note: loop ? "No deal at this address yet" : "No address in the email subject" }); out.waiting++; continue; }
+      const pick = own ? dealsForOwnFile(name, subject, matched) : { deals: dealsForFile(name, matched) };
+      const targets = pick.deals;
+      if (!targets.length) { await record({ ...base, item_key: `${id}|${name}|none`, status: "no_deal", note: mine ? mine.why ?? pick.why : loop ? "No deal at this address yet" : "No address in the email subject" }); out.waiting++; continue; }
 
       try {
         const att = await gmail<{ data: string; size: number }>(token, `/messages/${id}/attachments/${a.body!.attachmentId}`);
         const bytes = Buffer.from(att.data, "base64url");
+        if (own && bytes.subarray(0, 1024).indexOf("%PDF-") < 0) { await record({ ...base, item_key: `${id}|${name}|none`, status: "skipped", note: "This file isn't a real PDF" }); out.skipped++; continue; }
         for (const d of targets) {
           const key = `${id}|${name}|${d.id}`;
           const { data: prior } = await db.from("vault_mail_items").select("status").eq("item_key", key).maybeSingle();
@@ -171,9 +189,10 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
           // vault. That's what it's for." and "Always use the latest document shared as the one they
           // see." Every filed paper is shown to the deal's clients; a newer copy of paperwork already in
           // the folder takes its place, and the old one leaves their view (Zack still has it).
-          const label = labelFor(name);
           const { data: older } = await db.from("deal_documents").select("id,label,visible_to_client").eq("deal_id", d.id).eq("status", "ready");
-          const replaced = (older ?? []).filter((o) => sameDocument(o.label, label));
+          const { label, replaced } = own
+            ? replaceWithOwn(name, older ?? [])
+            : { label: labelFor(name), replaced: (older ?? []).filter((o) => sameDocument(o.label, labelFor(name))) };
           const ins = await db.from("deal_documents").insert({
             id: docId, deal_id: d.id, category: categoryFor(name), label, file_name: file,
             content_type: type, size_bytes: bytes.length, storage_path: path,

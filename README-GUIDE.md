@@ -18,7 +18,7 @@ Last updated: December 19, 2026.
 | **Backups** | A copy of the whole database every night. | Private Vercel Blob store `yother-crm-backups` | Zack (Console > Backups). |
 | **Document files** | PDFs clients can open (contracts, inspections...). | Private storage bucket `deal-documents` in Supabase | Each client sees only files Zack shared on their deal. |
 | **Texting** | Sends and receives texts from 256-864-5886. | Twilio (Messaging Service "Yother CRM") | Waiting on carrier approval (A2P). |
-| **Vault inbox** | Dotloop shares sent to yotherrealtyvault@gmail.com are filed into deals by themselves. | Gmail + the site checks it every 15 minutes | Files go in as "only you". |
+| **Vault inbox** | Dotloop shares, and PDFs you email or forward from your own Gmail with the property address in the subject, are filed into deals by themselves. Send to yotherrealtyvault@gmail.com. | Gmail + the site checks it every 15 minutes | The deal's clients see them. Anything it can't place waits on Today. |
 
 **The golden rule:** every change goes to the test copy first. It goes live only after Zack looks and says so.
 
@@ -79,7 +79,7 @@ Today, Contacts, Deals (steps, dates, updates, documents, Invite, vendors), Mess
 | Job | When | What it does |
 |---|---|---|
 | Scheduled texts | every 5 minutes | Sends texts Zack scheduled (waits until Twilio is approved). |
-| Vault inbox | every 15 minutes | Files new Dotloop shares into the right deal's folder, hidden from clients. |
+| Vault inbox | every 15 minutes | Files new Dotloop shares and your own emailed PDFs into the right deal's folder, where the client sees them. |
 | MLS sync | every hour | Pulls listings once the MLS feed is switched on. |
 | **Backup** | **3:10 AM Central** | Copies every table into a private backup file. |
 

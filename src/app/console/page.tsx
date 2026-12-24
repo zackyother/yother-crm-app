@@ -2,20 +2,21 @@ import { greeting } from "../deal/card-bits";
 import Link from "next/link";
 import { requireAgent } from "@/lib/supabase-server";
 import { centralToday, showCentral } from "@/lib/time";
-import { markConnectHandled, markQuestionHandled } from "./connect-actions";
+import { dismissVaultItem, markConnectHandled, markQuestionHandled } from "./connect-actions";
 import { backupReady } from "@/lib/backup";
 
 // Today: who's due for a touch, open deals, and new texts. Mirrors the Claude CRM's Today tab.
 export default async function Today() {
   const { sb } = await requireAgent();
   const today = centralToday();
-  const [{ data: due }, { data: deals }, { data: inbox }, { data: leads }, { data: backups }, { data: asks }] = await Promise.all([
+  const [{ data: due }, { data: deals }, { data: inbox }, { data: leads }, { data: backups }, { data: asks }, { data: papers }] = await Promise.all([
     sb.from("contacts").select("id,name,tier,next_touch,phone").lte("next_touch", today).order("next_touch").limit(25),
     sb.from("deals").select("id,address,stage,next_deadline_label,next_deadline_at").eq("status", "active").order("next_deadline_at"),
     sb.from("messages").select("id,body,created_at,from_phone,contacts(name)").eq("direction", "in").order("created_at", { ascending: false }).limit(10),
     sb.from("connect_requests").select("id,name,interest,note,wants_texts,matched_existing,contact_id,created_at").is("handled_at", null).order("created_at", { ascending: false }).limit(25),
     sb.from("backup_runs").select("status,started_at").order("started_at", { ascending: false }).limit(5),
     sb.from("home_questions").select("id,kind,body,address,listing_key,created_at,contact_id,contacts(name,phone)").is("handled_at", null).order("created_at", { ascending: false }).limit(25),
+    sb.from("vault_mail_items").select("id,attachment_name,subject,note,received_at").in("status", ["no_deal", "failed"]).order("received_at", { ascending: false }).limit(25),
   ]);
   // Only speaks up when the nightly backup needs a look (failed, or nothing in 30 hours).
   const lastOk = backups?.find((b) => b.status === "ok");
@@ -59,6 +60,16 @@ export default async function Today() {
             </li>
           );
         })}</ul>
+      </>)}
+      {!!papers?.length && (<>
+        <h2>Papers not filed yet <span className="tag">{papers.length}</span></h2>
+        <ul className="rows">{papers.map((p) => (
+          <li key={p.id}>
+            <span>{p.attachment_name}<br /><span className="muted">{p.note}{p.subject ? <> · &ldquo;{p.subject}&rdquo;</> : ""}</span></span>
+            <span className="muted">{p.received_at ? showCentral(p.received_at) : ""}</span>
+            <form action={dismissVaultItem}><input type="hidden" name="id" value={p.id} /><button className="link">Done</button></form>
+          </li>
+        ))}</ul>
       </>)}
       <h2>Stay in touch today</h2>
       <ul className="rows">{due?.map((c) => (
