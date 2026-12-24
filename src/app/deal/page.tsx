@@ -12,7 +12,8 @@ import { HomeScreenTip } from "@/components/home-screen-tip";
 import { ListingReach } from "./reach";
 import { contactCardOn } from "@/lib/staging";
 import { NearYou } from "./near-you";
-import { BuyerGlance, LaunchPlan } from "./stage-cards";
+import { BuyerGlance, LaunchPlan, TOLD_ZACK } from "./stage-cards";
+import { FormCard, formState } from "./form-card";
 import { Vendors } from "./vendors";
 import { InfoTip } from "./info-tip";
 import { findAnswer } from "@/lib/answers";
@@ -169,6 +170,13 @@ async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs =
   const photo = listing?.primary_photo_url ?? deal.photo_url;
   // A purchase with no home picked yet reads "Your next home · Search in progress".
   const searching = deal.kind === "buy" && !closed && isSearchPlaceholder(deal.address);
+  // The client's own form: a seller's questionnaire while getting ready, a buyer's wish list while
+  // still searching. Off once a home is picked or listed, and where the table isn't set up yet.
+  const formKind = selling ? "sell" as const : "buy" as const;
+  const form = prepping || (searching && stageIdx < 2) ? await formState(sb, deal.id, formKind) : null;
+  // Went over it with Zack in person: he ticks his own checklist step and the card goes away.
+  const formByZack = (steps ?? []).some((s) => s.done && TOLD_ZACK.test(s.label));
+  const formHref = withAs(`/deal/questionnaire?deal=${deal.id}`);
   const [street, town] = searching ? ["Your next home", "Search in progress"] : splitAddress(deal.address);
 
   // Next thing with a date: Zack's own "next deadline" first, else the first open step with a date.
@@ -277,8 +285,10 @@ async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs =
     {closed && !selling && <OwnerSections dealId={deal.id} closingOn={deal.closing_on} keep={keep} hasVendors={await hasVendors(sb, deal.id)} />}
     {closed && await MarketSnapshot({ sb, area: deal.market_area, keep })}
 
-    {prepping && await LaunchPlan({ sb, dealId: deal.id })}
+    {form && !form.sentAt && !formByZack && <FormCard kind={formKind} state={form} href={formHref} />}
+    {prepping && await LaunchPlan({ sb, dealId: deal.id, form, formHref })}
     {!selling && !closed && stageIdx < 2 && await BuyerGlance({ sb, dealId: deal.id, contactId })}
+    {form?.sentAt && <FormCard kind={formKind} state={form} href={formHref} />}
 
     {!closed && dates.length > 0 && (
       <section className="p-card c-dates" aria-labelledby="dates-h">

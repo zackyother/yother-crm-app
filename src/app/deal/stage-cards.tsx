@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { supabaseServer } from "@/lib/supabase-server";
 import { countNewSince, criteriaFromSaved, criteriaToQuery, searchPage } from "@/lib/mls";
 import { Icon, ICON, tileParts, ZACK_SMS } from "./card-bits";
+import type { FormState } from "./form-card";
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
 const ask = (text: string) => `${ZACK_SMS}?&body=${encodeURIComponent(text)}`;
@@ -79,18 +80,20 @@ export async function BuyerGlance({ sb, dealId, contactId }: { sb: SB; dealId: s
 
 // Seller's launch plan (prototype "home" before the listing is live): the steps between signing
 // and going live on ValleyMLS. A step is ticked only when Zack's own checklist on this deal shows
-// it done (or, for the agreement, when the signed listing agreement is in the client's documents),
+// it done (or, for the agreement, when the signed listing agreement is in the client's documents,
+// and for "tell Zack about your home", when they sent the questionnaire),
 // so nothing is ticked on a guess. "Goes live after you approve it": clients approve everything.
+export const TOLD_ZACK = /questionnaire|about (your|the) home|property info|seller('s)? disclosure/i;
 const PLAN: { label: string; match: RegExp }[] = [
   { label: "Listing agreement signed", match: /listing agreement|right to sell|agreement signed/i },
-  { label: "You tell Zack about your home", match: /questionnaire|about (your|the) home|property info|seller('s)? disclosure/i },
+  { label: "You tell Zack about your home", match: TOLD_ZACK },
   { label: "You and Zack set the price", match: /\bpric(e|ing)\b/i },
   { label: "Photo shoot", match: /photo/i },
   { label: "You approve the description", match: /description/i },
   { label: "You approve the listing", match: /approve.*listing|listing.*approv|final review/i },
 ];
 
-export async function LaunchPlan({ sb, dealId }: { sb: SB; dealId: string }) {
+export async function LaunchPlan({ sb, dealId, form, formHref }: { sb: SB; dealId: string; form: FormState | null; formHref: string }) {
   const [{ data: steps }, { data: docs }] = await Promise.all([
     sb.from("deal_steps").select("label,due_at,done").eq("deal_id", dealId),
     sb.from("deal_documents").select("label").eq("deal_id", dealId).eq("visible_to_client", true).eq("status", "ready"),
@@ -98,7 +101,9 @@ export async function LaunchPlan({ sb, dealId }: { sb: SB; dealId: string }) {
   const rows = PLAN.map((p, i) => {
     const step = (steps ?? []).find((s) => p.match.test(s.label));
     const doc = i === 0 && (docs ?? []).some((d) => p.match.test(d.label ?? ""));
-    return { label: p.label, done: !!step?.done || doc, due: !step?.done && step?.due_at ? step.due_at : null };
+    // Sending the property questionnaire is what "tell Zack about your home" means.
+    const sent = i === 1 && !!form?.sentAt;
+    return { label: p.label, done: !!step?.done || doc || sent, due: !step?.done && step?.due_at ? step.due_at : null };
   });
   rows.push({ label: "Zack puts it live on ValleyMLS", done: false, due: null });
   const next = rows.findIndex((r) => !r.done);
@@ -111,7 +116,7 @@ export async function LaunchPlan({ sb, dealId }: { sb: SB; dealId: string }) {
           <li key={r.label} className={r.done ? "is-done" : i === next ? "is-next" : ""}>
             <span className="lp-dot">{r.done && <Icon d={ICON.check} size={12} />}</span>
             <span className="lp-text">
-              <span>{r.label}{i === next && <span className="c-now">Up next</span>}</span>
+              <span>{i === 1 && !r.done && form ? <Link href={formHref}>{r.label}</Link> : r.label}{i === next && <span className="c-now">Up next</span>}</span>
               {r.due && <span className="p-sub">{when(r.due)}</span>}
             </span>
           </li>

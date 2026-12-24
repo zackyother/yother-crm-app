@@ -7,6 +7,7 @@ import "./deal/hub.css";
 import "./deal/near.css";
 import "./deal/no-deal.css";
 import "./deal/stage-cards.css";
+import "./deal/questionnaire/questionnaire.css";
 import { isStaging } from "@/lib/staging";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" });
