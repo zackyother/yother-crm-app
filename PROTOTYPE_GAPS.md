@@ -35,18 +35,30 @@ Separate projects, not built here: AI chat box (Ask Zack), signing inside the po
   Chip says "Getting ready" not "Coming soon", since Coming Soon is a ValleyMLS status.
   Sample: Riley Brooks, 88 Sample Prep Way (seed supabase/seed/staging_stage_cards_sample.sql).
 
+- 2026-12-24: Seller property questionnaire (prototype intake) and buyer wish list (prototype bintake):
+  /deal/questionnaire, one short page at a time, saves as they go, resumes on any device, sends one
+  line to Zack's Today list. Home shows a "Your next step" card while a sale is in its first step or a
+  buyer has no home picked. Sending the questionnaire ticks "You tell Zack about your home" on the
+  launch plan. Sending the wish list saves a matching home search ("Madison or Harvest" now works in
+  home search). Console > Deals shows the answers with a "Worth a look" list (pre-1978, flood, leaks,
+  title). Questions live in src/lib/forms.ts. Needs migration 0029_client_forms (STAGING only so far);
+  without it the cards simply don't show.
+  Changed from the prototype on purpose: no "Who's moving in?" and home features instead of
+  "accessibility needs" (fair housing); land skips the house questions; follow-ups show only when needed.
+  Samples: 88 Sample Prep Way and Jordan's "Next home" search (supabase/seed/staging_client_forms_sample.sql).
+
 ## Next up (no decision needed)
-1. Seller property questionnaire, saved to the deal, Zack sees it in the console (prototype intake).
-2. Buyer wish list that becomes a saved search (prototype bintake).
-3. Listing description: client writes, Zack suggests, client approves (prototype description).
-4. Review & submit checklist before a listing goes live, client approval recorded (prototype golive).
-5. Price report screen from Zack's range plus sales he enters (prototype pricing).
-6. Buyer offer builder that Zack reviews before sending, and a My offers list (prototype boffer, bodash).
-7. Tours list for buyers (prototype btours); today only "Homes to see" on Home.
-8. Seller live-listing tiles (online views, saves, showings, offers) and "What buyers are saying":
+1. Listing description: client writes, Zack suggests, client approves (prototype description).
+2. Review & submit checklist before a listing goes live, client approval recorded (prototype golive).
+3. Price report screen from Zack's range plus sales he enters (prototype pricing).
+4. Tours list for buyers (prototype btours); today only "Homes to see" on Home.
+5. Buyer offer builder that Zack reviews before sending, and a My offers list (prototype boffer, bodash).
+6. Seller live-listing tiles (online views, saves, showings, offers) and "What buyers are saying":
    views/saves need a data source (listing reach import covers part of it).
 
 ## Needs Zack's yes (not built)
+- Property questionnaire "Condition and known issues" page: written answers about defects are kept on the
+  deal. Worth a look by his broker before real sellers fill it in.
 - RE Dashboard estimated value and equity: needs a value source (paid data like ATTOM, or the ValleyMLS feed).
 - RE Dashboard "Around Huntsville" events: needs a local calendar feed.
 - RE Dashboard notification choices (text / email / app only): needs texting and email live and consent wording.

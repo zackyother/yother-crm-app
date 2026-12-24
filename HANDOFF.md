@@ -215,3 +215,9 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - To go live: merge to main. Nothing on the database.
 ## Dec 23 nightly catch-up (staging only)
 - Buyer "Your home search" tiles and seller "Zack's launch plan" on the client Home tab (src/app/deal/stage-cards.tsx, stage-cards.css). No migration. Staging sample rows: supabase/seed/staging_stage_cards_sample.sql. Details in PROTOTYPE_GAPS.md.
+
+## Dec 24 nightly catch-up: client questionnaires (staging only)
+- /deal/questionnaire?deal=<id> (src/app/deal/questionnaire): seller property questionnaire or buyer wish list, picked by the deal's kind. Questions, checks and console labels all come from src/lib/forms.ts. Home card: src/app/deal/form-card.tsx. Console: src/app/console/deals/form-answers.tsx. Zack's own sign-in sees it read only.
+- Migration 0029_client_forms.sql (STAGING ONLY): client_forms (one per deal and kind) and save_client_form(), the only way a client can write. It merges each page of answers, checks they're on an active deal of that kind, and on send adds one line to home_questions (Today). Nothing texts or emails.
+- Home search accepts several places joined with "or" (src/lib/mls.ts).
+- To go live, on Zack's yes: apply 0029 to the real database, then merge staging -> main. The code is safe on main without 0029 (cards stay hidden).
