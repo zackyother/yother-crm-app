@@ -1,6 +1,7 @@
 import { requireAgent } from "@/lib/supabase-server";
 import { showCentral, toCentralInput } from "@/lib/time";
 import { DealDocuments, type DealDoc } from "./deal-documents";
+import { FormAnswers, type FormRow } from "./form-answers";
 import { InviteButton } from "./invite-button";
 import { SignupLink } from "./signup-link";
 import { addClients, linkDeals, saveSharedDates, unlinkDeals } from "./side-actions";
@@ -65,6 +66,11 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
     sb.from("deals").select("id, kind, address, stage, stage_names, status, deal_clients(contacts(name)), deal_steps(label, due_at), closing_on"),
   ]);
   const deals = ((data ?? []) as Deal[]).filter((d) => inView(show, d));
+  // Client questionnaires. Asked for separately, so a database without them still opens Deals.
+  const { data: formRows, error: noForms } = await sb.from("client_forms").select("deal_id,kind,answers,step,submitted_at,updated_at");
+  const formOf = (d: Deal) => (formRows ?? []).find((f) => f.deal_id === d.id && f.kind === d.kind) as FormRow | undefined;
+  // Offered on the client's page while a sale is in its first step or a buyer has no home picked.
+  const formOpen = (d: Deal) => d.status === "active" && (d.kind === "sell" ? d.stage === 1 && !d.listing_key : d.stage < 3 && !/\d/.test(d.address ?? ""));
   const { data: vendorRows } = await sb.from("recommended_vendors").select("id, category, active, contacts(name, company)").order("category");
   const vendorList = (vendorRows ?? []) as unknown as { id: string; category: string; active: boolean; contacts: { name: string; company: string | null } | null }[];
   const vendorName = (id: string) => { const v = vendorList.find((x) => x.id === id); return v ? `${v.contacts?.name ?? ""} (${v.category})` : "Vendor"; };
@@ -188,6 +194,8 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
               <li><form action={addClient} className="inline"><input type="hidden" name="deal_id" value={d.id} /><ClientPicker /><button>Add</button></form></li>
             </ul>
             {d.status !== "cancelled" && <InviteButton dealId={d.id} count={d.deal_clients.length} last={lastInvites(d)} />}
+
+            {!noForms && (formOf(d) || formOpen(d)) && <FormAnswers dealId={d.id} kind={d.kind === "buy" ? "buy" : "sell"} row={formOf(d)} />}
 
             <h3>Vendors on this deal <span className="muted">· shown first on the client&rsquo;s page as &ldquo;On your deal&rdquo;</span></h3>
             <ul className="rows">

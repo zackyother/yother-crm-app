@@ -243,7 +243,7 @@ export function criteriaFrom(sp: Record<string, string | undefined>): Criteria {
   const b = (sp.bounds ?? "").split(",").map(Number);
   const bounds = b.length === 4 && b.every((x) => Number.isFinite(x)) && b[0] > b[1] && b[2] > b[3] ? { n: b[0], s: b[1], e: b[2], w: b[3] } : undefined;
   return {
-    area: sp.area?.trim().slice(0, 80) || undefined, minPrice: num(sp.min), maxPrice: num(sp.max),
+    area: sp.area?.trim().slice(0, 160) || undefined, minPrice: num(sp.min), maxPrice: num(sp.max),
     beds: num(sp.beds), baths: num(sp.baths), status: sp.status || undefined, sort: sp.sort || undefined, picks: sp.picks || undefined,
     types: types.length ? types : undefined, minSqft: num(sp.sqft), minLot: num(sp.lot), minYear: num(sp.year), days: num(sp.days),
     open: sp.open === "1" || undefined, cut: sp.cut === "1" || undefined, bounds,
@@ -328,8 +328,10 @@ function filtered(db: SupabaseClient, c: Criteria, columns: string, count?: "exa
   else if (c.status) q = q.eq("standard_status", c.status);
   else q = q.in("standard_status", ["Active", "Coming Soon"]);
   if (c.area) {
-    const a = c.area.replace(/[%,()*\\.:"']/g, " ").trim();
-    if (a) q = q.or(/^\d{5}$/.test(a) ? `postal_code.eq.${a}` : `city.ilike.%${a}%,subdivision_name.ilike.%${a}%,unparsed_address.ilike.%${a}%,postal_code.eq.${a.slice(0, 5)}`);
+    // "Madison or Harvest" looks in both (a buyer's wish list can name several areas).
+    const places = c.area.split(/\s+or\s+/i).map((x) => x.replace(/[%,()*\\.:"']/g, " ").trim()).filter(Boolean).slice(0, 12);
+    const match = (a: string) => (/^\d{5}$/.test(a) ? `postal_code.eq.${a}` : `city.ilike.%${a}%,subdivision_name.ilike.%${a}%,unparsed_address.ilike.%${a}%,postal_code.eq.${a.slice(0, 5)}`);
+    if (places.length) q = q.or(places.map(match).join(","));
   }
   if (c.minPrice) q = q.gte("list_price", c.minPrice);
   if (c.maxPrice) q = q.lte("list_price", c.maxPrice);
