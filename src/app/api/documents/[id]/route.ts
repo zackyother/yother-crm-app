@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase-server";
 import { DOC_BUCKET } from "@/lib/documents";
 
@@ -18,5 +18,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const download = new URL(req.url).searchParams.has("download") ? doc.file_name : undefined;
   const { data, error } = await sb.storage.from(DOC_BUCKET).createSignedUrl(doc.storage_path, 60, { download });
   if (error || !data) return new NextResponse("That document isn't available.", { status: 404 });
+  // Counted for Zack's Client activity view (his own opens are skipped by the database).
+  after(async () => { await sb.rpc("log_client_activity", { p_action: "document", p_ref: id }).then(() => undefined, () => undefined); });
   return NextResponse.redirect(data.signedUrl, { headers: { "Cache-Control": "no-store" } });
 }

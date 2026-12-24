@@ -9,6 +9,7 @@ import { shownAddress } from "@/lib/mls";
 import { stageHelp, stageNames, stageNeed } from "@/lib/stages";
 import { Documents } from "./documents";
 import { HomeScreenTip } from "@/components/home-screen-tip";
+import { TrackView } from "@/components/track";
 import { ListingReach } from "./reach";
 import { NearYou } from "./near-you";
 import { BuyerGlance, LaunchPlan, TOLD_ZACK } from "./stage-cards";
@@ -43,7 +44,8 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   const { tab = "home", offer: pickedOffer, deal: pickedDeal, theme, as: asParam } = await searchParams;
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
-  if (!user) redirect("/login?next=/deal");
+  // Zack opening "View as client" while signed out lands back on that client after signing in.
+  if (!user) redirect(asParam && /^[0-9a-f-]{36}$/i.test(asParam) ? `/login?next=${encodeURIComponent(`/deal?as=${asParam}${pickedDeal && /^[0-9a-f-]{36}$/i.test(pickedDeal) ? `&deal=${pickedDeal}` : ""}`)}` : "/login?next=/deal");
   const themeAttr = theme === "dark" || theme === "light" ? theme : undefined;
 
   // "View as client" (Zack, Dec 22): Zack's own sign-in opens one client's page exactly as they'd
@@ -83,6 +85,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
     return (
       <div className="p-shell" data-theme={themeAttr}>
         {banner}
+        {!viewAs && <TrackView action={onMarket ? "market" : "home"} />}
         {onMarket && (
           <header className="p-head">
             <div><span className="c-kicker">{dashboardName(firstName as string | null)}</span><h1>Your market</h1><span className="p-sub">Huntsville and around</span></div>
@@ -114,6 +117,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   return (
     <div className="p-shell" data-theme={themeAttr}>
       {banner}
+      {!viewAs && <TrackView action={current} deal={deal.id} />}
       {current !== "home" && (
         <header className="p-head">
           <div><span className="c-kicker">{dashboardName(firstName as string | null)}</span><h1>{title}</h1><span className="p-sub">{sub}</span></div>

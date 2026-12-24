@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
 import { PortalTabs } from "@/components/portal-tabs";
+import { TrackView } from "@/components/track";
 import { TOPICS, type TopicKey } from "@/lib/answers";
 import AnswersView from "./answers";
 
@@ -41,7 +42,7 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
       initialQuery={(sp.q ?? "").slice(0, 80)}
       theme={theme}
       firstName={(firstName as string | null) ?? null}
-      tabs={<PortalTabs current="answers" selling={selling} hasDeal={!!deals?.length} />}
+      tabs={<><PortalTabs current="answers" selling={selling} hasDeal={!!deals?.length} /><TrackView action="answers" /></>}
     />
   );
 }

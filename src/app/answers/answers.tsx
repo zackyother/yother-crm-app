@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ALL_ANSWERS, ANSWERS_REVIEWED, plain, TOPICS, type Answer, type TopicKey } from "@/lib/answers";
+import { track } from "@/components/track";
 import { Avatar, dashboardName, Icon, ICON, ZACK_SMS } from "@/app/deal/card-bits";
 
 const sms = (body: string) => `${ZACK_SMS}?&body=${encodeURIComponent(body)}`;
@@ -81,7 +82,7 @@ export default function AnswersView({ order, initialTopic, initialQuery, theme, 
 
   const item = (a: Answer & { topicLabel?: string }, showTopic = false) => (
     <details key={a.id} id={a.id} className="ak-item" open={openId === a.id || single === a.id}
-      onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; if (o) setOpenId(a.id); else if (openId === a.id) setOpenId(null); }}>
+      onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; if (o) { setOpenId(a.id); track("answer", a.id); } else if (openId === a.id) setOpenId(null); }}>
       <summary>
         <span className="ak-q">{showTopic && a.topicLabel && <span className="c-kicker">{a.topicLabel}</span>}{a.q}</span>
         <span className="ak-plus" aria-hidden="true" />

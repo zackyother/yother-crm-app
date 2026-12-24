@@ -1,0 +1,49 @@
+/* Console > Client activity */
+.ca-lead { margin:-.6rem 0 1rem; }
+.ca-tiles b small { font-size:1rem; font-weight:500; color:var(--muted); }
+.ca-tiles em { display:block; font-style:normal; font-size:.78rem; opacity:.85; }
+.ca .views { margin:1.1rem 0 .75rem; }
+.ca-cols { display:grid; grid-template-columns:minmax(0,1fr) 270px; gap:1rem; align-items:start; }
+.ca-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.6rem; }
+.ca-row { position:relative; background:var(--card); border:1px solid var(--line); border-radius:14px; }
+.ca-row summary { list-style:none; cursor:pointer; border-radius:14px; }
+.ca-row summary::-webkit-details-marker { display:none; }
+.ca-row summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.ca-top { display:flex; align-items:center; gap:.75rem; padding:.85rem 9rem .5rem .95rem; }
+.ca-av { flex:none; width:40px; height:40px; border-radius:50%; display:grid; place-items:center; font-weight:700; font-size:.85rem; background:var(--accent); color:#fff; }
+.ca-av.is-signed_up, .ca-av.is-invited { background:var(--tint); color:var(--accent-ink); }
+.ca-av.is-none { background:var(--line2); color:var(--muted); }
+.ca-who { display:flex; flex-direction:column; min-width:0; line-height:1.3; }
+.ca-who b { font-size:1rem; } .ca-who span { color:var(--muted); font-size:.85rem; }
+.ca-see { position:absolute; top:.95rem; right:.95rem; display:inline-flex; align-items:center; min-height:36px; padding:0 .8rem; border:1.5px solid var(--accent); border-radius:999px; font-size:.85rem; font-weight:600; background:var(--card); }
+.ca-see:hover { background:var(--tint); }
+.ca-line { display:flex; align-items:center; gap:.6rem 1rem; flex-wrap:wrap; padding:0 .95rem .85rem 4.4rem; font-size:.88rem; color:var(--muted); }
+.ca-line > a { font-weight:600; }
+.ca-last { flex:1; min-width:9.5rem; display:flex; flex-direction:column; line-height:1.35; }
+.ca-last b { color:var(--ink); font-weight:600; }
+.ca-pill { background:var(--tint); color:var(--accent-ink); border-radius:999px; padding:.1rem .6rem; font-size:.78rem; font-weight:600; }
+.ca-pill.is-none { background:var(--line2); color:var(--muted); }
+.ca-days { display:flex; align-items:flex-end; gap:2px; height:28px; }
+.ca-days i { width:7px; height:3px; border-radius:2px; background:var(--line); }
+.ca-days i.on { background:var(--accent); border-radius:3px 3px 0 0; }
+.ca-chev { font-size:1.4rem; line-height:1; transition:transform .15s; } details[open] .ca-chev { transform:rotate(90deg); }
+.ca-hist { border-top:1px solid var(--line2); padding:.4rem .95rem .9rem 4.4rem; }
+.ca-visit { padding-top:.75rem; }
+.ca-when { font-size:.8rem; font-weight:700; }
+.ca-visit ul { list-style:none; margin:.25rem 0 0; padding:0; }
+.ca-visit li { display:grid; grid-template-columns:4.6rem minmax(0,1fr); gap:.5rem; padding:.22rem 0; font-size:.9rem; line-height:1.4; }
+.ca-visit li > span { overflow-wrap:anywhere; }
+.ca-visit time { color:var(--muted); font-variant-numeric:tabular-nums; } .ca-visit em { font-style:normal; color:var(--muted); }
+.ca-most { margin:0; } .ca-most h2 { margin:0; } .ca-most > p { margin:.1rem 0 .7rem; }
+.ca-most ol { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.7rem; }
+.ca-most li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.15rem .5rem; font-size:.9rem; }
+.ca-most li i { grid-column:1/-1; height:7px; border-radius:0 4px 4px 0; background:var(--accent); }
+.ca-most li small { grid-column:1/-1; color:var(--muted); font-size:.78rem; }
+@media (max-width:1000px) { .ca-cols { grid-template-columns:1fr; } }
+@media (max-width:760px) {
+  .ca-lead { margin:-.4rem 0 .8rem; }
+  .ca-tiles b small { font-size:.9rem; } .ca-tiles span { font-size:.78rem; line-height:1.3; display:block; } .ca-tiles em { font-size:.72rem; margin-top:.15rem; }
+  .ca-top { padding:.8rem 8.4rem .45rem .8rem; } .ca-see { top:.85rem; right:.8rem; min-height:40px; font-size:.82rem; padding:0 .75rem; }
+  .ca-line { padding:0 .8rem .8rem; } .ca-hist { padding:.2rem .8rem .8rem; }
+}
+@media (prefers-reduced-motion:reduce) { .ca-chev { transition:none; } }

@@ -3,6 +3,7 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { addOpenHouses, getMlsSettings, LISTING_CARD_COLUMNS, shownAddress, type ListingCard } from "@/lib/mls";
 import { IdxFooter, ListingCredit, SampleBadge, StatusBadge } from "@/components/idx";
 import { PortalTabs } from "@/components/portal-tabs";
+import { TrackView } from "@/components/track";
 import { HomeCard } from "../home-card";
 import { money } from "../format";
 import { AskButtons, Gallery, MiniMap, Payment } from "./detail";
@@ -66,6 +67,7 @@ export default async function HomeDetail({ params, searchParams }: { params: Pro
 
   return (
     <div className="p-shell hd" data-theme={theme === "dark" || theme === "light" ? theme : undefined}>
+      {profile?.role !== "agent" && <TrackView action="listing" refId={l.listing_key} />}
       <div className="hd-wrap">
         {photos.length ? (
           <Gallery photos={photos} address={address} listingKey={l.listing_key} reaction={picks.get(l.listing_key) ?? null} canReact={canReact} />
