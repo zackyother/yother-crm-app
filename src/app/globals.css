@@ -692,3 +692,18 @@ a.p-card.c-offer-more, a.p-card.hs-near, a.p-card.ak-card { flex-direction:row; 
 .join-h2 { font-size:1.1rem; margin:0 0 .3rem; }
 .cn-out .cn-public { display:block; padding:.5rem .7rem; font-size:.92rem; font-weight:500; }
 .cn-sheet .cn-out .cn-public { min-height:50px; display:flex; align-items:center; padding:0 12px; font-size:16px; }
+
+/* Console: showings and the feedback Zack reads before a seller does (Dec 24) */
+.showings { margin:.5rem 0; } .showings h3 { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+.showings details { margin:.5rem 0; } .showings summary { cursor:pointer; min-height:44px; display:flex; align-items:center; color:var(--accent); font-weight:600; }
+.sf-list { list-style:none; padding:0; margin:0 0 1rem; display:flex; flex-direction:column; gap:.75rem; }
+.sf { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:.9rem 1rem; display:flex; flex-direction:column; gap:.5rem; }
+.sf-head { display:flex; justify-content:space-between; align-items:baseline; gap:.1rem .75rem; flex-wrap:wrap; }
+.sf p, .sf blockquote { margin:0; line-height:1.45; overflow-wrap:anywhere; }
+.sf blockquote { padding:.55rem .75rem; background:var(--bg); border-radius:10px; white-space:pre-line; }
+.sf-ans { font-size:.9rem; font-weight:600; }
+.sf-warn { background:var(--warn); border-radius:10px; padding:.55rem .75rem; font-size:.9rem; margin-bottom:.5rem !important; }
+.sf form { margin:0; } .sf label { margin:0; } .sf textarea { width:100%; font:inherit; line-height:1.45; resize:vertical; }
+.sf-act { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-top:.5rem; } .sf-state { flex:1 1 14rem; font-size:.9rem; color:var(--muted); }
+.sf-act button { min-height:44px; } .sf-act button.secondary { background:transparent; color:var(--accent); border:1px solid var(--line); } .sf-act button.secondary:hover:not(:disabled) { background:var(--tint); }
+@media (max-width:520px) { .sf-act button:not(.link) { flex:1 1 auto; } }

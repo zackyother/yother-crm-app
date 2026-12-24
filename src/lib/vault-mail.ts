@@ -5,6 +5,7 @@ import {
   type DealLite, categoryFor, dealsForFile, labelFor, loopAddressFromBody, loopAddressFromSubject, matchDeals, sameDocument, senderVerified,
   dealsForOwnFile, matchOwnMail, ownSenderVerified, replaceWithOwn,
 } from "@/lib/vault-rules";
+import { runShowingCheck, type ShowingRun } from "@/lib/showing-mail";
 
 // Reads the vault Gmail inbox (read-only Google access) and files Dotloop shares into deal folders,
 // plus any PDF Zack emails or forwards there from his own address (own_sender) with the property's
@@ -15,7 +16,7 @@ export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
 
 export type VaultSettings = {
-  gmail_address: string; allowed_sender: string; own_sender?: string | null; refresh_token: string | null;
+  gmail_address: string; allowed_sender: string; own_sender?: string | null; showing_sender?: string | null; refresh_token: string | null;
   needs_reconnect: boolean; setup_token_hash: string | null; setup_token_expires_at: string | null;
 };
 
@@ -91,7 +92,7 @@ async function gmail<T>(token: string, path: string): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-export type VaultRun = { filed: number; waiting: number; skipped: number; failed: number; messages: number; note?: string };
+export type VaultRun = { filed: number; waiting: number; skipped: number; failed: number; messages: number; note?: string; showings?: ShowingRun | null };
 
 // One pass over the inbox. Safe to run as often as you like: every attachment is recorded in
 // vault_mail_items and never filed twice. Attachments whose loop has no deal yet are tried again
@@ -213,7 +214,17 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
     }
   }
 
-  const summary = `Filed ${out.filed}, waiting for a deal ${out.waiting}, skipped ${out.skipped}, failed ${out.failed}` + (out.note ? `. ${out.note}` : "");
+  // ShowingTime emails (showings and feedback on Zack's listings) come through the same inbox. A
+  // problem there never holds up the papers.
+  let showings = "";
+  try {
+    out.showings = await runShowingCheck(db, s.showing_sender, (path) => gmail(token, path), started + budgetMs);
+    if (out.showings) showings = `. Showing emails: saved ${out.showings.saved}, home not in the CRM ${out.showings.waiting}, not needed ${out.showings.skipped}, failed ${out.showings.failed}`;
+  } catch (e) {
+    showings = `. Showing emails: ${(e as Error).message.slice(0, 200)}`;
+  }
+
+  const summary = `Filed ${out.filed}, waiting for a deal ${out.waiting}, skipped ${out.skipped}, failed ${out.failed}` + (out.note ? `. ${out.note}` : "") + showings;
   await db.from("vault_mail_settings").update({ last_check_at: new Date().toISOString(), last_result: summary, needs_reconnect: false }).eq("id", 1);
   return out;
 }

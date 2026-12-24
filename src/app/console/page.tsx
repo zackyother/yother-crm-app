@@ -4,6 +4,7 @@ import { requireAgent } from "@/lib/supabase-server";
 import { centralToday, showCentral } from "@/lib/time";
 import { dismissVaultItem, markConnectHandled, markQuestionHandled } from "./connect-actions";
 import { backupReady } from "@/lib/backup";
+import { FeedbackReview, feedbackOf, SHOWING_COLS, type ShowingRow } from "./showings/showings-panel";
 
 // Today: who's due for a touch, open deals, and new texts. Mirrors the Claude CRM's Today tab.
 export default async function Today() {
@@ -18,6 +19,12 @@ export default async function Today() {
     sb.from("home_questions").select("id,kind,body,address,listing_key,created_at,contact_id,contacts(name,phone)").is("handled_at", null).order("created_at", { ascending: false }).limit(25),
     sb.from("vault_mail_items").select("id,attachment_name,subject,note,received_at").in("status", ["no_deal", "failed"]).order("received_at", { ascending: false }).limit(25),
   ]);
+  // Agents' feedback on Zack's listings that he hasn't read yet, and ShowingTime emails that couldn't be read.
+  const [{ data: showings }, { count: unread }] = await Promise.all([
+    sb.from("listing_showings").select(`${SHOWING_COLS.replace("showing_feedback(", "showing_feedback!inner(")},deals(address)`).eq("showing_feedback.review", "new").order("starts_at", { ascending: false }).limit(25),
+    sb.from("showing_mail").select("message_id", { count: "exact", head: true }).eq("status", "failed"),
+  ]);
+  const feedback = ((showings ?? []) as unknown as (ShowingRow & { deals: { address: string | null } | null })[]).filter(feedbackOf);
   // Only speaks up when the nightly backup needs a look (failed, or nothing in 30 hours).
   const lastOk = backups?.find((b) => b.status === "ok");
   const backupIssue = backupReady() && (backups?.[0]?.status === "failed"
@@ -61,6 +68,11 @@ export default async function Today() {
           );
         })}</ul>
       </>)}
+      {feedback.length > 0 && (<>
+        <h2>Showing feedback to read <span className="tag">{feedback.length}</span></h2>
+        <ul className="sf-list">{feedback.map((s) => <FeedbackReview key={s.id} s={s} address={s.deals?.address?.split(",")[0]} />)}</ul>
+      </>)}
+      {!!unread && <p className="card warn"><b>{unread} ShowingTime email{unread === 1 ? "" : "s"} couldn&rsquo;t be read.</b> Check ShowingTime for those showings, and tell Claude so it can be fixed.</p>}
       {!!papers?.length && (<>
         <h2>Papers not filed yet <span className="tag">{papers.length}</span></h2>
         <ul className="rows">{papers.map((p) => (
