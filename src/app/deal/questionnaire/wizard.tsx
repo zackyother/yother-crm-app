@@ -119,7 +119,7 @@ export function Wizard(p: Props) {
           <h2>Sent to Zack</h2>
           <p className="p-sub">{p.kind === "sell"
             ? "Zack goes over your answers with you before anything goes on ValleyMLS. You can come back and change them anytime."
-            : homes ? "Zack will start lining up homes that fit. We also saved this as a search, so matches are waiting for you now." : "Zack will start lining up homes that fit. You can come back and change your list anytime."}</p>
+            : homes ? "Zack will start lining up homes that fit. We also saved it as a home search, so you can see what fits right now." : "Zack will start lining up homes that fit. You can come back and change your list anytime."}</p>
           <div className="p-actions">
             {p.kind === "buy" && homes && <Link className="p-btn2" href={homes}>See matches</Link>}
             <Link className="p-btn" href={p.back}>Back to my dashboard</Link>
