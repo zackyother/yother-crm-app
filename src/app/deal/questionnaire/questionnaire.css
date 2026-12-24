@@ -29,9 +29,9 @@
 .q-card input[type=date] { appearance:none; -webkit-appearance:none; }
 .q-f.is-bad .q-l { color:#B42318; } .q-f.is-bad :is(input, select, textarea) { border-color:#B42318; }
 .q-pills { display:flex; flex-wrap:wrap; gap:8px; }
-.p-shell .q-pill { min-height:44px; padding:0 14px; border-radius:22px; border:1.5px solid color-mix(in srgb, var(--muted) 40%, var(--card)); background:var(--card); color:var(--ink); font-size:14px; font-weight:600; }
-.p-shell .q-pill:hover:not(:disabled) { background:var(--tint); }
-.p-shell .q-pill.on, .p-shell .q-pill.on:hover:not(:disabled) { background:var(--accent); border-color:var(--accent); color:#fff; }
+.p-shell .q-card .q-pill { width:auto; min-height:44px; padding:0 14px; border-radius:22px; border:1.5px solid color-mix(in srgb, var(--muted) 40%, var(--card)); background:var(--card); color:var(--ink); font-size:14px; font-weight:600; }
+.p-shell .q-card .q-pill:hover:not(:disabled) { background:var(--tint); }
+.p-shell .q-card .q-pill.on, .p-shell .q-card .q-pill.on:hover:not(:disabled) { background:var(--accent); border-color:var(--accent); color:#fff; }
 .q-card:disabled :is(input, select, textarea, button) { opacity:1; cursor:default; }
 .q-app { grid-column:1 / -1; display:flex; align-items:center; gap:10px; font-size:15px; font-weight:600; border-top:1px solid var(--line2); padding-top:12px; }
 .q-app:first-of-type { border-top:0; padding-top:0; }
