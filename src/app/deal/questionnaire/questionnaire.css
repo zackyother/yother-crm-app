@@ -74,7 +74,8 @@
 .lp-list a { color:var(--accent-ink); font-weight:600; text-decoration:underline; text-underline-offset:2px; }
 
 /* Console: a client's answers on a deal */
-.fa { margin:.5rem 0 1rem; } .fa > summary { cursor:pointer; font-weight:600; min-height:2rem; }
+.fa { margin:.5rem 0 1rem; } .fa > summary { cursor:pointer; font-weight:600; min-height:2.4rem; }
+.fa > summary::before { content:"\25B8"; color:var(--muted); transition:transform .15s; } .fa[open] > summary::before { transform:rotate(90deg); }
 .fa-look { background:var(--warn); border-radius:10px; padding:.6rem .8rem; margin:.5rem 0; font-size:.9rem; } .fa-look ul { margin:.3rem 0 0; padding-left:1.1rem; }
 .fa h4 { margin:.9rem 0 .2rem; font-size:.9rem; }
 .fa dl { margin:0; } .fa dl > div { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.2fr); gap:.2rem 1rem; padding:.35rem 0; border-top:1px solid var(--line2); font-size:.9rem; }
