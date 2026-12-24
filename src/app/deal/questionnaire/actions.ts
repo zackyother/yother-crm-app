@@ -25,7 +25,7 @@ export async function sendForm(deal: string, kind: FormKind, answers: unknown): 
   if (!form) return { error: TROUBLE };
   const all = cleanAnswers(kind, form.answers);
   const missing = missingAll(kind, all);
-  if (missing.length) return { error: `Still needed: ${missing.map((f) => f.l.toLowerCase()).join(", ")}.`, missing: missing.map((f) => f.k) };
+  if (missing.length) return { error: `Still needed: ${missing.map((f) => f.l).join(", ")}.`, missing: missing.map((f) => f.k) };
 
   let search: string | null = null;
   if (kind === "buy") {
