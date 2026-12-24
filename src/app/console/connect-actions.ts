@@ -1,6 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { requireAgent } from "@/lib/supabase-server";
+import { requireAgent, supabaseAdmin } from "@/lib/supabase-server";
 
 // Clears a "Let's connect" request from Today once Zack has reached out.
 export async function markConnectHandled(form: FormData) {
@@ -15,6 +15,15 @@ export async function markQuestionHandled(form: FormData) {
   const { sb, agent } = await requireAgent();
   if (!agent) throw new Error("Not allowed");
   await sb.from("home_questions").update({ handled_at: new Date().toISOString() }).eq("id", String(form.get("id") ?? ""));
+  revalidatePath("/console");
+}
+
+// Clears a vault email that couldn't be filed. The email itself stays in the vault inbox.
+export async function dismissVaultItem(form: FormData) {
+  const { agent } = await requireAgent();
+  if (!agent) throw new Error("Not allowed");
+  await supabaseAdmin().from("vault_mail_items").update({ status: "skipped", note: "Cleared from Today", updated_at: new Date().toISOString() })
+    .eq("id", String(form.get("id") ?? "")).in("status", ["no_deal", "failed"]);
   revalidatePath("/console");
 }
 
