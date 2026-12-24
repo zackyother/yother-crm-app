@@ -41,8 +41,7 @@ Separate projects, not built here: AI chat box (Ask Zack), signing inside the po
   buyer has no home picked. Sending the questionnaire ticks "You tell Zack about your home" on the
   launch plan. Sending the wish list saves a matching home search ("Madison or Harvest" now works in
   home search). Console > Deals shows the answers with a "Worth a look" list (pre-1978, flood, leaks,
-  title). Questions live in src/lib/forms.ts. Needs migration 0029_client_forms (STAGING only so far);
-  without it the cards simply don't show.
+  title). Questions live in src/lib/forms.ts. Migration 0029_client_forms. LIVE Dec 24 (Zack: "Both live").
   Changed from the prototype on purpose: no "Who's moving in?" and home features instead of
   "accessibility needs" (fair housing); land skips the house questions; follow-ups show only when needed.
   Samples: 88 Sample Prep Way and Jordan's "Next home" search (supabase/seed/staging_client_forms_sample.sql).
