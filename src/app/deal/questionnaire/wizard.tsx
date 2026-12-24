@@ -77,7 +77,7 @@ export function Wizard(p: Props) {
   }
   function showMissing(fields: Field[]) {
     setMiss(fields.map((f) => f.k));
-    setErr(`Please fill in: ${fields.map((f) => f.l.toLowerCase()).join(", ")}.`);
+    setErr(`Please fill in: ${fields.map((f) => f.l).join(", ")}.`);
     document.getElementById(`q-${fields[0].k}`)?.focus();
   }
   async function next() {
