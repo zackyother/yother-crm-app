@@ -15,6 +15,7 @@ export default function Privacy() {
         <li>Details about your home purchase or sale, such as the property address, key dates, documents and notes about your transaction.</li>
         <li>Your text sign-up: the date, the consent wording you agreed to, and your YES or STOP replies.</li>
         <li>Messages you send us by text or through your client page.</li>
+        <li>How you use your client page while you&rsquo;re signed in, such as when you visit and which screens, homes and documents you open. We keep this for up to one year.</li>
       </ul>
 
       <h2>How we use it</h2>
@@ -22,6 +23,7 @@ export default function Privacy() {
         <li>To help you buy or sell your home and keep you updated on each step.</li>
         <li>To send sign-in codes for your client page.</li>
         <li>To answer your questions.</li>
+        <li>To see what&rsquo;s useful on your client page, so we can improve it and follow up with you.</li>
         <li>To keep a record of your text consent and any opt-out.</li>
       </ul>
 
@@ -46,7 +48,7 @@ export default function Privacy() {
       <p>Zack Yother, Capstone Realty<br />103 Oakwood Avenue, Huntsville, AL 35801<br /><a href="tel:+12567835077">256-783-5077</a></p>
 
       <p className="muted">If this policy changes, we&rsquo;ll post the new version here and update the date below.</p>
-      <p className="muted">Last updated December 22, 2026.</p>
+      <p className="muted">Last updated December 24, 2026.</p>
       <LegalFooter />
     </main>
   );

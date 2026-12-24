@@ -7,6 +7,7 @@ import {
 import { IdxFooter } from "@/components/idx";
 import { dashboardName } from "@/app/deal/card-bits";
 import { PortalTabs } from "@/components/portal-tabs";
+import { TrackView } from "@/components/track";
 import HomeSearch from "./search";
 import type { SavedSearch } from "./actions";
 
@@ -92,7 +93,7 @@ export default async function Homes({ searchParams }: { searchParams: Promise<SP
         inventoryEmpty={!inventory}
         sampleOnly={sampleOnly}
         idxFooter={<IdxFooter settings={settings} sampleOnly={sampleOnly} />}
-        tabs={<PortalTabs current="homes" selling={selling} hasDeal={hasDeal} />}
+        tabs={<><PortalTabs current="homes" selling={selling} hasDeal={hasDeal} />{!isAgent && <TrackView action="homes" />}</>}
         theme={theme}
       />
   );

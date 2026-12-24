@@ -19,6 +19,7 @@ const MAIN = [
   { href: "/console/messages", label: "Messages", icon: "messages" },
 ];
 const REST = [
+  { href: "/console/activity", label: "Client activity" },
   { href: "/console/listings", label: "Listings" },
   { href: "/console/buyers", label: "Buyers" },
   { href: "/console/vendors", label: "Vendors" },

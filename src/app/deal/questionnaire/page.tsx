@@ -5,6 +5,7 @@ import { criteriaToQuery } from "@/lib/mls";
 import { cleanAnswers, FORM, visibleSteps, wishToCriteria, type Answers, type FormKind } from "@/lib/forms";
 import { Avatar, dashboardName, Icon, isSearchPlaceholder, splitAddress } from "../card-bits";
 import { Wizard } from "./wizard";
+import { TrackView } from "@/components/track";
 
 export const metadata = { title: "Tell Zack · Zack Yother" };
 
@@ -53,6 +54,7 @@ export default async function Questionnaire({ searchParams }: { searchParams: Pr
 
   return (
     <div className="p-shell q-shell" data-theme={theme}>
+      {!agent && <TrackView action="form" deal={deal.id} />}
       {agent && <div className="c-viewas" role="note"><span><b>Preview</b> · read only, nothing is saved</span><Link href={as ? back : "/console/deals"}>Back</Link></div>}
       <header className="p-head q-head">
         <Link href={back} className="q-back" aria-label="Back to your dashboard"><Icon d="M15 5l-7 7 7 7" size={22} /></Link>
