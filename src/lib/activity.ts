@@ -15,7 +15,7 @@ export type ActReport = {
 
 // "What clients use most" names.
 export const NOUN: Record<string, string> = {
-  home: "Their dashboard", offers: "Offers", docs: "Documents list", document: "Opened a document", market: "Market", vendors: "People Zack trusts",
+  home: "Their dashboard", offers: "Offers", showings: "Showings", docs: "Documents list", document: "Opened a document", market: "Market", vendors: "People Zack trusts",
   homes: "Home search", listing: "Viewed a home", answers: "Ask Zack anything", answer: "Read an answer", form: "Questionnaire", form_sent: "Sent a questionnaire",
   text_zack: "Text Zack", call_zack: "Call Zack", vendor_call: "Called a vendor", vendor_text: "Texted a vendor", vendor_email: "Emailed a vendor",
   liked: "Saved a home", passed: "Passed on a home", saved_search: "Saved a search", tour: "Asked for a tour", asked: "Asked a question",
@@ -28,6 +28,7 @@ export function said(e: ActEvent): string {
     case "signed_in": return "Signed in";
     case "home": return "Opened their dashboard";
     case "offers": return "Looked at offers";
+    case "showings": return "Looked at their showings";
     case "docs": return "Opened the documents list";
     case "document": return `Opened ${l || "a document"}`;
     case "market": return "Checked the market";

@@ -7,6 +7,7 @@ import { SignupLink } from "./signup-link";
 import { addClients, linkDeals, saveSharedDates, unlinkDeals } from "./side-actions";
 import { ReachPanel } from "../reach/reach-panel";
 import type { ReachRow } from "@/lib/reach";
+import { SHOWING_COLS, ShowingsPanel, type ShowingRow } from "../showings/showings-panel";
 import { addDealVendor, hideDealVendor, removeDealVendor, unhideDealVendor } from "../vendors/actions";
 import { stageNames } from "@/lib/stages";
 import {
@@ -24,7 +25,7 @@ type Deal = {
   deal_homes: { id: string; address: string | null; mls_number: string | null; listing_key: string | null; tour_at: string | null; note: string | null; sort: number }[];
   deal_clients: { contact_id: string; contacts: { name: string; household: string | null; phone: string | null } | null }[];
   deal_steps: Step[]; offers: Offer[]; deal_documents: DealDoc[];
-  show_reach?: boolean; listing_stats?: ReachRow[]; deal_vendors?: { vendor_id: string }[]; deal_vendor_hides?: { vendor_id: string }[];
+  show_showings?: boolean; show_reach?: boolean; listing_stats?: ReachRow[]; deal_vendors?: { vendor_id: string }[]; deal_vendor_hides?: { vendor_id: string }[];
 };
 
 const x0 = (m: { name: string }[]) => m[0]?.name ?? "";
@@ -69,6 +70,8 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
   // Client questionnaires. Asked for separately, so a database without them still opens Deals.
   const { data: formRows, error: noForms } = await sb.from("client_forms").select("deal_id,kind,answers,step,submitted_at,updated_at");
   const formOf = (d: Deal) => (formRows ?? []).find((f) => f.deal_id === d.id && f.kind === d.kind) as FormRow | undefined;
+  // Showings from ShowingTime, asked for separately for the same reason.
+  const { data: showingRows, error: noShowings } = await sb.from("listing_showings").select(SHOWING_COLS).order("starts_at", { ascending: false }).limit(1000);
   // Offered on the client's page while a sale is in its first step or a buyer has no home picked.
   const formOpen = (d: Deal) => d.status === "active" && (d.kind === "sell" ? d.stage === 1 && !d.listing_key : d.stage < 3 && !/\d/.test(d.address ?? ""));
   const { data: vendorRows } = await sb.from("recommended_vendors").select("id, category, active, contacts(name, company)").order("category");
@@ -308,6 +311,8 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
                 </form>
               </li>
             </ul>
+
+            {d.kind === "sell" && !noShowings && <ShowingsPanel rows={((showingRows ?? []) as unknown as ShowingRow[]).filter((s) => s.deal_id === d.id)} dealId={d.id} shown={d.show_showings !== false} />}
 
             {d.kind === "sell" && <ReachPanel rows={d.listing_stats ?? []} address={d.address ?? ""} dealId={d.id} shown={d.show_reach !== false} />}
 
