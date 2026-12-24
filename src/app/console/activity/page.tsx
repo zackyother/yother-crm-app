@@ -24,8 +24,6 @@ function home(p: ActPerson): string {
   const more = p.deals.filter((x) => x.status === "active").length - 1;
   return `${what} · ${where}${more > 0 ? ` +${more}` : ""}`;
 }
-const change = (now: number, before: number) => now === before ? "same as last week" : `${now > before ? "up" : "down"} from ${before} last week`;
-
 // Client activity: who has turned on their page, when they were last on and what they opened.
 // Everything comes from client_activity_report(); Zack's own visits are never in it.
 export default async function Activity({ searchParams }: { searchParams: Promise<{ show?: string }> }) {
@@ -47,8 +45,8 @@ export default async function Activity({ searchParams }: { searchParams: Promise
 
       <div className="tiles ca-tiles">
         <div><b>{t.signed_in}<small> of {t.invited}</small></b><span>invited clients signed in</span></div>
-        <div><b>{t.week}</b><span>on in the last 7 days<em>{change(t.week, t.week_before)}</em></span></div>
-        <div><b>{t.visits}</b><span>visits in the last 7 days<em>{change(t.visits, t.visits_before)}</em></span></div>
+        <div><b>{t.week}</b><span>{t.week === 1 ? "client" : "clients"} on, last 7 days<em>{t.week_before} the week before</em></span></div>
+        <div><b>{t.visits}</b><span>{t.visits === 1 ? "visit" : "visits"}, last 7 days<em>{t.visits_before} the week before</em></span></div>
       </div>
 
       <nav className="views" aria-label="Which clients">
