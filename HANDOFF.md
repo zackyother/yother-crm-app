@@ -223,7 +223,7 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - To go live, on Zack's yes: apply 0029 to the real database, then merge staging -> main. The code is safe on main without 0029 (cards stay hidden).
 - Dec 24, 03:45 UTC LIVE (Zack: "Both live"): 0029 applied to the REAL DB and these commits cherry-picked onto main. Nothing else from staging went along (contact card and suggested replies stay test-only). His broker has not reviewed the "Condition and known issues" page as far as we know; that was suggested to him.
 
-## Dec 24: papers that don't come from Dotloop (test only)
+## Dec 24: papers that don't come from Dotloop (live)
 - Zack, about a VA contract signed in DocuSign: "I'd like to get those documents in her client portal without manually doing it."
 - He emails or forwards the PDF from his own Gmail to the vault address with the property address in the subject (or the text). The same 15-minute check files it. Rules in src/lib/vault-rules.ts, second half.
 - Sender check (`ownSenderVerified`) is stricter than Dotloop's because anyone can have a gmail.com address: one From line with only his address, the vault in To or Cc, and Google's newest Authentication-Results showing DKIM and DMARC pass for gmail.com. Bcc to the vault is refused on purpose.
@@ -233,4 +233,4 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Migration 0030_vault_own_mail.sql adds vault_mail_settings.own_sender. Null = off, so the code is safe before the switch is on.
 - Checks: `node scripts/check-vault-mail.mjs` (pretend inbox and database, no network).
 - The test site has no vault inbox connected, so the first real email is the first full proof.
-- To go live: apply 0030 to the real database, merge to main, then set own_sender to his Gmail address.
+- Dec 24 LIVE (Zack: "Put it live and file it"): 0030 on the real database, merged to main, own_sender set to his Gmail address. Donna's signed VA contract is the first paper through.
