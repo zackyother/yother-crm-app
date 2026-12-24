@@ -6,7 +6,7 @@ import { findAnswer } from "@/lib/answers";
 import { criteriaToQuery } from "@/lib/mls";
 import {
   APP_AGES, beforeLeadPaintRule, missingOn, visibleFields, visibleSteps, wishToCriteria,
-  type Answer, type Answers, type AppAnswer, type Field, type FormKind,
+  type Answer, type Answers, type AppAnswer, type Field, type FormKind, type Tip,
 } from "@/lib/forms";
 import { Icon, ICON } from "../card-bits";
 import { InfoTip } from "../info-tip";
@@ -141,7 +141,7 @@ export function Wizard(p: Props) {
         <p className="p-note q-sent"><Icon d={ICON.check} size={16} /><span>You sent this to Zack on {new Date(p.sentAt).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}. Change anything you like, then send it again on the last step.{p.matches && <> <Link href={p.matches}>See homes that match</Link></>}</span></p>
       )}
 
-      <div className="q-title"><h2>{S.t}</h2><span className="p-sub">{S.d}</span></div>
+      <div className="q-title"><div className="q-title-row"><h2>{S.t}</h2><Info tip={S.tip} label={S.t} /></div><span className="p-sub">{S.d}</span></div>
 
       <fieldset className="p-card q-card" disabled={p.readOnly} key={S.t}>
         <legend className="q-sr">{S.t}</legend>
@@ -163,12 +163,17 @@ export function Wizard(p: Props) {
   </>);
 }
 
+// The small "i": plain words from the Ask Zack anything answers.
+function Info({ tip, label }: { tip?: Tip; label: string }) {
+  const a = tip ? findAnswer(tip.id) : null;
+  return a ? <InfoTip label={label.replace(/\?$/, "")} title={a.q} lines={a.short ?? a.a} answerId={a.id} topic={tip!.topic} ask="Hi Zack, a question about my form: " /> : null;
+}
+
 function Row({ f, v, bad, set }: { f: Field; v: Answer | undefined; bad: boolean; set: (v: Answer) => void }) {
   const id = `q-${f.k}`;
   const text = typeof v === "string" ? v : "";
-  const tip = f.tip ? findAnswer(f.tip.id) : null;
   const name = <>{f.l}{f.req && <b className="q-req" aria-hidden="true"> *</b>}</>;
-  const info = tip && <InfoTip label={f.l.replace(/\?$/, "")} title={tip.q} lines={tip.short ?? tip.a} answerId={f.tip!.id} topic={f.tip!.topic} ask="Hi Zack, a question about my form: " />;
+  const info = <Info tip={f.tip} label={f.l} />;
   const cls = `q-f${f.half ? " is-half" : ""}${bad ? " is-bad" : ""}`;
 
   if (f.type === "app") {

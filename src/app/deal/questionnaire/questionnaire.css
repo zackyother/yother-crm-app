@@ -12,6 +12,7 @@
 .q-bar span { display:block; height:100%; border-radius:3px; background:var(--accent-ink); transition:width .3s; }
 .q-title { display:flex; flex-direction:column; gap:3px; }
 .q-title h2 { margin:0; font-family:var(--font-display), sans-serif; font-size:22px; line-height:1.2; letter-spacing:-.01em; }
+.q-title-row { display:flex; align-items:center; gap:8px; }
 .q-title .p-sub { font-size:14px; }
 .q-sent, .q-lead { margin:0; } .q-sent a { font-weight:700; text-decoration:underline; }
 .p-shell .q-lead { background:#FFF4E5; color:#7A400B; }
@@ -23,8 +24,8 @@
 .q-l label, .q-app label { margin:0; font-size:inherit; color:inherit; }
 .q-req { color:#B42318; }
 /* 16px text keeps iPhones from zooming in when a box is tapped */
-.q-card :is(input:not([type=checkbox]), select, textarea) { margin:0; min-height:46px; font-size:16px; padding:0 12px; border:1px solid #C9D1DA; border-color:color-mix(in srgb, var(--muted) 45%, var(--card)); border-radius:10px; background:var(--card); color:var(--ink); min-width:0; }
-.q-card textarea { padding:10px 12px; line-height:1.45; resize:vertical; }
+.q-card :is(input:not([type=checkbox]), select, textarea) { margin:0; min-height:46px; font-size:16px; font-weight:400; padding:0 12px; border:1px solid #C9D1DA; border-color:color-mix(in srgb, var(--muted) 45%, var(--card)); border-radius:10px; background:var(--card); color:var(--ink); min-width:0; }
+.p-shell .q-card textarea { padding:10px 12px; line-height:1.45; resize:vertical; }
 .q-card :is(input, select, textarea):focus-visible, .p-shell .q-pill:focus-visible { outline:2px solid var(--accent-ink); outline-offset:1px; }
 .q-card input[type=date] { appearance:none; -webkit-appearance:none; }
 .q-f.is-bad .q-l { color:#B42318; } .q-f.is-bad :is(input, select, textarea) { border-color:#B42318; }
@@ -36,7 +37,9 @@
 .q-app { grid-column:1 / -1; display:flex; align-items:center; gap:10px; font-size:15px; font-weight:600; border-top:1px solid var(--line2); padding-top:12px; }
 .q-app:first-of-type { border-top:0; padding-top:0; }
 .q-app > label:first-child { flex:1; min-width:0; }
-.q-app select { width:124px; flex:none; font-size:16px; }
+.p-shell .q-app select { width:138px; flex:none; padding:0 6px 0 10px; }
+/* Phones: the name goes on its own line so nothing gets cut off */
+@media (max-width:430px) { .q-app { flex-wrap:wrap; gap:6px 12px; } .q-app > label:first-child { flex:1 0 100%; } .p-shell .q-app select { flex:1; width:auto; } }
 .q-app .q-stays { display:flex; align-items:center; gap:6px; min-height:44px; font-size:14px; font-weight:400; flex:none; }
 .q-stays input { width:20px; height:20px; margin:0; accent-color:var(--accent); flex:none; }
 .q-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
