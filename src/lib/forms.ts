@@ -17,10 +17,11 @@ export type Field = {
   k: string; l: string;
   type: "text" | "num" | "date" | "area" | "sel" | "seg" | "chips" | "app";
   o?: string[]; req?: boolean; half?: boolean; ph?: string;
-  tip?: { id: string; topic: string };        // answer in src/lib/answers.ts behind the "i"
+  tip?: Tip;
   when?: (a: Answers) => boolean;             // only asked when this is true
 };
-export type Step = { t: string; d: string; f: Field[]; when?: (a: Answers) => boolean };
+export type Tip = { id: string; topic: string };   // answer in src/lib/answers.ts behind the "i"
+export type Step = { t: string; d: string; f: Field[]; tip?: Tip; when?: (a: Answers) => boolean };
 
 const YN = ["Yes", "No", "Not sure"];
 const AGE = ["Under 2 yrs", "2–5 yrs", "6–10 yrs", "11–15 yrs", "15+ yrs", "Not sure"];
@@ -79,8 +80,8 @@ export const SELL_STEPS: Step[] = [
     { k: "permit", l: "Were permits pulled for that work?", type: "seg", o: YN, when: (a) => a.adds === "Yes" },
     { k: "upd", l: "List your biggest updates", type: "area", ph: "New roof 2022, HVAC 2020, LVP flooring 2023…" },
   ] },
-  { t: "Condition and known issues", d: "Honest answers protect you. Zack reviews every answer with you.", f: [
-    { k: "c_roof", l: "Any roof leaks, past or present?", type: "seg", o: YN, when: house, tip: { id: "seller-disclosure", topic: "selling" } },
+  { t: "Condition and known issues", d: "Honest answers protect you. Zack reviews every answer with you.", tip: { id: "seller-disclosure", topic: "selling" }, f: [
+    { k: "c_roof", l: "Any roof leaks, past or present?", type: "seg", o: YN, when: house },
     { k: "c_water", l: "Water or moisture in the crawl space, basement or garage?", type: "seg", o: YN, when: house },
     { k: "c_found", l: "Foundation cracks or settling?", type: "seg", o: YN, when: house },
     { k: "c_term", l: "Termite damage or treatment history?", type: "seg", o: YN, when: house },
