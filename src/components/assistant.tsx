@@ -315,7 +315,8 @@ export function AssistantSpot({ info }: { info: AssistantInfo }) {
   const twinkle = useTwinkle(info, "spot");
   useEffect(() => {
     if (!card.current) return;
-    const o = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.25 });
+    // 80px: the part of a phone screen that sits behind the bottom bar doesn't count as seen.
+    const o = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.4, rootMargin: "0px 0px -80px 0px" });
     o.observe(card.current);
     return () => o.disconnect();
   }, []);
