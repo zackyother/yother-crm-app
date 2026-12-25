@@ -129,6 +129,7 @@ class Query {
 
 export async function startSupabase(db, { port = 54399, delay = 0 } = {}) {
   let cat = await catalog(db);
+  const state = { broken: null }; // set to a pattern of paths that should fail, to see what a page does then
   const log = []; const codes = new Map(); const gaps = new Set();
   const userRow = async (id) => (await db.query("select * from auth.users where id = $1", [id])).rows[0];
   const userJson = (u) => ({ id: u.id, aud: "authenticated", role: "authenticated", email: u.email ?? "", phone: u.phone ?? "", email_confirmed_at: u.email_confirmed_at, phone_confirmed_at: u.phone_confirmed_at, app_metadata: u.raw_app_meta_data ?? {}, user_metadata: u.raw_user_meta_data ?? {}, identities: [], created_at: u.created_at, updated_at: u.updated_at });
@@ -231,14 +232,14 @@ export async function startSupabase(db, { port = 54399, delay = 0 } = {}) {
       const url = new URL(req.url, "http://x"); const cors = { "access-control-allow-origin": req.headers.origin ?? "*", "access-control-allow-headers": "*, authorization, apikey, content-type, x-client-info, prefer, x-supabase-api-version, accept-profile, content-profile, range", "access-control-allow-methods": "*, PATCH, DELETE, PUT", "access-control-expose-headers": "*" };
       if (req.method === "OPTIONS") { res.writeHead(204, cors); return res.end(); }
       const at = Date.now(); let r;
-      try { if (delay) await new Promise((k) => setTimeout(k, delay)); r = await handle(req, url, Buffer.concat(parts)); } catch (e) {
+      try { if (state.broken?.test(url.pathname)) throw Object.assign(new Error("switched off for this check"), { code: "57014" }); if (delay) await new Promise((k) => setTimeout(k, delay)); r = await handle(req, url, Buffer.concat(parts)); } catch (e) {
         if (e instanceof Unsupported) { gaps.add(e.message); r = { status: 501, data: { code: "VERIFY", message: `The stand-in can't do this yet: ${e.message}` } }; }
-        else { const st = { "42501": 403, "23505": 409, "23503": 409, P0001: 400, P0002: 400, "42703": 400 }[e.code] ?? 400; r = { status: st, data: { code: e.code ?? "XX000", message: e.message, details: e.detail ?? null, hint: null } }; if (!e.code) console.error("stand-in", req.method, req.url.slice(0, 200), e); }
+        else { const st = { "42501": 403, "23505": 409, "23503": 409, P0001: 400, P0002: 400, "42703": 400, "57014": 500 }[e.code] ?? 400; r = { status: st, data: { code: e.code ?? "XX000", message: e.message, details: e.detail ?? null, hint: null } }; if (!e.code) console.error("stand-in", req.method, req.url.slice(0, 200), e); }
       }
       log.push({ at, ms: Date.now() - at, method: req.method, path: url.pathname, query: url.search, status: r.status, error: r.status >= 400 ? r.data?.message : undefined });
       res.writeHead(r.status, { ...cors, "content-type": "application/json", ...r.headers }); res.end(r.raw ?? (r.data === null || r.data === undefined && r.status === 204 ? (r.status === 204 || r.status === 201 ? "" : "null") : JSON.stringify(r.data)));
     });
   });
   await new Promise((r) => server.listen(port, "127.0.0.1", r));
-  return { url: `http://127.0.0.1:${port}`, log, gaps, codes, refresh: async () => { cat = await catalog(db); }, close: () => server.close() };
+  return Object.assign(state, { url: `http://127.0.0.1:${port}`, log, gaps, codes, refresh: async () => { cat = await catalog(db); }, close: () => server.close() });
 }
