@@ -9,13 +9,14 @@ export const telOf = (w: Who) => { const d = w.phone.replace(/\D/g, ""); return 
 export const SNAP = {
   title: "Snap a home",
   hello: "Standing in front of a home?",
-  helloSub: "Take a picture and see its price, its details and how to get inside.",
+  helloSub: "Take a picture and see its price, its details and how to get a look inside.",
   take: "Take a picture",
   skip: "Skip the picture",
   // Shown before the phone asks, so the question makes sense when it comes up
   where: "Your phone will ask for your location. It's used once to find the listed homes around you, and it isn't saved.",
   safe: "Stay on the street or sidewalk, and never use this while driving.",
   typeLabel: "Or type the address",
+  typeLike: "123 Main St",
   typeHint: "House number and street",
   computer: "This works best on your phone, in front of the home. Open Homes there and tap the camera. You can also type the address here.",
   looking: "Finding listed homes around you…",
@@ -26,6 +27,7 @@ export const SNAP = {
   check: "These are the closest listed homes. Check the house number before you tap.",
   checkOne: "This is the closest listed home. Check the house number before you tap.",
   typed: "These match what you typed.",
+  typedOne: "This matches what you typed.",
   number: "House number",
   numberMiss: "None of these is number {n}. The home may not be listed.",
   match: "Number matches",
