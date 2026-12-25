@@ -10,6 +10,9 @@ export const WORDS = {
   practice: "Practice replies. The real AI isn't connected on this test site yet.",
   chip: "Describe what you want",
   pill: "Ask",
+  tip: "New: tell me what you're looking for and I'll set the filters for you.",
+  spotSub: "Quick answers from what's on your page. AI, not {agent}.",
+  spotAsk: "Ask your own question",
   detail: "Ask about this home",
   detailSub: "Get a quick answer from the AI assistant, or ask {agent}.",
 
@@ -29,10 +32,9 @@ export const WORDS = {
   sent: "Sent to {agent}.",
 } as const;
 
+// Questions about a sale or purchase come from starters.ts, because they depend on what's on the page.
 export const STARTERS = {
   homes: ["3 bedrooms in Madison under $400K", "One level with a fenced yard", "What's new this week?", "Something with a garage and an office"],
-  sell: ["What happens next?", "When is closing?", "What documents do I have?", "How do I compare offers?"],
-  buy: ["What happens next?", "Find 3 bedrooms under $400K", "What documents do I have?", "What does earnest money mean?"],
   none: ["Find 3 bedrooms under $400K", "What are the steps to buying?", "What are closing costs?"],
   home: ["Tell me about this home", "Does it have a garage?", "Find homes like this for less"],
 } as const;

@@ -80,7 +80,7 @@ export default async function Homes({ searchParams }: { searchParams: Promise<SP
   const hasDeal = !!deals?.length;
   const selling = !!deals?.some((d) => d.kind === "sell" && d.status === "active");
 
-  const assistant = await assistantInfo(sb, { userId: user.id, page: "homes", client: !!contactId && !isAgent, homesOpen: !!inventory });
+  const assistant = await assistantInfo(sb, { user, page: "homes", client: !!contactId && !isAgent, homesOpen: !!inventory, replay: sp.assistant === "new" });
 
   return (
     <HomeSearch

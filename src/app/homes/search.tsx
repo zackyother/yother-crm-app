@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { criteriaFrom, criteriaToQuery, describeCriteria, FEATURES, HOME_TYPES, SORTS, type Bounds, type Criteria, type ListingCard, type Pin } from "@/lib/mls";
-import { AskIcon, AssistantPanel, type AssistantInfo } from "@/components/assistant";
+import { AskIcon, AssistantPanel, AssistantTip, Twinkle, useTwinkle, type AssistantInfo } from "@/components/assistant";
 import { HomeCard } from "./home-card";
 import { askZack, deleteSearch, markSearchSeen, rememberSearch, saveSearch, setReaction, type SavedSearch } from "./actions";
 
@@ -66,6 +66,8 @@ export default function HomeSearch(p: SearchProps) {
   const [welcome, setWelcome] = useState(p.welcome);
   const [fitKey, setFitKey] = useState("start");
   const [asking, setAsking] = useState(false);
+  const [tip, setTip] = useState(!!p.assistant?.tip);
+  const twinkle = useTwinkle(p.assistant, "homes");
   const closeAsk = useCallback(() => setAsking(false), []);
   // A search the assistant set: the same filters a person would tap, so they can change any of them.
   const applySearch = useCallback((q: string) => { const next = criteriaFrom(Object.fromEntries(new URLSearchParams(q).entries())); setText(next.area ?? ""); setSelected(null); setC(next); }, []);
@@ -184,7 +186,7 @@ export default function HomeSearch(p: SearchProps) {
   const moreCount = [c.minSqft, c.minLot, c.minYear, c.days, c.open, c.cut, c.status, ...(c.features ?? [])].filter(Boolean).length;
 
   return (
-    <div className="p-shell hs" data-view={view} data-theme={p.theme}>
+    <div className="p-shell hs" data-view={view} data-theme={p.theme} data-tip={tip && p.assistant ? "" : undefined}>
       <header className="hs-top">
         {p.dashboard && <Link href="/" className="hs-dash">{p.dashboard}</Link>}
         <Link href="/" className="hs-brand"><span className="p-avatar sm" aria-hidden="true">ZY</span><span className="hs-brand-t">{p.dashboard && <span className="c-kicker">{p.dashboard}</span>}<b>Homes</b></span></Link>
@@ -203,7 +205,7 @@ export default function HomeSearch(p: SearchProps) {
           )}
         </div>
         <div className="hs-chips" role="toolbar" aria-label="Filters">
-          {p.assistant && <button type="button" className="hs-chip as-chip" aria-haspopup="dialog" aria-expanded={asking} onClick={() => setAsking((o) => !o)}><AskIcon size={17} />{p.assistant.words.chip}</button>}
+          {p.assistant && <button type="button" className="hs-chip as-chip" aria-haspopup="dialog" aria-expanded={asking} onClick={() => { setAsking((o) => !o); setTip(false); }}>{twinkle && !asking && <Twinkle />}<AskIcon size={17} />{p.assistant.words.chip}</button>}
           <button type="button" className={`hs-chip${c.minPrice || c.maxPrice ? " on" : ""}`} onClick={() => setSheet("price")}>{priceLabel}<Icon d={I.down} size={14} /></button>
           <button type="button" className={`hs-chip${c.beds || c.baths ? " on" : ""}`} onClick={() => setSheet("rooms")}>{roomsLabel}<Icon d={I.down} size={14} /></button>
           <button type="button" className={`hs-chip${c.types?.length ? " on" : ""}`} onClick={() => setSheet("type")}>{typeLabel}<Icon d={I.down} size={14} /></button>
@@ -220,6 +222,7 @@ export default function HomeSearch(p: SearchProps) {
             <button type="button" className="hs-chip" onClick={() => { setText(""); setC({}); }}>Clear all</button>
           )}
         </div>
+        {tip && p.assistant && <AssistantTip info={p.assistant} onClose={() => setTip(false)} />}
       </header>
 
       <div className="hs-body">

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ALL_ANSWERS, findAnswer, forAgent } from "@/lib/answers";
 import { DOC_BUCKET } from "@/lib/documents";
 import { addOpenHouses, countHomes, criteriaFrom, criteriaToQuery, describeCriteria, FEATURES, HOME_TYPES, LISTING_CARD_COLUMNS, searchPage, shownAddress, type Criteria, type ListingCard } from "@/lib/mls";
+import { average, sellerShowings, tally, type SellerShowings } from "@/lib/showings";
 import { stageHelp, stageNames } from "@/lib/stages";
 import { TZ } from "@/lib/time";
 import { cleanRemarks, redact } from "./rules";
@@ -24,6 +25,7 @@ export type Ctx = {
   current: Criteria;            // the search on the client's screen, kept in step
   hide: string[];               // homes the client passed on
   home?: string;                // the home whose page they are on
+  deal?: string;                // the sale or purchase on their screen
   homesOpen: boolean;
   sources: Source[];
   known: string[];              // everything a tool returned, for checking the reply
@@ -60,7 +62,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
   },
   {
     name: "my_page",
-    description: "The client's own page: each sale or purchase with its address, current step, what comes next, checklist with dates, closing date, the agent's latest update, offers, homes on their tour list, and recommended pros. Use for any question about their deal, dates or what happens next.",
+    description: "The client's own page: each sale or purchase with its address, current step, what comes next, checklist with dates, closing date, the agent's latest update, price, offers, a seller's showings and buyer feedback, homes on their tour list, and recommended pros. Use for any question about their deal, price, inspection, showings, dates or what happens next.",
     input_schema: obj({}),
   },
   {
@@ -92,6 +94,7 @@ export const TOOLS: Anthropic.Beta.BetaTool[] = [
 const n = (v: unknown, max: number) => { const x = typeof v === "string" ? Number(v.replace(/[$,]/g, "")) : typeof v === "number" ? v : NaN; return Number.isFinite(x) && x > 0 && x <= max ? x : undefined; };
 const list = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
 const day = (v: string) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T12:00:00Z` : v).toLocaleDateString("en-US", { timeZone: /^\d{4}-\d{2}-\d{2}$/.test(v) ? "UTC" : TZ, weekday: "long", month: "long", day: "numeric", year: "numeric" });
+const time = (v: string) => `${day(v)} at ${new Date(v).toLocaleTimeString("en-US", { timeZone: TZ, hour: "numeric", minute: "2-digit" })}`;
 const money = (v: number | null | undefined) => (v == null ? null : `$${Math.round(Number(v)).toLocaleString("en-US")}`);
 const uuid = (v: unknown) => typeof v === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 
@@ -184,15 +187,31 @@ async function myDeals(ctx: Ctx): Promise<DealRow[]> {
   return (data ?? []) as DealRow[];
 }
 
+// A seller's showings, from the same list as their Showings tab. The database only hands over
+// feedback the agent has shared and never says who showed the home. When there's none, this says
+// only what's on the page, so nothing here can hint at feedback still waiting to be read.
+function showingFacts(ctx: Ctx, s: SellerShowings, src: string) {
+  return {
+    source: src,
+    so_far: s.past.length, ...(s.since ? { since: day(s.since) } : {}),
+    showing_dates: s.past.slice(0, 20).map((x) => time(x.at)), coming_up: s.next.slice(0, 10).map((x) => time(x.at)),
+    buyer_feedback_on_the_page: s.shared.length ? {
+      count: s.shared.length, on_price: tally(s.shared.map((x) => x.feedback!.price)), interest: tally(s.shared.map((x) => x.feedback!.interest)), average_rating_out_of_5: average(s.shared.map((x) => x.feedback!.rating)),
+      comments_information_only: s.shared.slice(0, 12).flatMap((x) => { const c = redact(cleanRemarks(x.feedback!.comment)); return c ? [{ shown_on: day(x.at), comment: c }] : []; }),
+    } : "none on the page",
+  };
+}
+
 async function myPage(ctx: Ctx) {
   const deals = await myDeals(ctx);
   if (!deals.length) return { deals: [], note: "This client has no sale or purchase on their page yet." };
   const ids = deals.map((d) => d.id);
-  const [{ data: steps }, { data: offers }, { data: tours }, vendors] = await Promise.all([
+  const [{ data: steps }, { data: offers }, { data: tours }, vendors, shows] = await Promise.all([
     ctx.db.from("deal_steps").select("deal_id,label,due_at,done,done_at").in("deal_id", ids).order("sort"),
     ctx.db.from("offers").select("deal_id,label,price,financing,concessions,net_to_seller,status,earnest_money,inspection_days,close_on,contingencies").in("deal_id", ids).neq("status", "declined"),
     ctx.db.from("deal_homes").select("deal_id,address,tour_at").in("deal_id", ids).order("sort"),
     ctx.db.rpc("client_vendors", { p_deal: deals[0].id }).then((r) => (r.data ?? []) as { category: string; name: string; company: string | null; on_deal: boolean }[], () => []),
+    Promise.all(deals.map((d) => (d.kind === "sell" && d.status === "active" ? sellerShowings(ctx.db, d.id) : null))),
   ]);
   return {
     deals: deals.map((d, i) => {
@@ -203,15 +222,20 @@ async function myPage(ctx: Ctx) {
       const mine = (steps ?? []).filter((s) => s.deal_id === d.id);
       const offs = (offers ?? []).filter((o) => o.deal_id === d.id);
       const see = (tours ?? []).filter((t) => t.deal_id === d.id);
+      const taken = offs.filter((o) => o.status === "approved"), closed = d.status === "closed", show = shows[i];
+      const priced = d.kind === "buy" ? (closed || d.stage >= 3 ? "purchase_price" : "price_on_page") : closed ? "sold_for" : d.stage >= 3 ? "price_on_page" : "list_price";
+      const closing = d.closing_on ?? mine.find((s) => /closing/i.test(s.label) && s.due_at)?.due_at;
       return {
         source: source(ctx, `Your page: ${dealName(d)}`, at()),
-        what: `${d.kind === "sell" ? "Sale" : "Purchase"} of ${dealName(d)}`, status: d.status, price: money(d.price),
+        what: `${d.kind === "sell" ? "Sale" : "Purchase"} of ${dealName(d)}`, status: d.status, ...(d.id === ctx.deal ? { on_screen_now: true } : {}),
+        [priced]: money(d.price), ...(d.kind === "sell" && taken.length === 1 ? { accepted_offer_price: money(taken[0].price) } : {}),
         ...(d.status === "active" ? { current_step: `${now} (step ${Math.min(Math.max(d.stage, 1), names.length)} of ${names.length})`, what_this_step_means: stageHelp(d.kind, now), then: names[d.stage] ?? null } : {}),
-        closing: d.closing_on ? day(d.closing_on) : null,
+        closing: closing ? day(closing) : null,
         next_deadline: d.next_deadline_at ? `${d.next_deadline_label ?? "Next deadline"}: ${day(d.next_deadline_at)}` : null,
         checklist: mine.map((s) => ({ step: s.label, done: s.done, ...(s.due_at ? { date: day(s.due_at) } : s.done ? {} : { date: "not set yet" }) })),
         latest_update_from_agent: d.latest_update ? { words: redact(d.latest_update), on: d.latest_update_at ? day(d.latest_update_at) : null } : null,
         ...(offs.length ? { offers: { source: d.kind === "sell" ? source(ctx, `Offers: ${dealName(d)}`, at("offers")) : source(ctx, `Your page: ${dealName(d)}`, at()), list: offs.map((o) => ({ offer: o.label, price: money(o.price), financing: o.financing, toward_buyer_costs: money(o.concessions), ...(d.kind === "sell" ? { estimated_net_to_you: money(o.net_to_seller) } : {}), earnest_money: money(o.earnest_money), inspection_days: o.inspection_days, closing: o.close_on ? day(o.close_on) : null, contingencies: o.contingencies, status: o.status })) } } : {}),
+        ...(show ? { showings: showingFacts(ctx, show, source(ctx, `Showings: ${dealName(d)}`, at("showings"))) } : {}),
         ...(see.length ? { homes_to_see: see.map((t) => ({ address: t.address, tour: t.tour_at ? day(t.tour_at) : "no time set yet" })) } : {}),
       };
     }),

@@ -14,13 +14,17 @@ import "./assistant.css";
 
 export type AssistantInfo = {
   who: string;                 // keeps one person's chat apart from another's on a shared device
-  words: Record<"title" | "who" | "hello" | "placeholder" | "privacy" | "practice" | "chip" | "pill" | "detail" | "detailSub" | "trouble" | "sent", string>;
+  words: Record<"title" | "who" | "hello" | "placeholder" | "privacy" | "practice" | "chip" | "pill" | "detail" | "detailSub" | "trouble" | "sent" | "tip" | "spot" | "spotSub" | "spotAsk", string>;
   practice: boolean;
   phone: string;
   agent: string;
   starters: string[];
   page: "homes" | "listing" | "deal" | "answers";
   canSend: boolean;
+  deal?: string;               // the sale or purchase on screen
+  tip: boolean;                // first visit to Homes: show the small note once
+  sparkle: boolean;            // they haven't used it yet
+  replay: boolean;             // test site only: show the note and sparkle again
 };
 type Turn = { role: "user" | "assistant"; text: string; search?: SearchShown; draft?: Draft & { sent?: boolean }; sources?: { n: number; label: string; href: string }[]; notes?: string[]; failed?: boolean };
 
@@ -28,6 +32,31 @@ const BUBBLE = "M4 10.6 12 4l8 6.6V18a1.5 1.5 0 0 1-1.5 1.5H12L8 22.6v-3.1H5.5A1
 export const AskIcon = ({ size = 20 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={BUBBLE} /></svg>
 );
+
+// A few seconds of twinkle on a button they haven't tried: once per visit for each spot, never again
+// after their first question, and not at all where the device asks for less motion (see the CSS).
+const visit = (k: string, set?: boolean) => { try { if (set) sessionStorage.setItem(k, "1"); return !!sessionStorage.getItem(k); } catch { return false; } };
+export function useTwinkle(info: AssistantInfo | null | undefined, spot: string): boolean {
+  const [on, setOn] = useState(false);
+  const who = info?.who, go = !!info?.sparkle, replay = !!info?.replay;
+  useEffect(() => {
+    if (!who || !go || (!replay && (visit(`twinkle:used:${who}`) || visit(`twinkle:${spot}:${who}`)))) return;
+    setOn(true);
+    const end = setTimeout(() => { setOn(false); visit(`twinkle:${spot}:${who}`, true); }, 7000);
+    return () => clearTimeout(end);
+  }, [who, go, replay, spot]);
+  return on;
+}
+export const Twinkle = () => (
+  <span className="as-tw" aria-hidden="true"><i className="as-shine" />{[1, 2, 3].map((n) => <svg key={n} viewBox="0 0 10 10"><path d="M5 0c.4 3 2 4.6 5 5-3 .4-4.6 2-5 5-.4-3-2-4.6-5-5 3-.4 4.6-2 5-5z" /></svg>)}</span>
+);
+
+// The one-time note under the Homes filters. It sits in the page (it pushes the list down a little)
+// so it can't cover a home or a filter. Closing it, or opening the assistant, puts it away for good.
+export function AssistantTip({ info, onClose }: { info: AssistantInfo; onClose: () => void }) {
+  useEffect(() => { fetch("/api/assistant/shown", { method: "POST" }).catch(() => undefined); }, []);
+  return <div className="as-tip" role="note"><span>{info.words.tip}</span><button type="button" aria-label="Close this note" onClick={onClose}>×</button></div>;
+}
 
 const load = (key: string): Turn[] => { try { const v = JSON.parse(sessionStorage.getItem(key) ?? "[]"); return Array.isArray(v) ? v : []; } catch { return []; } };
 
@@ -37,9 +66,10 @@ type PanelProps = {
   onSearch?: (query: string) => void;                 // sets the filters on screen (Homes only)
   home?: string;                                      // the home being looked at
   theme?: string;
+  first?: { q: string; n: number } | null;            // a question they tapped on the page
 };
 
-export function AssistantPanel({ info, open, onClose, query, total, onSearch, home, theme }: PanelProps) {
+export function AssistantPanel({ info, open, onClose, query, total, onSearch, home, theme, first }: PanelProps) {
   const key = `ask:${info.who}`;
   const [turns, setTurns] = useState<Turn[]>([]);
   const [ready, setReady] = useState(false);
@@ -91,13 +121,14 @@ export function AssistantPanel({ info, open, onClose, query, total, onSearch, ho
     const before = live.current.turns;
     setText(""); setBusy(true); setDoing("Thinking");
     setTurns([...before, { role: "user", text: message }, { role: "assistant", text: "" }]);
+    visit(`twinkle:used:${info.who}`, true);
     const ac = new AbortController(); ctl.current = ac;
     const last = [...before].reverse().find((t) => t.search)?.search;
     try {
       const res = await fetch("/api/assistant", {
         method: "POST", headers: { "Content-Type": "application/json" }, signal: ac.signal,
         body: JSON.stringify({
-          message, page: info.page, home, query: live.current.query ?? last?.query ?? "", total: live.current.total ?? last?.total, shown: last?.homes.map((h) => h.listing_key),
+          message, page: info.page, home, deal: info.deal, query: live.current.query ?? last?.query ?? "", total: live.current.total ?? last?.total, shown: last?.homes.map((h) => h.listing_key),
           history: before.filter((t) => !t.failed && t.text).map((t) => ({ role: t.role, text: t.text.replace(/ \[\d+\]/g, "") })),
         }),
       });
@@ -130,6 +161,15 @@ export function AssistantPanel({ info, open, onClose, query, total, onSearch, ho
     }
     setBusy(false); setDoing("");
   }
+
+  // A question tapped on the page is asked once the panel is up.
+  const asked = useRef(0);
+  useEffect(() => {
+    if (!open || !ready || !first || asked.current === first.n) return;
+    asked.current = first.n;
+    void send(first.q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, ready, first]);
 
   if (!open) return null;
   return (
@@ -253,12 +293,44 @@ function Note({ d, info, onSent }: { d: Draft & { sent?: boolean }; info: Assist
 export function Assistant({ info, look = "pill", home, theme }: { info: AssistantInfo; look?: "pill" | "card"; home?: string; theme?: string }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
+  const twinkle = useTwinkle(info, look);
   return (
     <>
       {look === "card"
-        ? <button type="button" className="as-card" onClick={() => setOpen(true)} aria-haspopup="dialog"><span className="as-ic"><AskIcon /></span><span><b>{info.words.detail}</b><span>{info.words.detailSub}</span></span><span className="as-card-go" aria-hidden="true">›</span></button>
-        : <button type="button" className="as-pill" onClick={() => setOpen(true)} aria-haspopup="dialog" hidden={open}><AskIcon size={19} />{info.words.pill}</button>}
+        ? <button type="button" className="as-card" onClick={() => setOpen(true)} aria-haspopup="dialog"><span className="as-ic">{twinkle && <Twinkle />}<AskIcon /></span><span><b>{info.words.detail}</b><span>{info.words.detailSub}</span></span><span className="as-card-go" aria-hidden="true">›</span></button>
+        : <button type="button" className="as-pill" onClick={() => setOpen(true)} aria-haspopup="dialog" hidden={open}>{twinkle && <Twinkle />}<AskIcon size={19} />{info.words.pill}</button>}
       <AssistantPanel info={info} open={open} onClose={close} home={home} theme={theme} />
+    </>
+  );
+}
+
+// Its place on the client's home page: a card with questions that fit their deal. The floating
+// button takes over once the card is scrolled away, so there's only ever one on screen.
+export function AssistantSpot({ info }: { info: AssistantInfo }) {
+  const [open, setOpen] = useState(false);
+  const [first, setFirst] = useState<{ q: string; n: number } | null>(null);
+  const [inView, setInView] = useState(true);
+  const card = useRef<HTMLElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  const twinkle = useTwinkle(info, "spot");
+  useEffect(() => {
+    if (!card.current) return;
+    const o = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.25 });
+    o.observe(card.current);
+    return () => o.disconnect();
+  }, []);
+  return (
+    <>
+      <section className="p-card as-spot" ref={card} aria-labelledby="as-spot-h">
+        <div className="as-spot-top">
+          <span className="as-ic">{twinkle && <Twinkle />}<AskIcon /></span>
+          <div><b id="as-spot-h">{info.words.spot}</b><span className="p-sub">{info.words.spotSub}</span></div>
+        </div>
+        <div className="as-starters">{info.starters.map((q) => <button key={q} type="button" aria-haspopup="dialog" onClick={() => { setFirst((f) => ({ q, n: (f?.n ?? 0) + 1 })); setOpen(true); }}>{q}</button>)}</div>
+        <button type="button" className="as-spot-ask" aria-haspopup="dialog" onClick={() => setOpen(true)}>{info.words.spotAsk}<span aria-hidden="true">›</span></button>
+      </section>
+      <button type="button" className="as-pill" onClick={() => setOpen(true)} aria-haspopup="dialog" hidden={open || inView}><AskIcon size={19} />{info.words.pill}</button>
+      <AssistantPanel info={info} open={open} onClose={close} first={first} />
     </>
   );
 }

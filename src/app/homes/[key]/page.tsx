@@ -67,7 +67,7 @@ export default async function HomeDetail({ params, searchParams }: { params: Pro
     return `${day}, ${t(a)}${b ? ` to ${t(b)}` : ""}`;
   };
 
-  const helper = await assistantInfo(sb, { userId: user.id, page: "listing", client: canReact, homesOpen: true });
+  const helper = await assistantInfo(sb, { user, page: "listing", client: canReact, homesOpen: true });
 
   return (
     <div className="p-shell hd" data-theme={theme === "dark" || theme === "light" ? theme : undefined}>
