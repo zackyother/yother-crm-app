@@ -22,7 +22,8 @@ export function FeedbackReview({ s, address }: { s: ShowingRow; address?: string
   const f = feedbackOf(s);
   if (!f) return null;
   // A comment that looks private isn't filled in for him, so one press can't pass it on as written.
-  const wary = mayBePrivate(f.comment);
+  // Wording he already wrote comes back when he takes it back or looks again.
+  const wary = mayBePrivate(f.comment) && !f.seller_comment;
   return (
     <li className="sf">
       <div className="sf-head"><b>{address ?? showCentral(s.starts_at)}</b><span className="muted">{address ? `${showCentral(s.starts_at)} · ` : ""}{who(s)}</span></div>
@@ -44,7 +45,7 @@ export function FeedbackReview({ s, address }: { s: ShowingRow; address?: string
         <form>
           <input type="hidden" name="id" value={s.id} />
           {wary && <p className="sf-warn">This may say something private about the buyer, so the box below starts empty. Write it without that part, or share just the answers.</p>}
-          <label>What the seller will read<textarea name="comment" rows={3} maxLength={1500} defaultValue={wary ? "" : f.comment ?? ""} placeholder="Leave this empty to share only the answers" /></label>
+          <label>What the seller will read<textarea name="comment" rows={3} maxLength={1500} defaultValue={f.seller_comment ?? (wary ? "" : f.comment ?? "")} placeholder="Leave this empty to share only the answers" /></label>
           <div className="sf-act"><button formAction={reviewFeedback.bind(null, "shared")}>Share with seller</button><button className="secondary" formAction={reviewFeedback.bind(null, "hidden")}>Keep private</button></div>
         </form>
       )}

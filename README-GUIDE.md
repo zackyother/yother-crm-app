@@ -79,7 +79,7 @@ Today, Contacts, Deals (steps, dates, updates, documents, Invite, vendors), Mess
 | Job | When | What it does |
 |---|---|---|
 | Scheduled texts | every 5 minutes | Sends texts Zack scheduled (waits until Twilio is approved). |
-| Vault inbox | every 15 minutes | Files new Dotloop shares and your own emailed PDFs into the right deal's folder, where the client sees them. |
+| Vault inbox | every 15 minutes | Files new Dotloop shares and your own emailed PDFs into the right deal's folder, where the client sees them. Also reads ShowingTime's emails for showings and feedback, once that's switched on. |
 | MLS sync | every hour | Pulls listings once the MLS feed is switched on. |
 | **Backup** | **3:10 AM Central** | Copies every table into a private backup file. |
 
