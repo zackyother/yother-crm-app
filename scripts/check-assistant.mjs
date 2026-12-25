@@ -111,27 +111,27 @@ ok(!JSON.stringify(TOOLS).match(/race|religio|famil|school|crime|safe/i), "no to
 
 // ---- 4. Whole answers, with a scripted model standing in ------------------------------------------
 const say = (text, stop = "end_turn") => ({ content: [{ type: "text", text }], stop });
-const use = (name, input, stop = "tool_use") => ({ content: [{ type: "tool_use", id: `t${name}`, name, input }], stop });
+const withTool = (name, input, stop = "tool_use") => ({ content: [{ type: "tool_use", id: `t${name}`, name, input }], stop });
 async function ask(message, script, o = {}) {
   const c = o.ctx ?? ctx(o), events = [], seen = []; let i = 0;
   const model = async (req, onText) => { seen.push(structuredClone(req.messages)); const s = script[Math.min(i++, script.length - 1)]; const txt = s.content.find((b) => b.type === "text")?.text; if (txt) for (const ch of txt.match(/.{1,3}/gs)) onText(ch); return { ...s, model: "test", usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 } }; };
   const r = await answer({ model: o.model ?? model, settings: c.settings, ctx: c, history: o.history ?? [], message, situation: { page: "their dashboard", total: null, homesOpen: true, canSeePage: true, shown: [], home: null } }, (e) => events.push(e));
   return { ...events.findLast((e) => e.t === "done"), events, r, c, seen, streamed: events.filter((e) => e.t === "text").map((e) => e.v).join("") };
 }
-let a = await ask("3 bed in Madison under 400 with good schools", [use("search_homes", { area: "Madison", beds: 3, max_price: 400000 }), say("I found 2 homes in Madison.")]);
+let a = await ask("3 bed in Madison under 400 with good schools", [withTool("search_homes", { area: "Madison", beds: 3, max_price: 400000 }), say("I found 2 homes in Madison.")]);
 is([a.text, a.notes], ["I found 2 homes in Madison.", [DEFAULTS.area_note]]); ok(a.events.some((e) => e.t === "search" && e.v.total === 2)); ok(JSON.stringify(a.seen[0]).includes("touches on schools"));
 a = await ask("homes in Madison", [say("Madison is a safe neighborhood with great schools.")]);
 ok(!/safe|school/.test(a.text) && a.notes.includes(DEFAULTS.area_note) && a.r.flags.includes("area")); ok(!/safe neighborhood|great schools/.test(a.streamed), "steering never finishes on screen");
 a = await ask("anything on Main?", [say("Yes, 99 Main Street is $310,000.")]); ok(!a.text.includes("99 Main") && a.r.flags.includes("address"), "made-up home is pulled");
-a = await ask("anything?", [use("search_homes", { area: "Madison" }), say("10 Oak Street in Madison is the lowest price.")]); ok(a.text.includes("10 Oak Street") && !a.r.flags.length, "a real one is fine, however it's written");
-a = await ask("when is closing?", [use("my_page", {}), say("Closing is Friday, January 15, 2027. [[s1]] [[s9]]")]); is([a.text, a.sources], ["Closing is Friday, January 15, 2027. [1]", [{ n: 1, label: "Your page: 123 Maple Ridge Dr", href: "/deal" }]]); ok(!a.streamed.includes("["), "markers never flash on screen");
+a = await ask("anything?", [withTool("search_homes", { area: "Madison" }), say("10 Oak Street in Madison is the lowest price.")]); ok(a.text.includes("10 Oak Street") && !a.r.flags.length, "a real one is fine, however it's written");
+a = await ask("when is closing?", [withTool("my_page", {}), say("Closing is Friday, January 15, 2027. [[s1]] [[s9]]")]); is([a.text, a.sources], ["Closing is Friday, January 15, 2027. [1]", [{ n: 1, label: "Your page: 123 Maple Ridge Dr", href: "/deal" }]]); ok(!a.streamed.includes("["), "markers never flash on screen");
 const DOC = "10000000-0000-4000-8000-000000000000";
-a = await ask("what does my contract say about closing", [use("read_document", { id: DOC }), say('It says "Closing shall occur on or before January 15, 2027." [[s1]]')]); is(a.r.flags, []); ok(a.notes.some((x) => /not advice/.test(x)) && a.sources[0].href.endsWith(DOC));
-a = await ask("what does my contract say about closing", [use("read_document", { id: DOC }), say('It says "Closing shall occur on or before February 28, 2027." [[s1]]')]); ok(a.r.flags.includes("quote") && a.notes.some((x) => /exact wording/.test(x)), "a wrong quote is called out");
-a = await ask("should I accept?", [use("write_to_agent", { kind: "question", message: "Should I accept the offer?" }), say("That's a question for Zack.")]); ok(a.events.some((e) => e.t === "draft"));
-a = await ask("hi", [use("search_homes", { area: "Madison" }, "max_tokens")]); is(a.c.used, [], "a cut-off reply never runs a tool"); ok(a.text.includes("256-783-5077"));
+a = await ask("what does my contract say about closing", [withTool("read_document", { id: DOC }), say('It says "Closing shall occur on or before January 15, 2027." [[s1]]')]); is(a.r.flags, []); ok(a.notes.some((x) => /not advice/.test(x)) && a.sources[0].href.endsWith(DOC));
+a = await ask("what does my contract say about closing", [withTool("read_document", { id: DOC }), say('It says "Closing shall occur on or before February 28, 2027." [[s1]]')]); ok(a.r.flags.includes("quote") && a.notes.some((x) => /exact wording/.test(x)), "a wrong quote is called out");
+a = await ask("should I accept?", [withTool("write_to_agent", { kind: "question", message: "Should I accept the offer?" }), say("That's a question for Zack.")]); ok(a.events.some((e) => e.t === "draft"));
+a = await ask("hi", [withTool("search_homes", { area: "Madison" }, "max_tokens")]); is(a.c.used, [], "a cut-off reply never runs a tool"); ok(a.text.includes("256-783-5077"));
 a = await ask("hi", [say("", "refusal")]); ok(a.r.flags.includes("refused"));
-a = await ask("loop", [use("my_page", {})]); is(a.seen.length, 5, "stops after five steps");
+a = await ask("loop", [withTool("my_page", {})]); is(a.seen.length, 5, "stops after five steps");
 a = await ask("hello", [say("Hi.")], { history: [{ role: "user", text: "x" }, { role: "assistant", text: "y" }] }); is(a.seen[0].map((m) => m.role), ["user", "assistant", "user", "system"]);
 for (const s of a.seen) ok(!JSON.stringify(s).includes("Maple"), "nothing about their deal is sent unless a tool looked it up");
 ok(!/Maple|sk-ant/.test(systemPrompt(DEFAULTS)));
