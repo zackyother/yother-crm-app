@@ -9,6 +9,7 @@ a.bg-snap > span { flex:1; display:flex; flex-direction:column; } a.bg-snap b { 
 .sn-top a, .sn-top button, .sn-top button:hover:not(:disabled) { justify-self:start; background:none; color:var(--accent-ink); font-size:15px; font-weight:600; padding:10px 4px; min-height:44px; display:flex; align-items:center; }
 .sn-top b { font-family:var(--font-display), sans-serif; font-size:17px; }
 .sn-main { flex:1; padding:14px 14px 28px; display:flex; flex-direction:column; gap:14px; }
+.sn-main input[type=file] { display:none; }
 .sn-main h1 { margin:0; font-size:24px; line-height:1.2; letter-spacing:-.01em; outline:none; }
 .sn-main p { margin:0; line-height:1.5; }
 .sn-hello { text-align:center; } .sn-hello > p, .sn-pick > p, .sn-none > p, .sn-wait > p { font-size:15.5px; color:var(--muted); }
