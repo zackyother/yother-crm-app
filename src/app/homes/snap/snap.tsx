@@ -164,7 +164,7 @@ export default function Snap({ who, settings, deals, pictures, canSend, isAgent,
   const typeBox = (label: string) => (
     <form className="sn-type" onSubmit={find}>
       <label htmlFor="sn-addr">{label}</label>
-      <div><input id="sn-addr" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={SNAP.typeHint} autoComplete="off" enterKeyHint="search" maxLength={120} /><button type="submit" disabled={!typed.trim()}>Find</button></div>
+      <div><input id="sn-addr" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={SNAP.typeLike} autoComplete="off" enterKeyHint="search" maxLength={120} /><button type="submit" disabled={!typed.trim()}>Find</button></div>
       {err && <p className="err" role="alert">{err}</p>}
     </form>
   );
@@ -240,7 +240,7 @@ export default function Snap({ who, settings, deals, pictures, canSend, isAgent,
           <section className="p-card sn-pick">
             {mine}
             <h1 ref={top} tabIndex={-1}>{list.length === 1 ? SNAP.one : SNAP.many}</h1>
-            <p>{stage.how === "typed" ? SNAP.typed : sure ? S(SNAP.read, { n: stage.read! }) : stage.says === "disagree" ? S(SNAP.readMiss, { n: stage.read! }) : list.length === 1 ? SNAP.checkOne : SNAP.check}</p>
+            <p>{stage.how === "typed" ? (list.length === 1 ? SNAP.typedOne : SNAP.typed) : sure ? S(SNAP.read, { n: stage.read! }) : stage.says === "disagree" ? S(SNAP.readMiss, { n: stage.read! }) : list.length === 1 ? SNAP.checkOne : SNAP.check}</p>
             {practice && <p className="sn-practice">{practice}</p>}
             <ul className="sn-list">{list.map((h) => row(h, stage))}</ul>
             {sure && stage.list.length > 1 && <button type="button" className="p-btn2" onClick={() => setStage({ ...stage, says: "silent" })}>{SNAP.others}</button>}
