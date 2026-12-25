@@ -3,6 +3,8 @@ import { supabaseServer } from "@/lib/supabase-server";
 import { PortalTabs } from "@/components/portal-tabs";
 import { sellerShowings, showingsInBar } from "@/lib/showings";
 import { TrackView } from "@/components/track";
+import { Assistant } from "@/components/assistant";
+import { assistantInfo } from "@/lib/assistant/info";
 import { TOPICS, type TopicKey } from "@/lib/answers";
 import AnswersView from "./answers";
 
@@ -19,9 +21,10 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent("/answers")}`);
 
-  const [{ data: deals }, { data: firstName }] = await Promise.all([
+  const [{ data: deals }, { data: firstName }, { data: me }] = await Promise.all([
     sb.from("deals").select("id,kind,status,stage,mls_number").in("status", ["active", "closed"]).limit(5),
     sb.rpc("my_first_name"),
+    sb.from("profiles").select("role").eq("id", user.id).maybeSingle(),
   ]);
   const active = (deals ?? []).filter((d) => d.status === "active");
   const selling = active.some((d) => d.kind === "sell");
@@ -38,6 +41,8 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
   const topic = TOPICS.some((t) => t.key === sp.topic) ? (sp.topic as TopicKey) : null;
   const theme = sp.theme === "dark" || sp.theme === "light" ? sp.theme : undefined;
 
+  const helper = me?.role === "client" ? await assistantInfo(sb, { userId: user.id, page: "answers", client: true, mood: selling ? "sell" : buying ? "buy" : "none" }) : null;
+
   return (
     <AnswersView
       order={order}
@@ -45,7 +50,7 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
       initialQuery={(sp.q ?? "").slice(0, 80)}
       theme={theme}
       firstName={(firstName as string | null) ?? null}
-      tabs={<><PortalTabs current="answers" selling={selling} showings={showings} hasDeal={!!deals?.length} /><TrackView action="answers" /></>}
+      tabs={<><PortalTabs current="answers" selling={selling} showings={showings} hasDeal={!!deals?.length} /><TrackView action="answers" />{helper && <Assistant info={helper} />}</>}
     />
   );
 }

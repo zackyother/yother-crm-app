@@ -414,3 +414,6 @@ export function findAnswer(id: string) {
 
 // Plain text of an answer, for searching.
 export const plain = (a: Answer) => [a.q, ...a.a, a.keys ?? ""].join(" ").toLowerCase();
+
+// The answers are written with Zack's first name. Another agent's site shows that agent's instead.
+export const forAgent = (text: string, first: string) => text.replace(/\bZack\b/g, first);

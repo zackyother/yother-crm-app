@@ -10,6 +10,8 @@ import { stageHelp, stageNames, stageNeed } from "@/lib/stages";
 import { Documents } from "./documents";
 import { HomeScreenTip } from "@/components/home-screen-tip";
 import { TrackView } from "@/components/track";
+import { Assistant } from "@/components/assistant";
+import { assistantInfo } from "@/lib/assistant/info";
 import { ListingReach } from "./reach";
 import { contactCardOn } from "@/lib/staging";
 import { NearYou } from "./near-you";
@@ -76,6 +78,9 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   const withAs = (q: string) => (asQ && q.startsWith("/deal") ? `${q}${q.includes("?") ? "&" : "?"}${asQ}` : q);
   const keep = (q: string) => withAs(deal && deal.id !== deals[0]?.id ? `${q}${q.includes("?") ? "&" : "?"}deal=${deal.id}` : q);
   const banner = viewAs ? <ViewAsBanner name={viewAs.name} /> : null;
+  // Clients only: the agent's own sign-in can read every client, so it never gets the page assistant.
+  const { data: me } = viewAs ? { data: null } : await sb.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const helper = me?.role === "client" ? await assistantInfo(sb, { userId: user.id, page: "deal", client: true, mood: !deal ? "none" : selling && !closed ? "sell" : "buy" }) : null;
 
   if (!deal) {
     // No deal yet (past client not in the system, friends and family, prospects): the same
@@ -102,6 +107,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
             <AgentCard />
           </>)}
         </main>
+        {helper && <Assistant info={helper} />}
         <PortalTabs current={onMarket ? "market" : "home"} hasDeal={false} extraParam={asQ || undefined} />
       </div>
     );
@@ -141,6 +147,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
         {current === "market" && await Market({ sb, area: deal.market_area, selling })}
         {current === "vendors" && ((await Vendors({ sb, dealId: deal.id, bare: true, focus: deal.status === "closed" ? null : stageNeed(deal.kind, stageNames(deal.kind, deal.stage_names)[Math.min(Math.max(deal.stage, 1), deal.stage_names?.length || 6) - 1]) })) ?? <section className="p-card c-empty-sm"><span className="c-empty-ic"><Icon d={ICON.phone} size={22} /></span><h2>Coming soon</h2><p className="p-sub">Zack&rsquo;s go-to lenders, inspectors and movers will show up here.</p></section>)}
       </main>
+      {helper && <Assistant info={helper} />}
       <PortalTabs current={current === "showings" && !showingsTab ? "home" : current} selling={selling && !closed} showings={showingsTab} dealParam={deal.id !== deals[0]?.id ? deal.id : undefined} extraParam={asQ || undefined} />
     </div>
   );
