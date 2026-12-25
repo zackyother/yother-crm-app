@@ -79,14 +79,14 @@ Today, Contacts, Deals (steps, dates, updates, documents, Invite, vendors), Mess
 | Job | When | What it does |
 |---|---|---|
 | Scheduled texts | every 5 minutes | Sends texts Zack scheduled (waits until Twilio is approved). |
-| Vault inbox | every 15 minutes | Files new Dotloop shares and your own emailed PDFs into the right deal's folder, where the client sees them. Also reads ShowingTime's emails for showings and feedback, once that's switched on. |
+| Vault inbox | every 15 minutes | Files new Dotloop shares and your own emailed PDFs into the right deal's folder, where the client sees them. |
 | MLS sync | every hour | Pulls listings once the MLS feed is switched on. |
 | **Backup** | **3:10 AM Central** | Copies every table into a private backup file. |
 
 The 5- and 15-minute jobs also keep the free database "awake", so it doesn't pause after a quiet week.
 
 ### Claude routines (in the Claude app, not in the code)
-Nightly CRM review (writes draft suggestions to the real database), nightly test-site catch-up, nightly client vault pickup, and a watch for the Twilio approval email. They're listed on the Scheduled page in Claude.
+Nightly CRM review (writes draft suggestions to the real database), nightly test-site catch-up, nightly client vault pickup, a daily check of ShowingTime's emails for showings and feedback, and a watch for the Twilio approval email. They're listed on the Scheduled page in Claude.
 
 ---
 
