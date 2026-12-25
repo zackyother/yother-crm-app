@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { supabaseServer } from "@/lib/supabase-server";
 import { VendorButton } from "./vendor-button";
 
@@ -7,12 +8,15 @@ type Vendor = { id: string; category: string; name: string; company: string | nu
 const telOf = (p: string) => p.replace(/[^\d+]/g, "");
 const initials = (s: string) => s.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
 
+// Asked once per page. With nobody added, the card and the links to it stay hidden, so clients never
+// land on an empty "Coming soon" page.
+export const clientVendors = cache(async (sb: SB, dealId: string): Promise<Vendor[]> => ((await sb.rpc("client_vendors", { p_deal: dealId })).data ?? []) as Vendor[]);
+
 // "People Zack trusts": vendors he recommends, grouped by what they do. Anyone working on this
 // deal comes first. A short, scannable card beats a directory: name, company, one line on why,
 // and big tap targets, so a client can call the inspector from the parking lot.
 export async function Vendors({ sb, dealId, limit, focus, bare, moreHref = "/deal?tab=vendors" }: { sb: SB; dealId: string; limit?: number; focus?: string | null; bare?: boolean; moreHref?: string }) {
-  const { data } = await sb.rpc("client_vendors", { p_deal: dealId });
-  const vendors = (data ?? []) as Vendor[];
+  const vendors = await clientVendors(sb, dealId);
   if (!vendors.length) return null;
   // On your deal first, then whoever fits the client's current step, then everyone else.
   const rank = (v: Vendor) => (v.on_deal ? 0 : v.category === focus ? 1 : 2);

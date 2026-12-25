@@ -14,6 +14,13 @@ export function daysUntil(value: string): number {
   return Math.round((b - a) / 86400000);
 }
 
+// Still to come: later today counts, a time that has gone by doesn't. A date with no time (or set to
+// midnight Central) is good all day.
+export function isAhead(value: string): boolean {
+  const n = daysUntil(value);
+  return n > 0 || (n === 0 && (!tileParts(value).time || new Date(value).getTime() > Date.now()));
+}
+
 export function inWords(days: number): string {
   if (days === 0) return "Today";
   if (days === 1) return "Tomorrow";

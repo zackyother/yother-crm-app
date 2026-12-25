@@ -3,7 +3,7 @@ import { cleanAnswers, type Answers } from "@/lib/forms";
 import { readCopy, type ListingCopy } from "@/lib/listing-copy";
 import { getMlsSettings } from "@/lib/mls";
 import { who, type Who } from "@/lib/snap-wording";
-import { supabaseServer } from "@/lib/supabase-server";
+import { signedIn, signInCookie, supabaseServer } from "@/lib/supabase-server";
 
 const ID = /^[0-9a-f-]{36}$/i;
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
@@ -23,18 +23,18 @@ export type CopyPage = {
 // Shared by the two screens (description, approve). Only a sale that isn't listed yet has them, and
 // the database only returns the person's own deals. The agent sees them read only.
 export async function openCopyPage(sp: { deal?: string; as?: string }): Promise<CopyPage> {
-  const sb = await supabaseServer();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) redirect("/login?next=/deal");
+  if (!(await signInCookie())) redirect("/login?next=/deal");
   if (!sp.deal || !ID.test(sp.deal)) redirect("/deal");
-  const [{ data: deal }, { data: me }, copy, { data: form }, settings, { data: firstName }] = await Promise.all([
+  const sb = await supabaseServer();
+  const [{ user, me }, { data: deal }, copy, { data: form }, settings, { data: firstName }] = await Promise.all([
+    signedIn(),
     sb.from("deals").select("id,kind,status,stage,listing_key,address,price,photo_url,is_land").eq("id", sp.deal).maybeSingle(),
-    sb.from("profiles").select("role").eq("id", user.id).maybeSingle(),
     listingCopy(sb, sp.deal),
     sb.from("client_forms").select("answers,submitted_at").eq("deal_id", sp.deal).eq("kind", "sell").maybeSingle(),
     getMlsSettings(sb),
     sb.rpc("my_first_name"),
   ]);
+  if (!user) redirect("/login?next=/deal");
   const agent = me?.role === "agent";
   const as = agent && sp.as && ID.test(sp.as) ? sp.as : null;
   const link = (path: string) => `${path}?deal=${sp.deal}${as ? `&as=${as}` : ""}`;

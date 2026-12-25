@@ -1,9 +1,7 @@
 import Link from "next/link";
-import type { supabaseServer } from "@/lib/supabase-server";
 import type { Intent, PageKind } from "@/lib/page-kind";
 import { seasonOf, todayCentral } from "@/lib/hub";
 import { stageHelp, stageNames } from "@/lib/stages";
-import { MarketSnapshot } from "./home-hub";
 import { Seasonal, ShareZack } from "./hub-client";
 import { PlanPicker, ValueAsk } from "./plan-client";
 import { HomeArt, Icon, ICON, ZACK_SMS, ZACK_TEL } from "./card-bits";
@@ -14,20 +12,17 @@ import { HomeArt, Icon, ICON, ZACK_SMS, ZACK_TEL } from "./card-bits";
 // the same big card (with the step bar empty), the same tabs. Starting a deal fills the card in,
 // and the sample previews below become the real tools.
 
-type SB = Awaited<ReturnType<typeof supabaseServer>>;
-
 export const NO_DEAL_LINES: Record<PageKind, string> = {
   prospect: "Here's how your move will work.",
   past: "Good to see you again.",
   sphere: "Your real estate home base.",
 };
 
-export async function NoDealHome({ sb, kind, intent, readOnly }: { sb: SB; kind: PageKind; intent: Intent; readOnly?: boolean }) {
+export function NoDealHome({ market, kind, intent, readOnly }: { market: React.ReactNode; kind: PageKind; intent: Intent; readOnly?: boolean }) {
   const sideKind = intent === "buy" ? "buy" : "sell";
   const first = intent ? stageNames(sideKind, null)[0] : null;
   const title = intent === "sell" ? "Your home sale" : intent === "buy" ? "Your next home" : "Your next move";
   const sub = intent === "both" ? "Selling and buying, in one plan" : kind === "past" ? "Here whenever it comes" : "Whenever you're ready";
-  const market = await MarketSnapshot({ sb, area: "Huntsville", keep: (q) => q });
   const today = todayCentral();
 
   const plan = (

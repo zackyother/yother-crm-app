@@ -13,10 +13,11 @@ const KEY = "yz-hub-v1";
 const FIRST = 4; // reminders shown before "See all"
 type Store = Record<string, string>;
 const load = (): Store => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
-const save = (s: Store) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } };
+const CHANGED = "yz-hub-changed";
+const save = (s: Store) => { try { localStorage.setItem(KEY, JSON.stringify(s)); window.dispatchEvent(new Event(CHANGED)); } catch { /* private mode */ } };
 const plusDays = (ymd: string, n: number) => { const d = new Date(`${ymd}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
-export function Reminders({ dealId, items, today, tips }: { dealId: string; items: (Reminder & { when: string; month: string; day: string })[]; today: string; tips: Record<string, React.ReactNode> }) {
+export function Reminders({ dealId, items, today, tips, land = false }: { land?: boolean; dealId: string; items: (Reminder & { when: string; month: string; day: string })[]; today: string; tips: Record<string, React.ReactNode> }) {
   const [store, setStore] = useState<Store | null>(null);
   const [all, setAll] = useState(false);
   useEffect(() => { setStore(load()); }, []);
@@ -35,7 +36,7 @@ export function Reminders({ dealId, items, today, tips }: { dealId: string; item
 
   return (
     <section className="p-card hub-rems" aria-labelledby="hub-up-h">
-      <div className="p-row"><h2 id="hub-up-h">Coming up</h2><span className="p-sub">{shown.length ? `${shown.length} for your home` : "All caught up"}</span></div>
+      <div className="p-row"><h2 id="hub-up-h">Coming up</h2><span className="p-sub">{shown.length ? `${shown.length} for your ${land ? "land" : "home"}` : "All caught up"}</span></div>
       {(all ? shown : firstFew).map((r) => (
         <div key={r.id} className="hub-rem">
           <span className="c-tile" aria-hidden="true"><span>{r.month}</span><b>{r.day}</b></span>
@@ -57,6 +58,26 @@ export function Reminders({ dealId, items, today, tips }: { dealId: string; item
       {!shown.length && <p className="p-sub hub-caught">Nice work. New reminders show up here as their dates come around.</p>}
       {doneCount > 0 && <button type="button" className="link hub-undo" onClick={undo}>Show {doneCount} hidden</button>}
     </section>
+  );
+}
+
+// The homestead line in "Your first year". Ticked when they mark it done under "Coming up", and shows
+// the date to file by until then.
+export function HomesteadLine({ dealId, when, what, by, past, isNext }: { dealId: string; when: string; what: string; by: string; past: boolean; isNext: boolean }) {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    const look = () => setDone(load()[`${dealId}:homestead:${by}`] === "done");
+    look(); window.addEventListener(CHANGED, look);
+    return () => window.removeEventListener(CHANGED, look);
+  }, [dealId, by]);
+  return (
+    <li className={done ? "is-done" : isNext ? "is-next" : ""}>
+      <span className="c-node">{done && <Icon d={ICON.check} size={13} />}</span>
+      <div>
+        <span className="c-tl-label"><span><b className="hub-yr-when">{when}</b> · {what}</span>{isNext && !done && <span className="c-now">Up next</span>}</span>
+        {!done && <span className="p-sub">{past ? "The date to file was" : "File by"} Dec 31, {by.slice(0, 4)}</span>}
+      </div>
+    </li>
   );
 }
 
