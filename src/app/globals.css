@@ -731,3 +731,8 @@ a.legal-save { display:flex; align-items:center; justify-content:center; border-
 .sf-act { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-top:.5rem; } .sf-state { flex:1 1 14rem; font-size:.9rem; color:var(--muted); }
 .sf-act button { min-height:44px; } .sf-act button.secondary { background:transparent; color:var(--accent); border:1px solid var(--line); } .sf-act button.secondary:hover:not(:disabled) { background:var(--tint); }
 @media (max-width:520px) { .sf-act button:not(.link) { flex:1 1 auto; } }
+/* Today: papers from a Dotloop deal the vault hasn't seen before */
+.card.dl-wait { border-left:4px solid var(--accent); } .dl-wait h3 { margin:0 0 .25rem; } .dl-wait p { margin:.25rem 0; } .dl-wait ul { margin:.35rem 0; padding-left:1.1rem; overflow-wrap:anywhere; }
+.dl-wait .dl-care { background:var(--warn); border-radius:10px; padding:.55rem .75rem; }
+.dl-answer { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; margin-top:.75rem; } .dl-answer form, .dl-no form { margin:0; } .dl-answer button, .dl-no button { min-height:44px; }
+.dl-no { display:flex; gap:.75rem; align-items:center; } .dl-no > span { flex:1; }

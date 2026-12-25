@@ -2,6 +2,7 @@ import { greeting } from "../deal/card-bits";
 import Link from "next/link";
 import { requireAgent } from "@/lib/supabase-server";
 import { centralToday, showCentral } from "@/lib/time";
+import { DotloopWaiting, loopsWaiting } from "./dotloop-waiting";
 import { dismissVaultItem, markConnectHandled, markQuestionHandled } from "./connect-actions";
 import { backupReady } from "@/lib/backup";
 import { FeedbackReview, feedbackOf, SHOWING_COLS, type ShowingRow } from "./showings/showings-panel";
@@ -17,13 +18,14 @@ export default async function Today() {
     sb.from("connect_requests").select("id,name,interest,note,wants_texts,matched_existing,contact_id,created_at").is("handled_at", null).order("created_at", { ascending: false }).limit(25),
     sb.from("backup_runs").select("status,started_at").order("started_at", { ascending: false }).limit(5),
     sb.from("home_questions").select("id,kind,body,address,listing_key,created_at,contact_id,contacts(name,phone)").is("handled_at", null).order("created_at", { ascending: false }).limit(25),
-    sb.from("vault_mail_items").select("id,attachment_name,subject,note,received_at").in("status", ["no_deal", "failed"]).order("received_at", { ascending: false }).limit(25),
+    sb.from("vault_mail_items").select("id,attachment_name,subject,note,received_at").in("status", ["no_deal", "failed"]).not("item_key", "like", "loop:%").not("item_key", "like", "%|loop:%").order("received_at", { ascending: false }).limit(25),
   ]);
   // Agents' feedback on Zack's listings that he hasn't read yet, and ShowingTime emails that couldn't be read.
   const [{ data: showings }, { count: unread }] = await Promise.all([
     sb.from("listing_showings").select(`${SHOWING_COLS.replace("showing_feedback(", "showing_feedback!inner(")},deals(address)`).eq("showing_feedback.review", "new").order("starts_at", { ascending: false }).limit(25),
     sb.from("showing_mail").select("message_id", { count: "exact", head: true }).eq("status", "failed"),
   ]);
+  const waiting = await loopsWaiting(sb);
   const feedback = ((showings ?? []) as unknown as (ShowingRow & { deals: { address: string | null } | null })[]).filter(feedbackOf);
   // Only speaks up when the nightly backup needs a look (failed, or nothing in 30 hours).
   const lastOk = backups?.find((b) => b.status === "ok");
@@ -43,6 +45,7 @@ export default async function Today() {
       {backupIssue && (
         <p className="card warn"><b>Your nightly backup needs a look.</b> <Link href="/console/backups">Open Backups</Link></p>
       )}
+      <DotloopWaiting {...waiting} />
       {!!leads?.length && (<>
         <h2>New from your sign-in page <span className="tag">{leads.length}</span></h2>
         <ul className="rows">{leads.map((l) => (
