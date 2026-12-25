@@ -79,6 +79,8 @@ create policy home_pictures_add on storage.objects for insert to authenticated
     and (select public.home_picture_room()));
 
 -- 3. Client activity ----------------------------------------------------------------------------
+alter table public.client_activity drop constraint if exists client_activity_action_check,
+  add constraint client_activity_action_check check (action in ('home','offers','showings','docs','market','vendors','homes','snap','listing','answers','answer','form','document','text_zack','call_zack'));
 -- Two small edits to functions from 0031/0032. Stops with an error if either one reads differently.
 do $$
 declare f text; g text;
