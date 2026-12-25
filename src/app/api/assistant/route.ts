@@ -7,7 +7,7 @@ import { rememberAssistant } from "@/lib/assistant/info";
 import { fill, loadSettings, practiceMode } from "@/lib/assistant/settings";
 import type { Ctx } from "@/lib/assistant/tools";
 import { WORDS } from "@/lib/assistant/wording";
-import { supabaseServer } from "@/lib/supabase-server";
+import { supabaseAdmin, supabaseServer } from "@/lib/supabase-server";
 
 export const maxDuration = 60;
 
@@ -95,7 +95,9 @@ export async function POST(req: Request) {
         emit({ t: "error", v: fill(WORDS.trouble, settings) });
       }
       // Counts and cost only. A message that failed part-way is counted at a cautious flat cost.
-      await sb.rpc("assistant_finish", {
+      // Only the server's own key may fill these in, so nobody can run up the month's limit from a browser.
+      // Without the key the row keeps its cautious starting cost.
+      if (process.env.SUPABASE_SERVICE_ROLE_KEY) await supabaseAdmin().rpc("assistant_finish", {
         p_id: g.id, p_model: r?.model ?? (practiceMode() ? "practice" : settings.model), p_input: r ? r.usage.input + r.usage.cacheRead + r.usage.cacheWrite : 0, p_output: r?.usage.output ?? 0,
         p_cost: r ? cost : practiceMode() ? 0 : 0.03, p_tools: r?.tools ?? [], p_flags: failed ? [failed] : r?.flags ?? [],
       }).then(() => undefined, () => undefined);

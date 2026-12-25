@@ -122,16 +122,17 @@ export async function deleteStep(form: FormData) {
   done();
 }
 
-// Offers on a sale. Net to seller is the price less concessions and estimated costs.
+// Offers on a sale. Net to seller is the price less concessions and estimated costs. With no estimate
+// of the costs there's no net either: a net without them would look too good.
 export async function addOffer(form: FormData) {
   const sb = await agentOnly();
   const price = money(form, "price");
   if (price == null) return;
   const concessions = money(form, "concessions") ?? 0;
-  const est = money(form, "est_costs") ?? 0;
+  const est = money(form, "est_costs");
   await sb.from("offers").insert({
     deal_id: text(form, "deal_id"), label: text(form, "label") || null, financing: text(form, "financing") || null,
-    price, concessions, est_costs: est, net_to_seller: price - concessions - est,
+    price, concessions, est_costs: est, net_to_seller: est == null ? null : price - concessions - est,
     earnest_money: money(form, "earnest_money"),
     inspection_days: Number(text(form, "inspection_days")) || null,
     close_on: text(form, "close_on") || null,

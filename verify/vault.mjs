@@ -10,7 +10,7 @@ import { as, openDb } from "./db.mjs";
 import { SERVICE } from "./supabase.mjs";
 
 const src = new URL("../src/", import.meta.url);
-const ANN = { id: null }, HOME = "7 Cotton Test Ct, Madison, AL";
+const ANN = { id: null }, HOME = "7 Cotton Test Court, Huntsville, AL, USA";
 const PDF = Buffer.from("%PDF-1.7\nhello").toString("base64url");
 const AUTH = "mx.google.com; dkim=pass header.i=@email.dotloop.com header.s=s; dmarc=pass (p=REJECT) header.from=dotloop.com";
 
@@ -40,7 +40,7 @@ export async function vault({ base, db, supabase, out }) {
     ANN.id = (await db.query("select id from profiles where contact_id = '10000000-0000-4000-8000-00000000000a'")).rows[0].id;
     await db.query("update vault_mail_settings set refresh_token = 'r'");
     const before = await annSees();
-    share("m1", 111, ["Appraisal Report.pdf", "Survey of the property at 7 Cotton Test Court Madison.pdf"]);
+    share("m1", 111, ["Seller's Disclosure.pdf", "Addendum with the survey of the property at 7 Cotton Test Court Huntsville.pdf"]);
     let run = await runVaultCheck(sb);
     check("papers from a new Dotloop deal wait", run.filed === 0 && run.waiting === 2, JSON.stringify(run));
     check("the client sees nothing new while they wait", String(await annSees()) === String(before), await annSees());
@@ -48,16 +48,24 @@ export async function vault({ base, db, supabase, out }) {
     const browser = await chromium.launch({ executablePath: await chromiumBin.executablePath(), args: chromiumBin.args, headless: true });
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
     await page.goto(`${base}/login`); await page.getByRole("button", { name: /open my crm/i }).click(); await page.waitForURL(/console/);
-    const shots = async (name) => { for (const [s, w, h] of [["phone", 390, 844], ["web", 1280, 800]]) { await page.setViewportSize({ width: w, height: h }); await page.screenshot({ path: join(out, `vault-${name}-${s}.png`) });
+    const shots = async (name, at) => { for (const [s, w, h] of [["phone", 390, 844], ["web", 1280, 800]]) { await page.setViewportSize({ width: w, height: h }); if (at) await page.locator(at).first().evaluate((e) => e.scrollIntoView({ block: "center" })); await page.screenshot({ path: join(out, `vault-${name}-${s}.png`) });
       check(`${name}, ${s}: nothing runs off the side`, await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)); } };
-    const tap = async (name) => { await page.getByRole("button", { name }).first().click(); await page.waitForLoadState("networkidle"); await page.reload(); };
+    const tap = async (name) => { await page.getByRole("button", { name, exact: typeof name === "string" }).first().click(); await page.waitForLoadState("networkidle"); await page.reload(); };
     await shots("asking");
     check("Today names the deal they'd go to", await page.getByText("7 Cotton Test Ct").first().isVisible());
     await tap(/yes, i shared them/i);
     run = await runVaultCheck(sb);
     check("after his yes they file and the client sees them", run.waiting === 0 && (await annSees()).length === before.length + 2, JSON.stringify(run));
-    share("m2", 111, ["Repair List.pdf"]); run = await runVaultCheck(sb);
+    share("m2", 111, ["Repair Addendum.pdf"]); run = await runVaultCheck(sb);
     check("the next paper from that deal needs no yes", run.filed > 0 && run.waiting === 0, JSON.stringify(run));
+    // Zack has the buyer (Ben) and the seller (Ann) at this home, and this paper's name doesn't say whose it is.
+    const had = await annSees(), bens = async () => (await db.query("select label from deal_documents where deal_id = '20000000-0000-4000-8000-00000000000b'")).rows.map((r) => r.label);
+    share("m2b", 111, ["Appraisal Report.pdf"]); run = await runVaultCheck(sb);
+    check("a paper that could be either side's waits", run.filed === 0 && run.waiting === 1, JSON.stringify(run));
+    await page.reload(); await shots("whose-paper", ".side-pick");
+    await tap("Buyer"); check("Today shows the side he picked", await page.locator('.side-pick [aria-pressed="true"]').innerText() === "Buyer");
+    run = await runVaultCheck(sb);
+    check("then it files to that side only", run.filed === 1 && (await bens()).includes("Appraisal Report") && String(await annSees()) === String(had), JSON.stringify(run));
     share("m3", 222, ["Wire Instructions.pdf"]); run = await runVaultCheck(sb);
     check("a stranger's Dotloop deal for the same home waits", run.filed === 0 && run.waiting === 1, JSON.stringify(run));
     await page.reload(); await shots("look-twice");

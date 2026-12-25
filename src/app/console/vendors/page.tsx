@@ -1,23 +1,25 @@
 import { requireAgent } from "@/lib/supabase-server";
+import { everyRow } from "@/lib/every-row";
 import { guessCategory, VENDOR_CATEGORIES } from "@/lib/vendors";
 import { removeVendor, saveVendor, setVendorActive } from "./actions";
 
 type Row = { id: string; contact_id: string; category: string; blurb: string | null; active: boolean; contacts: { name: string; company: string | null; phone: string | null; email: string | null } | null };
+type Candidate = { id: string; name: string; company: string | null; type: string | null; phone: string | null; email: string | null };
 type Tap = { vendor_id: string; action: string; at: string };
 
 // Vendors: who Zack recommends to clients, and who clients actually reach out to.
 export default async function VendorsPage() {
   const { sb } = await requireAgent();
   const since = new Date(Date.now() - 90 * 86400000).toISOString();
-  const [{ data: vendors }, { data: taps }, { data: candidates }] = await Promise.all([
+  const [{ data: vendors }, taps, candidates] = await Promise.all([
     sb.from("recommended_vendors").select("id, contact_id, category, blurb, active, contacts(name, company, phone, email)").order("category").order("sort"),
-    sb.from("vendor_taps").select("vendor_id, action, at").gte("at", since).order("at", { ascending: false }).limit(5000),
-    sb.from("contacts").select("id, name, company, type, phone, email").in("type", ["Lender", "Title / Attorney", "Business"]).order("type").order("name"),
+    everyRow<Tap>(() => sb.from("vendor_taps").select("vendor_id, action, at").gte("at", since).order("at", { ascending: false }).order("id")),
+    everyRow<Candidate>(() => sb.from("contacts").select("id, name, company, type, phone, email").in("type", ["Lender", "Title / Attorney", "Business"]).order("type").order("name").order("id")),
   ]);
   const rows = (vendors ?? []) as unknown as Row[];
   const on = new Set(rows.map((r) => r.contact_id));
-  const tapsFor = (id: string) => ((taps ?? []) as Tap[]).filter((t) => t.vendor_id === id);
-  const left = (candidates ?? []).filter((c) => !on.has(c.id));
+  const tapsFor = (id: string) => taps.filter((t) => t.vendor_id === id);
+  const left = candidates.filter((c) => !on.has(c.id));
 
   return (
     <>

@@ -20,5 +20,5 @@ export function ContractLine({ kind, id, status, dealId, dealOpen, canStart }: {
   }
   if (dealId && (status === "Sold" || status === "Bought")) return <p className="muted">Closed. <a href={`/console/deals?show=closed&open=${dealId}#deal-${dealId}`}>See the deal</a></p>;
   if (!canStart) return null;
-  return <div className="inline-actions contract">{start(false, status === "Pending" || status === "Under contract" ? "Start its deal" : kind === "listing" ? "Mark under contract" : "Offer accepted")}<span className="muted">Starts the deal with {kind === "listing" ? "the sellers" : "this buyer and their household"} on it. Nothing is sent.</span></div>;
+  return <div className="inline-actions contract">{start(false, status === "Pending" || status === "Under contract" ? "Start its deal" : kind === "listing" ? "Mark under contract" : "Offer accepted")}<span className="muted">Starts the deal with {kind === "listing" ? "the sellers" : "this buyer"} on it. Nothing is sent.</span></div>;
 }

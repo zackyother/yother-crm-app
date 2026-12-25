@@ -27,9 +27,9 @@ export async function autoInviteOnOptIn(db: SupabaseClient, contactId: string): 
 
   const { count: invited } = await db.from("client_invites")
     .select("id", { count: "exact", head: true }).eq("contact_id", contactId).eq("status", "sent");
-  if (invited) return "already invited";
-
   const e164 = toE164(c.phone ?? "");
+  // Already invited, but this YES may come from a new number: their sign-in follows it.
+  if (invited) { if (e164) await ensureClientLogin(db, c.id, e164, null); return "already invited"; }
   if (!e164) return "no mobile number";
 
   // Name the home with a real street address (a sale before a purchase still searching).

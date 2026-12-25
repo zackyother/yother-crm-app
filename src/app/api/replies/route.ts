@@ -23,14 +23,15 @@ export async function GET(req: Request) {
     .select("id,contact_id,direction,body,created_at,status,contacts(name)")
     .eq("direction", "in").not("contact_id", "is", null).gte("created_at", since)
     .order("created_at", { ascending: false }).limit(50);
-  const { data: drafts } = await db.from("reply_drafts").select("message_id").in("status", ["pending", "sent"]);
+  const { data: drafts } = await db.from("reply_drafts").select("message_id").in("status", ["pending", "sent"]).gte("created_at", since);
   const drafted = new Set((drafts ?? []).map((d) => d.message_id));
   const waiting: unknown[] = [];
   const seen = new Set<string>();
   for (const m of (inbound ?? []) as unknown as (Msg & { contacts: { name: string } | null })[]) {
     // Only the newest unanswered text per client, and skip opt-in/opt-out keywords.
-    if (seen.has(m.contact_id!) || drafted.has(m.id)) continue;
+    if (seen.has(m.contact_id!)) continue;
     seen.add(m.contact_id!);
+    if (drafted.has(m.id)) continue; // the newest one has its draft; never go back to an older one
     if (/^\s*(yes|start|stop|unsubscribe|cancel|end|quit|help|info)\s*$/i.test(m.body ?? "")) continue;
     const { data: thread } = await db.from("messages").select("direction,body,created_at")
       .eq("contact_id", m.contact_id!).neq("status", "scheduled").order("created_at", { ascending: false }).limit(10);
