@@ -104,6 +104,7 @@ ok((await tool("read_document", { id: "10000000-0000-4000-8000-000000000000" }, 
 is(opened.length, 1);
 for (const name of ["my_page", "my_documents", "read_document"]) ok(!(await tool(name, { id: "10000000-0000-4000-8000-000000000000" }, ctx({ contactId: null }))).raw.includes("Maple"), "the agent's own sign-in reads no client");
 ok((await tool("write_to_agent", { kind: "question", message: "Can I back out?" })).r.shown_to_client.includes("NOT been sent"));
+is([(await tool("write_to_agent", { message: "Is it still open?" }, { ...ctx(), home: "a" })).c.draft.address, (await tool("write_to_agent", { message: "Hi" })).c.draft.address], ["10 Oak St, Madison", null], "a note from a home's page is about that home");
 ok((await tool("delete_everything", {})).r.is_error);
 ok(!JSON.stringify(TOOLS).match(/race|religio|famil|school|crime|safe/i), "no tool can filter by people, schools or safety");
 

@@ -40,11 +40,11 @@ a.as-home { display:grid; grid-template-columns:92px 1fr; gap:12px; align-items:
 .as-home-t { display:flex; flex-direction:column; min-width:0; font-size:13px; line-height:1.4; } .as-home-t > span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .as-home-t > span:last-of-type { color:var(--muted); }
 .as-home-t b { font-size:16px; font-family:var(--font-display), sans-serif; display:flex; align-items:center; gap:8px; } .as-home-t em { font:700 10px/1 var(--font-body), sans-serif; color:#6B5400; background:#FFF3C4; border-radius:5px; padding:4px 6px; } .as-home-t small { font-size:11px; color:var(--muted); }
 .as-acts { display:flex; flex-wrap:wrap; gap:8px; padding:10px 12px 12px; border-top:1px solid var(--line2); } .as-acts:empty { display:none; }
-.as-btn, .as-btn2 { flex:1 1 auto; display:flex; align-items:center; justify-content:center; min-height:44px; padding:0 14px; border-radius:11px; font-size:14px; font-weight:700; text-align:center; }
+.as-btn, .as-btn2 { flex:1 1 auto; display:flex; gap:6px; align-items:center; justify-content:center; min-height:44px; padding:0 14px; border-radius:11px; font-size:14px; font-weight:700; text-align:center; }
 a.as-btn, button.as-btn { background:var(--accent); color:#fff; } a.as-btn:hover, button.as-btn:hover:not(:disabled) { background:var(--accent-dark); }
 a.as-btn2, button.as-btn2 { background:var(--card); color:var(--accent-ink); border:1.5px solid var(--line); } a.as-btn2:hover, button.as-btn2:hover:not(:disabled) { background:var(--tint); }
 .as-draft { border:1px solid var(--line); border-radius:14px; overflow:hidden; } .as-draft label { margin:0; padding:11px 12px 0; display:block; font-size:13px; font-weight:600; color:var(--ink); }
-.as-draft textarea { margin:8px 0 10px; font-size:16px; min-height:88px; } .as-draft .err { margin:0; padding:0 12px 8px; font-size:13px; }
+.as-draft textarea { font-weight:400; margin:8px 0 10px; font-size:16px; min-height:88px; } .as-draft .err { margin:0; padding:0 12px 8px; font-size:13px; }
 .as-sent { font-weight:600; color:var(--green); }
 .as-ask { margin:0; display:flex; align-items:flex-end; gap:8px; padding:10px 12px calc(12px + env(safe-area-inset-bottom)); border-top:1px solid var(--line2); background:var(--card); }
 .as-ask textarea { flex:1; margin:0; min-height:46px; max-height:132px; padding:11px 14px; border-radius:23px; font-size:16px; line-height:1.4; resize:none; background:var(--bg); border:1.5px solid var(--line); color:var(--ink); }
