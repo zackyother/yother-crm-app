@@ -5,10 +5,9 @@ import { requireAgent } from "@/lib/supabase-server";
 const done = () => { revalidatePath("/console"); revalidatePath("/console/deals"); revalidatePath("/deal"); };
 
 // Share (with Zack's wording), keep private, or put back to unread. Nothing is texted.
-export async function reviewFeedback(form: FormData) {
+export async function reviewFeedback(review: string, form: FormData) {
   const { sb, agent } = await requireAgent();
   if (!agent) throw new Error("Not allowed");
-  const review = String(form.get("review") ?? "");
   if (!["new", "shared", "hidden"].includes(review)) throw new Error("Pick share or keep private");
   const { error } = await sb.rpc("review_showing_feedback", { p_showing: String(form.get("id") ?? ""), p_review: review, p_comment: String(form.get("comment") ?? "") });
   if (error) throw new Error(error.message);

@@ -29,23 +29,23 @@ export function FeedbackReview({ s, address }: { s: ShowingRow; address?: string
       <p className="sf-ans">{answers(f)}</p>
       {f.comment ? <blockquote>{f.comment}</blockquote> : <p className="muted">No comment, just the answers above.</p>}
       {f.review === "shared" ? (
-        <form action={reviewFeedback} className="sf-act">
+        <form action={reviewFeedback.bind(null, "new")} className="sf-act">
           <input type="hidden" name="id" value={s.id} />
           <p className="sf-state">{f.seller_comment ? <>The seller sees: &ldquo;{f.seller_comment}&rdquo;</> : "The seller sees the answers, with no comment."}</p>
-          <button className="link" name="review" value="new">Take it back</button>
+          <button className="link">Take it back</button>
         </form>
       ) : f.review === "hidden" ? (
-        <form action={reviewFeedback} className="sf-act">
+        <form action={reviewFeedback.bind(null, "new")} className="sf-act">
           <input type="hidden" name="id" value={s.id} />
           <p className="sf-state">Private. The seller doesn&rsquo;t see that feedback came in.</p>
-          <button className="link" name="review" value="new">Look again</button>
+          <button className="link">Look again</button>
         </form>
       ) : (
-        <form action={reviewFeedback}>
+        <form>
           <input type="hidden" name="id" value={s.id} />
           {wary && <p className="sf-warn">This may say something private about the buyer, so the box below starts empty. Write it without that part, or share just the answers.</p>}
           <label>What the seller will read<textarea name="comment" rows={3} maxLength={1500} defaultValue={wary ? "" : f.comment ?? ""} placeholder="Leave this empty to share only the answers" /></label>
-          <div className="sf-act"><button name="review" value="shared">Share with seller</button><button className="secondary" name="review" value="hidden">Keep private</button></div>
+          <div className="sf-act"><button formAction={reviewFeedback.bind(null, "shared")}>Share with seller</button><button className="secondary" formAction={reviewFeedback.bind(null, "hidden")}>Keep private</button></div>
         </form>
       )}
     </li>
