@@ -23,6 +23,7 @@ export type Ctx = {
   contactId: string | null;     // null for the agent's own sign-in: home search only
   current: Criteria;            // the search on the client's screen, kept in step
   hide: string[];               // homes the client passed on
+  home?: string;                // the home whose page they are on
   homesOpen: boolean;
   sources: Source[];
   known: string[];              // everything a tool returned, for checking the reply
@@ -269,8 +270,10 @@ async function writeToAgent(ctx: Ctx, input: Record<string, unknown>) {
   const body = String(input.message ?? "").trim().slice(0, 900);
   if (!body) return { error: "Write the note first." };
   let listingKey: string | null = null, address: string | null = null;
-  if (typeof input.home_id === "string" && input.home_id) {
-    const { data: l } = await ctx.db.from("listings").select("listing_key,unparsed_address,city,internet_address_display_yn").eq("listing_key", input.home_id.slice(0, 80)).maybeSingle();
+  // On a home's own page, a note is about that home unless it names another.
+  const about = typeof input.home_id === "string" && input.home_id ? input.home_id : ctx.home;
+  if (about) {
+    const { data: l } = await ctx.db.from("listings").select("listing_key,unparsed_address,city,internet_address_display_yn").eq("listing_key", about.slice(0, 80)).maybeSingle();
     if (l) { listingKey = l.listing_key; address = shownAddress(l); }
   }
   ctx.draft = { kind: input.kind === "tour" ? "tour" : "question", body, listingKey, address };

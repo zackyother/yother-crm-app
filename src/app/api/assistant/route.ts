@@ -54,7 +54,7 @@ export async function POST(req: Request) {
   const line = (k: string) => { const h = cards.find((x) => x.listing_key === k); return h && (h.source === "sample" || settings.share_listings) ? { id: k, home: shownAddress(h) } : null; };
 
   const ctx: Ctx = {
-    db: sb, settings, contactId, homesOpen: !!inventory, sources: [], known: [], papers: [], search: null, draft: null, used: [],
+    db: sb, settings, contactId, homesOpen: !!inventory, sources: [], known: [], papers: [], search: null, draft: null, used: [], home: homeKey || undefined,
     current: criteriaFrom(Object.fromEntries(new URLSearchParams(typeof body?.query === "string" ? body.query.slice(0, 1000) : "").entries())),
     hide: (passed ?? []).map((p) => p.listing_key),
   };
