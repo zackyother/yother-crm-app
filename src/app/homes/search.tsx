@@ -42,6 +42,7 @@ const I = {
   map: "M9 4l-6 2v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14",
   list: "M8 6h13M8 12h13M8 18h13M3 6h0M3 12h0M3 18h0",
   down: "M6 9l6 6 6-6",
+  camera: "M4 8a2 2 0 0 1 2-2h2l1.5-2.5h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z",
 };
 
 // The whole search screen. Everything a client picks lives in the address bar (shareable) and is
@@ -191,12 +192,13 @@ export default function HomeSearch(p: SearchProps) {
         {p.dashboard && <Link href="/" className="hs-dash">{p.dashboard}</Link>}
         <Link href="/" className="hs-brand"><span className="p-avatar sm" aria-hidden="true">ZY</span><span className="hs-brand-t">{p.dashboard && <span className="c-kicker">{p.dashboard}</span>}<b>Homes</b></span></Link>
         <div className="hs-row">
-          <form className="hs-search" onSubmit={searchArea} role="search">
+          <form className={`hs-search${p.inventoryEmpty ? "" : " has-cam"}`} onSubmit={searchArea} role="search">
             <Icon d={I.search} />
             <input value={text} onChange={(e) => setText(e.target.value)} placeholder="City, neighborhood or ZIP" aria-label="City, neighborhood or ZIP"
               list="hs-places" enterKeyHint="search" autoComplete="off" onBlur={() => { if ((text.trim() || undefined) !== c.area) searchArea(); }} />
             <datalist id="hs-places">{p.places.map((x) => <option key={x} value={x} />)}</datalist>
             {text && <button type="button" className="hs-x" aria-label="Clear the search box" onClick={() => { setText(""); update({ area: undefined }); }}>×</button>}
+            {!p.inventoryEmpty && <Link href="/homes/snap" className="hs-snap" aria-label="Take a picture of a home you're standing in front of" title="Snap a home"><Icon d={I.camera} size={19} /></Link>}
           </form>
           {p.canReact && (
             <button type="button" className={`hs-iconbtn${saved.length ? " on" : ""}`} aria-label={`Saved searches (${saved.length})`} onClick={() => setSheet("saved")}>

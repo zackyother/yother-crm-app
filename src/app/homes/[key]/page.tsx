@@ -8,7 +8,10 @@ import { Assistant } from "@/components/assistant";
 import { assistantInfo } from "@/lib/assistant/info";
 import { HomeCard } from "../home-card";
 import { money } from "../format";
-import { AskButtons, Gallery, MiniMap, Payment } from "./detail";
+import { actionWords } from "@/lib/snap";
+import { offerDeals, offerFor } from "@/lib/snap-context";
+import { who } from "@/lib/snap-wording";
+import { AskButtons, Gallery, MiniMap, MyPicture, Payment } from "./detail";
 
 // One home: photo gallery, the key facts, open houses, a payment estimate, where it is, similar
 // homes nearby, "Ask Zack about this home", and the listing credit and MLS disclaimer.
@@ -31,13 +34,17 @@ export default async function HomeDetail({ params, searchParams }: { params: Pro
   if (!l) notFound();
   const contactId = (profile?.contact_id as string | null) ?? null;
   const canReact = !!contactId && profile?.role !== "agent";
-  const [{ data: mine }, { data: similarRows }] = await Promise.all([
+  const [{ data: mine }, { data: similarRows }, { data: picture }, offerDealRows] = await Promise.all([
     contactId ? sb.from("listing_reactions").select("listing_key, reaction").eq("contact_id", contactId) : Promise.resolve({ data: [] as { listing_key: string; reaction: string }[] }),
     l.list_price && l.city
       ? sb.from("listings").select(LISTING_CARD_COLUMNS).eq("city", l.city).in("standard_status", ["Active", "Coming Soon"]).neq("listing_key", key)
           .gte("list_price", Math.round(l.list_price * 0.8)).lte("list_price", Math.round(l.list_price * 1.2)).limit(9)
       : Promise.resolve({ data: [] }),
+    canReact ? sb.from("home_pictures").select("id").eq("contact_id", contactId!).eq("listing_key", key).maybeSingle() : Promise.resolve({ data: null }),
+    offerDeals(sb, canReact ? contactId : null),
   ]);
+  const w = actionWords(l.standard_status), me = who(settings);
+  const offer = offerFor({ listing_key: l.listing_key, address: l.unparsed_address, agent: l.list_agent_full_name, office: l.list_office_name }, offerDealRows, settings, me, w.backup);
   const picks = new Map((mine ?? []).map((r) => [r.listing_key, r.reaction as "like" | "pass"]));
   const similar = ((similarRows ?? []) as unknown as ListingCard[]).filter((h) => picks.get(h.listing_key) !== "pass").slice(0, 6);
   await addOpenHouses(sb, similar);
@@ -110,6 +117,8 @@ export default async function HomeDetail({ params, searchParams }: { params: Pro
                 <div className="hd-facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
               </section>
 
+              {picture && <MyPicture id={picture.id as string} agent={me.agent} />}
+
               {helper && <Assistant info={helper} look="card" home={l.listing_key} />}
 
               {l.latitude && l.longitude && l.internet_address_display_yn && (
@@ -117,7 +126,8 @@ export default async function HomeDetail({ params, searchParams }: { params: Pro
               )}
             </div>
             <aside className="hd-side">
-              <AskButtons listingKey={l.listing_key} address={address} canAsk={!!contactId && profile?.role !== "agent"} sold={sold} reaction={picks.get(l.listing_key) ?? null} canReact={canReact} />
+              <AskButtons listingKey={l.listing_key} address={address} canAsk={!!contactId && profile?.role !== "agent"} sold={sold} reaction={picks.get(l.listing_key) ?? null} canReact={canReact}
+                offer={sold || offer.theirs ? null : { who: me, backup: w.backup, label: w.offer, notes: offer.notes, fine: offer.fine }} />
               {!sold && price && !land ? <Payment price={Number(price)} /> : null}
             </aside>
           </div>

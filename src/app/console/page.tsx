@@ -61,7 +61,7 @@ export default async function Today() {
           const form = /^(Sent you|Updated) their (property questionnaire|home wish list)/.test(q.body);
           return (
             <li key={q.id}>
-              <span><a href={`/console/contacts?id=${q.contact_id}`}>{who?.name ?? "Client"}</a> <span className="muted">{form ? "" : q.kind === "tour" ? "wants a tour" : "asked"}{q.address ? <> · {q.listing_key ? <a href={`/homes/${encodeURIComponent(q.listing_key)}`}>{q.address}</a> : q.address}</> : ""}</span><br /><span className="muted">{form ? <>{q.body} <Link href="/console/deals">Open Deals</Link></> : <>&ldquo;{q.body}&rdquo;</>}</span></span>
+              <span><a href={`/console/contacts?id=${q.contact_id}`}>{who?.name ?? "Client"}</a> <span className="muted">{form ? "" : q.kind === "tour" ? "wants a tour" : q.kind === "offer" ? <b>wants to start an offer</b> : "asked"}{q.address ? <> · {q.listing_key ? <a href={`/homes/${encodeURIComponent(q.listing_key)}`}>{q.address}</a> : q.address}</> : ""}</span><br /><span className="muted">{form ? <>{q.body} <Link href="/console/deals">Open Deals</Link></> : <>&ldquo;{q.body}&rdquo;</>}</span></span>
               <span className="muted">{showCentral(q.created_at)}</span>
               <form action={markQuestionHandled}><input type="hidden" name="id" value={q.id} /><button className="link">Done</button></form>
             </li>

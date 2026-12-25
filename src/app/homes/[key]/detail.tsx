@@ -4,6 +4,8 @@ import Link from "next/link";
 import "leaflet/dist/leaflet.css";
 import { setReaction } from "../actions";
 import { AskSheet } from "../search";
+import { OfferSheet } from "../offer-sheet";
+import { SNAP, type Who } from "@/lib/snap-wording";
 import { HeartIcon } from "../home-card";
 import { CREDIT, TILES } from "../search-map";
 
@@ -102,8 +104,9 @@ function Lightbox({ photos, start, address, onClose }: { photos: Photo[]; start:
 
 // "Ask Zack about this home" and "Request a tour": sticky at the bottom on a phone, in the side
 // column on a computer. Plus "Not for me", which tells Zack and hides the home from searches.
-export function AskButtons({ listingKey, address, canAsk, sold, reaction: r0, canReact }: { listingKey: string; address: string; canAsk: boolean; sold: boolean; reaction: "like" | "pass" | null; canReact: boolean }) {
-  const [sheet, setSheet] = useState<null | "question" | "tour">(null);
+// `offer` is null when there's nothing to offer on (sold, their own sale, or the home they're already buying).
+export function AskButtons({ listingKey, address, canAsk, sold, reaction: r0, canReact, offer }: { listingKey: string; address: string; canAsk: boolean; sold: boolean; reaction: "like" | "pass" | null; canReact: boolean; offer?: { who: Who; backup: boolean; label: string; notes: string[]; fine: string[] } | null }) {
+  const [sheet, setSheet] = useState<null | "question" | "tour" | "offer">(null);
   const [toast, setToast] = useState("");
   const [reaction, setR] = useState(r0);
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(""), 2600); };
@@ -116,7 +119,7 @@ export function AskButtons({ listingKey, address, canAsk, sold, reaction: r0, ca
   }
   return (
     <>
-      <div className="hd-cta">
+      <div className={`hd-cta${offer ? " has-offer" : ""}`}>
         {canAsk ? (<>
           <button type="button" className="hs-ghost" onClick={() => setSheet("question")}><span className="hd-lg">Ask Zack about this home</span><span className="hd-sm">Ask Zack</span></button>
           {!sold && <button type="button" onClick={() => setSheet("tour")}>Request a tour</button>}
@@ -124,11 +127,33 @@ export function AskButtons({ listingKey, address, canAsk, sold, reaction: r0, ca
           <a className="p-btn2" href={text(`Question about ${address}: `)}><span className="hd-lg">Ask Zack about this home</span><span className="hd-sm">Ask Zack</span></a>
           {!sold && <a className="p-btn" href={text(`I'd like to see ${address}. `)}>Request a tour</a>}
         </>)}
+        {offer && <button type="button" className="hd-offer" onClick={() => setSheet("offer")}>{offer.label}</button>}
         {canReact && <button type="button" className="hc-pass" onClick={pass}>{reaction === "pass" ? "Show this home again" : "Not for me"}</button>}
       </div>
-      {sheet && <AskSheet listingKey={listingKey} address={address} tour={sheet === "tour"} onClose={() => setSheet(null)} onSent={() => say("Sent. Zack will get back to you soon.")} />}
+      {sheet === "offer" && offer && <OfferSheet who={offer.who} canSend={canAsk} listingKey={listingKey} address={address} backup={offer.backup} notes={offer.notes} fine={offer.fine} onClose={() => setSheet(null)} onSent={() => say("Sent. Zack will get back to you soon.")} />}
+      {sheet && sheet !== "offer" && <AskSheet listingKey={listingKey} address={address} tour={sheet === "tour"} onClose={() => setSheet(null)} onSent={() => say("Sent. Zack will get back to you soon.")} />}
       {toast && <div className="hs-toast" role="status">{toast}</div>}
     </>
+  );
+}
+
+// The picture a client took in front of this home and chose to keep. Kept apart from the listing's photos.
+export function MyPicture({ id, agent }: { id: string; agent: string }) {
+  const [gone, setGone] = useState(false);
+  const [err, setErr] = useState("");
+  if (gone) return null;
+  async function drop() {
+    const res = await fetch(`/api/homes/picture/${id}`, { method: "DELETE" }).catch(() => null);
+    if (res?.ok) setGone(true); else setErr(SNAP.offline);
+  }
+  return (
+    <section className="p-card sn-saved">
+      <h2>{SNAP.yours}</h2>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/api/homes/picture/${id}`} alt="The picture you took of this home" loading="lazy" />
+      <div className="p-row"><span className="p-sub">Only you and {agent} can see this.</span><button type="button" className="link" onClick={drop}>{SNAP.remove}</button></div>
+      {err && <p className="err" role="alert">{err}</p>}
+    </section>
   );
 }
 

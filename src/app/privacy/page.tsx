@@ -16,6 +16,8 @@ export default function Privacy() {
         <li>Your text sign-up: the date, the consent wording you agreed to, and your YES or STOP replies.</li>
         <li>Messages you send us by text or through your client page.</li>
         <li>How you use your client page while you&rsquo;re signed in, such as when you visit and which screens, homes and documents you open. We keep this for up to one year.</li>
+        <li>Your phone&rsquo;s location, only when you ask us to find the home you&rsquo;re standing in front of. Your phone sends us the general area, not your exact spot, and we don&rsquo;t save it.</li>
+        <li>A picture you take of a home, only if you choose to keep it. We remove details hidden in the file, such as where and when it was taken. You and Zack can see it, and you can delete it anytime.</li>
         <li>What you ask the AI assistant, if you choose to use it. We don&rsquo;t save the chat. We do keep a count of messages and what they cost.</li>
       </ul>
 
