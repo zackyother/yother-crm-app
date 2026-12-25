@@ -2,7 +2,8 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { criteriaFrom, criteriaToQuery, describeCriteria, HOME_TYPES, SORTS, type Bounds, type Criteria, type ListingCard, type Pin } from "@/lib/mls";
+import { criteriaFrom, criteriaToQuery, describeCriteria, FEATURES, HOME_TYPES, SORTS, type Bounds, type Criteria, type ListingCard, type Pin } from "@/lib/mls";
+import { AskIcon, AssistantPanel, type AssistantInfo } from "@/components/assistant";
 import { HomeCard } from "./home-card";
 import { askZack, deleteSearch, markSearchSeen, rememberSearch, saveSearch, setReaction, type SavedSearch } from "./actions";
 
@@ -28,6 +29,7 @@ export type SearchProps = {
   idxFooter: React.ReactNode;
   tabs: React.ReactNode;
   theme?: string;
+  assistant: AssistantInfo | null;   // null when it's switched off: the page is the same without it
 };
 
 const Icon = ({ d, size = 18 }: { d: string; size?: number }) => (
@@ -63,6 +65,10 @@ export default function HomeSearch(p: SearchProps) {
   const [text, setText] = useState(p.initial.c.area ?? "");
   const [welcome, setWelcome] = useState(p.welcome);
   const [fitKey, setFitKey] = useState("start");
+  const [asking, setAsking] = useState(false);
+  const closeAsk = useCallback(() => setAsking(false), []);
+  // A search the assistant set: the same filters a person would tap, so they can change any of them.
+  const applySearch = useCallback((q: string) => { const next = criteriaFrom(Object.fromEntries(new URLSearchParams(q).entries())); setText(next.area ?? ""); setSelected(null); setC(next); }, []);
   const [, start] = useTransition();
   const first = useRef(true);
   const ctl = useRef<AbortController | null>(null);
@@ -73,7 +79,7 @@ export default function HomeSearch(p: SearchProps) {
   const qs = query.toString();
   const liked = useMemo(() => new Set(Object.entries(picks).filter(([, r]) => r === "like").map(([k]) => k)), [picks]);
   const likedCount = liked.size;
-  const filterCount = [c.minPrice || c.maxPrice, c.beds || c.baths, c.types?.length, c.minSqft || c.minLot || c.minYear || c.days || c.open || c.cut || (c.status && c.status !== "")].filter(Boolean).length;
+  const filterCount = [c.minPrice || c.maxPrice, c.beds || c.baths, c.types?.length, c.minSqft || c.minLot || c.minYear || c.days || c.open || c.cut || c.features?.length || (c.status && c.status !== "")].filter(Boolean).length;
 
   const say = (m: string) => { setToast(m); setTimeout(() => setToast(""), 2600); };
 
@@ -175,7 +181,7 @@ export default function HomeSearch(p: SearchProps) {
   const priceLabel = c.minPrice || c.maxPrice ? describeCriteria({ minPrice: c.minPrice, maxPrice: c.maxPrice }) : "Price";
   const roomsLabel = c.beds || c.baths ? [c.beds && `${c.beds}+ bd`, c.baths && `${c.baths}+ ba`].filter(Boolean).join(", ") : "Beds & baths";
   const typeLabel = c.types?.length ? (c.types.length === 1 ? HOME_TYPES.find((t) => t.key === c.types![0])?.label : `${c.types.length} home types`) : "Home type";
-  const moreCount = [c.minSqft, c.minLot, c.minYear, c.days, c.open, c.cut, c.status].filter(Boolean).length;
+  const moreCount = [c.minSqft, c.minLot, c.minYear, c.days, c.open, c.cut, c.status, ...(c.features ?? [])].filter(Boolean).length;
 
   return (
     <div className="p-shell hs" data-view={view} data-theme={p.theme}>
@@ -197,6 +203,7 @@ export default function HomeSearch(p: SearchProps) {
           )}
         </div>
         <div className="hs-chips" role="toolbar" aria-label="Filters">
+          {p.assistant && <button type="button" className="hs-chip as-chip" aria-haspopup="dialog" aria-expanded={asking} onClick={() => setAsking((o) => !o)}><AskIcon size={17} />{p.assistant.words.chip}</button>}
           <button type="button" className={`hs-chip${c.minPrice || c.maxPrice ? " on" : ""}`} onClick={() => setSheet("price")}>{priceLabel}<Icon d={I.down} size={14} /></button>
           <button type="button" className={`hs-chip${c.beds || c.baths ? " on" : ""}`} onClick={() => setSheet("rooms")}>{roomsLabel}<Icon d={I.down} size={14} /></button>
           <button type="button" className={`hs-chip${c.types?.length ? " on" : ""}`} onClick={() => setSheet("type")}>{typeLabel}<Icon d={I.down} size={14} /></button>
@@ -267,10 +274,11 @@ export default function HomeSearch(p: SearchProps) {
           onChange={update} onClose={() => setSheet(null)}
           onOpenSaved={(s) => { setText(criteriaFrom(Object.fromEntries(new URLSearchParams(s.query))).area ?? ""); setC(criteriaFrom(Object.fromEntries(new URLSearchParams(s.query)))); setSaved((cur) => cur.map((x) => (x.id === s.id ? { ...x, isNew: 0 } : x))); markSearchSeen(s.id).catch(() => null); setSheet(null); }}
           onDeleteSaved={(s) => { setSaved((cur) => cur.filter((x) => x.id !== s.id)); deleteSearch(s.id).catch(() => null); }}
-          onReset={() => setC((cur) => ({ area: cur.area, bounds: cur.bounds, sort: cur.sort, ...(sheet === "price" ? { beds: cur.beds, baths: cur.baths, types: cur.types, minSqft: cur.minSqft, minLot: cur.minLot, minYear: cur.minYear, days: cur.days, open: cur.open, cut: cur.cut, status: cur.status } : sheet === "rooms" ? { minPrice: cur.minPrice, maxPrice: cur.maxPrice, types: cur.types, minSqft: cur.minSqft, minLot: cur.minLot, minYear: cur.minYear, days: cur.days, open: cur.open, cut: cur.cut, status: cur.status } : sheet === "type" ? { minPrice: cur.minPrice, maxPrice: cur.maxPrice, beds: cur.beds, baths: cur.baths, minSqft: cur.minSqft, minLot: cur.minLot, minYear: cur.minYear, days: cur.days, open: cur.open, cut: cur.cut, status: cur.status } : { minPrice: cur.minPrice, maxPrice: cur.maxPrice, beds: cur.beds, baths: cur.baths, types: cur.types }) }))} />
+          onReset={() => setC((cur) => ({ area: cur.area, bounds: cur.bounds, sort: cur.sort, ...(sheet === "price" ? { beds: cur.beds, baths: cur.baths, types: cur.types, minSqft: cur.minSqft, minLot: cur.minLot, minYear: cur.minYear, days: cur.days, open: cur.open, cut: cur.cut, features: cur.features, status: cur.status } : sheet === "rooms" ? { minPrice: cur.minPrice, maxPrice: cur.maxPrice, types: cur.types, minSqft: cur.minSqft, minLot: cur.minLot, minYear: cur.minYear, days: cur.days, open: cur.open, cut: cur.cut, features: cur.features, status: cur.status } : sheet === "type" ? { minPrice: cur.minPrice, maxPrice: cur.maxPrice, beds: cur.beds, baths: cur.baths, minSqft: cur.minSqft, minLot: cur.minLot, minYear: cur.minYear, days: cur.days, open: cur.open, cut: cur.cut, features: cur.features, status: cur.status } : { minPrice: cur.minPrice, maxPrice: cur.maxPrice, beds: cur.beds, baths: cur.baths, types: cur.types }) }))} />
       )}
       {sheet === "ask" && <AskSheet listingKey={null} address={null} onClose={() => setSheet(null)} onSent={() => say("Sent. Zack will get back to you soon.")} />}
       {toast && <div className="hs-toast" role="status">{toast}</div>}
+      {p.assistant && <AssistantPanel info={p.assistant} open={asking} onClose={closeAsk} query={qs} total={total} onSearch={applySearch} />}
       {p.tabs}
     </div>
   );
@@ -405,6 +413,13 @@ function FilterSheet({ kind, c, total, loading, showSold, saved, onChange, onClo
             </div>
             <label className={`hs-toggle${c.open ? " on" : ""}`}><input type="checkbox" checked={!!c.open} onChange={(e) => onChange({ open: e.target.checked || undefined })} />Open houses only</label>
             <label className={`hs-toggle${c.cut ? " on" : ""}`}><input type="checkbox" checked={!!c.cut} onChange={(e) => onChange({ cut: e.target.checked || undefined })} />Price cuts only</label>
+            <div className="hs-group"><h3>Features</h3>
+              <div className="hs-quick hs-feats" role="group" aria-label="Features">{FEATURES.map((f) => {
+                const on = !!c.features?.includes(f.key);
+                return <button key={f.key} type="button" className={on ? "on" : ""} aria-pressed={on} onClick={() => { const next = on ? c.features!.filter((k) => k !== f.key) : [...(c.features ?? []), f.key]; onChange({ features: next.length ? next : undefined }); }}>{f.label}</button>;
+              })}</div>
+              <p className="p-sub">Finds homes whose description mentions it.</p>
+            </div>
           </>)}
           {kind === "saved" && (saved.length ? saved.map((s) => (
             <div key={s.id} className="hs-saved">

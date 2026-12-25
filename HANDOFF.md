@@ -73,7 +73,7 @@ Zack asked for an owner-only view so every change is checked before clients see 
 - Feed plug-in: Vercel env `MLS_API_TOKEN` (or `MLS_TOKEN_URL`, `MLS_CLIENT_ID`, `MLS_CLIENT_SECRET`), feed address on Console > MLS feed, flip the switch. Hourly cron `/api/cron/mls-sync` (RESO Web API, incremental by ModificationTimestamp, Media expanded, OpenHouse). Brokerage credit + disclaimer are settings.
 - Client Homes tab (`/homes`, `/homes/[key]`): list + map (Leaflet, OpenStreetMap tiles), filters, like/pass, saved searches, listing credit, disclaimer, last updated. Sold homes hidden unless `show_sold` is on. A client always sees the listing tied to their own deal or tour list.
 - 18 sample listings on staging (`supabase/seed/staging_sample_listings.sql` + the two deal homes); remove with Console > MLS feed > Remove sample homes.
-- AI assistant hooks: `src/lib/assistant.ts` (find_homes, recent_sales), not wired to a model.
+- AI assistant hooks: replaced Dec 24 by `src/lib/assistant/` (see "Page assistant").
 - Saved-search alert texts are not sent yet (needs Twilio approval and Zack's yes).
 
 ## Dec 19: private document folder per deal (staging only)
@@ -245,3 +245,19 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Privacy page: two new lines (what's collected, why) + date. They go live with the rest.
 - Dec 24, 18:58 UTC LIVE (Zack: "Put it live"): 0031 on the real database, merged to main, pinned CRM page updated. Counting starts from then; sign-ins, vendor taps and questions before it still show because they were already kept.
 - Staging sample rows: supabase/seed/staging_client_activity_sample.sql.
+
+## Dec 24: Page assistant (test site only)
+- Zack: "Can we have some type of chatbot pwered by Claude in the portal for clients?", "They should be able to tweak filters", "clean and not clunky... something they see they ahve but not forced to use", "Maybe even a bot for their page in general". And: "I'd also like to sell a packaged version to brokerages / agents".
+- One optional assistant. Homes: a "Describe your home" chip in the filter row. Dashboard and answers: an "Ask" button. Home page: a card. It never opens by itself. It sets the same search and filters the screen uses (`toCriteria` in `tools.ts` -> `Criteria`), so a filter changed by hand is what the next message starts from.
+- `src/lib/assistant/`: `settings.ts` (who it works for, limits), `wording.ts` (every fixed line a client can read), `prompt.ts` (standing instructions), `tools.ts` (what it can look up), `rules.ts` (checks that don't rely on the AI), `run.ts` (one message from start to finish), `model.ts` (Claude, prices), `practice.ts` (stand-in replies, test site without a key only). API: `/api/assistant`. Screen: `src/components/assistant.tsx`. Agent's page: Console > Page assistant.
+- What it can reach: everything goes through the signed-in client's own database access, so hidden papers, other clients and Zack's notes aren't there to find. The agent's own sign-in gets home search only (it could otherwise read every client).
+- Fair housing: `areaTopics` spots questions about people, safety, schools and worship and the app adds one standard line, the same for everyone. `steers` pulls any reply that starts rating an area. No tool can filter by any of it. Listing descriptions are cleaned of such lines before the AI sees them.
+- Contract meaning, price advice, legal and lending: it prepares a note to Zack that the client edits and sends (`askZack`). Nothing sends by itself.
+- Chats aren't saved. They sit in the browser tab (sessionStorage). `assistant_usage` keeps counts, tokens, cost and which check stepped in, per client, never words.
+- Limits: 8 messages a minute and 40 a day per client, 2,000 messages and $25 a month for the site. All in `assistant_settings`.
+- Two switches, off by default: `read_documents` (paper wording may go to the AI) and `share_listings` (MLS listing details may go to the AI; sample homes always can). Confirm with ValleyMLS/Bridge in writing before the second. Coming Soon homes: check that too.
+- Needs `ANTHROPIC_API_KEY` in Vercel (Preview, branch staging, for the test site). Without it the test site shows clearly labeled practice replies and the live site shows no assistant at all.
+- Migration 0033_page_assistant.sql: staging only.
+- Checks: `node --experimental-strip-types scripts/check-assistant.mjs` (pretend database and scripted replies, no network). It has never been run against the real AI: do that first once the key is in.
+- Privacy page: two lines drafted. They go live with the rest, after Zack reads them.
+- Going live (only on Zack's yes): 0033 on the real DB, merge to main, key in Vercel Production, then turn it on in Console > Page assistant.

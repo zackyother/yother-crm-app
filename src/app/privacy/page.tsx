@@ -16,6 +16,7 @@ export default function Privacy() {
         <li>Your text sign-up: the date, the consent wording you agreed to, and your YES or STOP replies.</li>
         <li>Messages you send us by text or through your client page.</li>
         <li>How you use your client page while you&rsquo;re signed in, such as when you visit and which screens, homes and documents you open. We keep this for up to one year.</li>
+        <li>What you ask the AI assistant, if you choose to use it. We don&rsquo;t save the chat. We do keep a count of messages and what they cost.</li>
       </ul>
 
       <h2>How we use it</h2>
@@ -34,6 +35,7 @@ export default function Privacy() {
       <h2>Who else sees your information</h2>
       <ul>
         <li>Companies that run this website and deliver our texts (website hosting, database and text message services), only so they can provide that service.</li>
+        <li>Anthropic, the company whose AI service (Claude) writes the assistant&rsquo;s answers. When you use the assistant, it receives your question and the details looked up to answer it, such as your dates or the wording of a document you ask about. Anthropic says it deletes these within 30 days in most cases and doesn&rsquo;t use them to train its AI. If you don&rsquo;t use the assistant, nothing is sent.</li>
         <li>People involved in your transaction when it&rsquo;s needed to complete it, such as Capstone Realty, your lender, the title company, inspectors and the other agent. This never includes your text sign-up or consent.</li>
         <li>Anyone the law requires us to share it with.</li>
       </ul>

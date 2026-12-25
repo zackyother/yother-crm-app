@@ -208,7 +208,7 @@ async function syncOpenHouses(db: SupabaseClient, s2: MlsSettings, base: string,
   if (keep.length) await db.from("open_houses").upsert(keep);
 }
 
-// ---- Search (used by the Homes tab and, later, the AI assistant) ------------------------
+// ---- Search (used by the Homes tab and the page assistant) ------------------------
 // One shape for a search, kept in the page address (so a search can be shared or bookmarked),
 // on the client's account (their last search, restored when they come back) and in saved searches.
 export const HOME_TYPES: { key: string; label: string }[] = [
@@ -227,12 +227,38 @@ export const SORTS: { key: string; label: string }[] = [
   { key: "lot", label: "Biggest lot" },
 ];
 
+// Things people ask for that the feed has no plain filter for yet (a garage, a fenced yard, one
+// level). Each one looks for those words in the listing's own description. It's a fixed list of
+// home features on purpose: nothing here can describe who lives in a place or how an area is rated.
+export const FEATURES: { key: string; label: string; words: string[] }[] = [
+  { key: "garage", label: "Garage", words: ["garage"] },
+  { key: "fence", label: "Fenced yard", words: ["fenced"] },
+  { key: "porch", label: "Porch, patio or deck", words: ["porch", "patio", " deck"] },
+  { key: "pool", label: "Pool", words: [" pool"] },
+  { key: "onelevel", label: "One level", words: ["one level", "one-level", "single level", "single-level", "one story", "one-story", "single story", "single-story"] },
+  { key: "mainbed", label: "Primary bedroom on main", words: ["primary suite on the main", "primary bedroom on the main", "primary on main", "primary on the main", "main level primary", "main-level primary", "master on main"] },
+  { key: "office", label: "Home office", words: ["office", " study"] },
+  { key: "bonus", label: "Bonus room", words: ["bonus room"] },
+  { key: "basement", label: "Basement", words: ["basement"] },
+  { key: "workshop", label: "Workshop", words: ["workshop", "workbench"] },
+  { key: "fireplace", label: "Fireplace", words: ["fireplace"] },
+  { key: "hardwood", label: "Hardwood floors", words: ["hardwood"] },
+  { key: "stone", label: "Quartz or granite counters", words: ["quartz", "granite"] },
+  { key: "gas", label: "Gas range", words: ["gas range", "gas cooktop", "gas stove"] },
+  { key: "newbuild", label: "New construction", words: ["new construction", "newly built"] },
+  { key: "culdesac", label: "Cul-de-sac", words: ["cul-de-sac", "cul de sac"] },
+  { key: "wooded", label: "Wooded lot", words: ["wooded", "mature trees"] },
+  { key: "water", label: "On the water", words: ["lakefront", "waterfront", "riverfront"] },
+  { key: "stepfree", label: "Step-free or accessible features", words: ["step-free", "zero-step", "no-step", "wheelchair", "roll-in shower", "grab bars"] },
+];
+
 export type Bounds = { n: number; s: number; e: number; w: number };
 export type Criteria = {
   area?: string; minPrice?: number; maxPrice?: number; beds?: number; baths?: number;
   status?: string; sort?: string; picks?: string;
   types?: string[]; minSqft?: number; minLot?: number; minYear?: number; days?: number;
   open?: boolean; cut?: boolean; bounds?: Bounds;
+  features?: string[];                // keys from FEATURES; a home has to mention every one
   keys?: string[]; hide?: string[];   // set by the server only: a client's hearted homes, or homes they passed on
 };
 
@@ -240,6 +266,7 @@ const num = (v?: string | null) => (v != null && v !== "" && !Number.isNaN(Numbe
 
 export function criteriaFrom(sp: Record<string, string | undefined>): Criteria {
   const types = (sp.types ?? "").split(",").filter((t) => HOME_TYPES.some((h) => h.key === t));
+  const features = [...new Set((sp.feat ?? "").split(","))].filter((k) => FEATURES.some((f) => f.key === k));
   const b = (sp.bounds ?? "").split(",").map(Number);
   const bounds = b.length === 4 && b.every((x) => Number.isFinite(x)) && b[0] > b[1] && b[2] > b[3] ? { n: b[0], s: b[1], e: b[2], w: b[3] } : undefined;
   return {
@@ -247,6 +274,7 @@ export function criteriaFrom(sp: Record<string, string | undefined>): Criteria {
     beds: num(sp.beds), baths: num(sp.baths), status: sp.status || undefined, sort: sp.sort || undefined, picks: sp.picks || undefined,
     types: types.length ? types : undefined, minSqft: num(sp.sqft), minLot: num(sp.lot), minYear: num(sp.year), days: num(sp.days),
     open: sp.open === "1" || undefined, cut: sp.cut === "1" || undefined, bounds,
+    features: features.length ? features : undefined,
   };
 }
 
@@ -271,6 +299,7 @@ export function criteriaToQuery(c: Criteria) {
   if (c.days) q.set("days", String(c.days));
   if (c.open) q.set("open", "1");
   if (c.cut) q.set("cut", "1");
+  if (c.features?.length) q.set("feat", c.features.join(","));
   if (c.status) q.set("status", c.status);
   if (c.sort) q.set("sort", c.sort);
   if (c.bounds) q.set("bounds", [c.bounds.n, c.bounds.s, c.bounds.e, c.bounds.w].map((x) => x.toFixed(4)).join(","));
@@ -287,9 +316,12 @@ export function describeCriteria(c: Criteria) {
     c.baths ? `${c.baths}+ ba` : null,
     typeNames,
     c.minSqft ? `${c.minSqft.toLocaleString()}+ sq ft` : null,
+    c.minLot ? `${c.minLot}+ acres` : null,
+    c.minYear ? `Built ${c.minYear} or newer` : null,
     c.days ? `New in ${c.days} days` : null,
     c.open ? "Open houses" : null,
     c.cut ? "Price cuts" : null,
+    ...(c.features ?? []).map((k) => FEATURES.find((f) => f.key === k)?.label),
   ].filter(Boolean);
   return parts.length ? parts.join(" · ") : "All homes";
 }
@@ -343,6 +375,11 @@ function filtered(db: SupabaseClient, c: Criteria, columns: string, count?: "exa
   if (c.minYear) q = q.gte("year_built", c.minYear);
   if (c.days) q = q.gte("on_market_date", new Date(Date.now() - c.days * 86_400_000).toISOString().slice(0, 10));
   if (c.cut) q = q.eq("price_cut", true);
+  // Every feature must be mentioned (each .or() adds one more condition).
+  for (const k of c.features ?? []) {
+    const f = FEATURES.find((x) => x.key === k);
+    if (f) q = q.or(f.words.map((w) => `public_remarks.ilike.%${w}%`).join(","));
+  }
   if (c.bounds) q = q.lte("latitude", c.bounds.n).gte("latitude", c.bounds.s).lte("longitude", c.bounds.e).gte("longitude", c.bounds.w);
   if (c.hide?.length) q = q.not("listing_key", "in", `(${c.hide.map((k) => `"${k.replace(/"/g, "")}"`).join(",")})`);
   if (open) q = q.in("listing_key", open.concat("__none__"));
@@ -393,9 +430,10 @@ export async function countNewSince(db: SupabaseClient, c: Criteria, since: stri
   return count ?? 0;
 }
 
-// Older helper (AI assistant): a plain list.
-export async function searchListings(db: SupabaseClient, c: Criteria, limit = 60) {
-  return (await searchPage(db, c, 0, limit)).homes;
+// Just the number of matches (the assistant's "if you loosen this" suggestions).
+export async function countHomes(db: SupabaseClient, c: Criteria) {
+  const { count } = await filtered(db, c, "listing_key", "exact", await openKeys(db, c)).limit(1);
+  return count ?? 0;
 }
 
 // The address a client may see. MLS rules let a seller hide the street address online.

@@ -8,11 +8,12 @@ import { IdxFooter } from "@/components/idx";
 import { dashboardName } from "@/app/deal/card-bits";
 import { PortalTabs } from "@/components/portal-tabs";
 import { TrackView } from "@/components/track";
+import { assistantInfo } from "@/lib/assistant/info";
 import HomeSearch from "./search";
 import type { SavedSearch } from "./actions";
 
 type SP = Record<string, string | undefined>;
-const SEARCH_KEYS = ["area", "min", "max", "beds", "baths", "types", "sqft", "lot", "year", "days", "open", "cut", "status", "sort", "bounds", "picks"];
+const SEARCH_KEYS = ["area", "min", "max", "beds", "baths", "types", "sqft", "lot", "year", "days", "open", "cut", "feat", "status", "sort", "bounds", "picks"];
 
 export const metadata = { title: "Homes for sale · Zack Yother" };
 
@@ -79,6 +80,8 @@ export default async function Homes({ searchParams }: { searchParams: Promise<SP
   const hasDeal = !!deals?.length;
   const selling = !!deals?.some((d) => d.kind === "sell" && d.status === "active");
 
+  const assistant = await assistantInfo(sb, { userId: user.id, page: "homes", client: !!contactId && !isAgent, homesOpen: !!inventory });
+
   return (
     <HomeSearch
         initial={{ c, view, homes: first.homes, total: first.total, pins }}
@@ -95,6 +98,7 @@ export default async function Homes({ searchParams }: { searchParams: Promise<SP
         idxFooter={<IdxFooter settings={settings} sampleOnly={sampleOnly} />}
         tabs={<><PortalTabs current="homes" selling={selling} hasDeal={hasDeal} />{!isAgent && <TrackView action="homes" />}</>}
         theme={theme}
+        assistant={assistant}
       />
   );
 }

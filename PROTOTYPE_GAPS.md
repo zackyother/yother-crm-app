@@ -5,7 +5,7 @@ nightly catch-up. Builds land on `staging` (test site) only; going live is Zack'
 
 Product rules kept everywhere: no fee percentage shown, Zack Yother branding with "Brokered by
 Capstone Realty", clients approve everything, sample data labeled sample.
-Separate projects, not built here: AI chat box (Ask Zack), signing inside the portal.
+AI chat box: on the test site since Dec 24 (HANDOFF, "Page assistant"). Separate project, not built here: signing inside the portal.
 
 ## Matches the prototype already
 - Deal progress, next step, key dates, checklist (prototype Home / Under contract screens)

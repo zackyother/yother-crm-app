@@ -4,6 +4,8 @@ import { addOpenHouses, getMlsSettings, LISTING_CARD_COLUMNS, shownAddress, type
 import { IdxFooter, ListingCredit, SampleBadge, StatusBadge } from "@/components/idx";
 import { PortalTabs } from "@/components/portal-tabs";
 import { TrackView } from "@/components/track";
+import { Assistant } from "@/components/assistant";
+import { assistantInfo } from "@/lib/assistant/info";
 import { HomeCard } from "../home-card";
 import { money } from "../format";
 import { AskButtons, Gallery, MiniMap, Payment } from "./detail";
@@ -65,6 +67,8 @@ export default async function HomeDetail({ params, searchParams }: { params: Pro
     return `${day}, ${t(a)}${b ? ` to ${t(b)}` : ""}`;
   };
 
+  const helper = await assistantInfo(sb, { userId: user.id, page: "listing", client: canReact, homesOpen: true });
+
   return (
     <div className="p-shell hd" data-theme={theme === "dark" || theme === "light" ? theme : undefined}>
       {profile?.role !== "agent" && <TrackView action="listing" refId={l.listing_key} />}
@@ -105,6 +109,8 @@ export default async function HomeDetail({ params, searchParams }: { params: Pro
               <section className="p-card"><h2>Facts</h2>
                 <div className="hd-facts">{facts.filter(([, v]) => v).map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>
               </section>
+
+              {helper && <Assistant info={helper} look="card" home={l.listing_key} />}
 
               {l.latitude && l.longitude && l.internet_address_display_yn && (
                 <section className="p-card"><h2>Where it is</h2><MiniMap lat={Number(l.latitude)} lng={Number(l.longitude)} /></section>
