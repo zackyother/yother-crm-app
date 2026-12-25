@@ -3,6 +3,9 @@ import { showCentral, toCentralInput } from "@/lib/time";
 import { DealDocuments, type DealDoc } from "./deal-documents";
 import { FormAnswers, type FormRow } from "./form-answers";
 import { InviteButton } from "./invite-button";
+import { ListingCopyPanel } from "./listing-copy-panel";
+import { cleanAnswers } from "@/lib/forms";
+import { readCopy, starterFrom } from "@/lib/listing-copy";
 import { SignupLink } from "./signup-link";
 import { addClients, linkDeals, saveSharedDates, unlinkDeals } from "./side-actions";
 import { ReachPanel } from "../reach/reach-panel";
@@ -25,7 +28,7 @@ type Deal = {
   deal_homes: { id: string; address: string | null; mls_number: string | null; listing_key: string | null; tour_at: string | null; note: string | null; sort: number }[];
   deal_clients: { contact_id: string; contacts: { name: string; household: string | null; phone: string | null } | null }[];
   deal_steps: Step[]; offers: Offer[]; deal_documents: DealDoc[];
-  show_showings?: boolean; show_reach?: boolean; listing_stats?: ReachRow[]; deal_vendors?: { vendor_id: string }[]; deal_vendor_hides?: { vendor_id: string }[];
+  listing_copy?: unknown; show_showings?: boolean; show_reach?: boolean; listing_stats?: ReachRow[]; deal_vendors?: { vendor_id: string }[]; deal_vendor_hides?: { vendor_id: string }[];
 };
 
 const x0 = (m: { name: string }[]) => m[0]?.name ?? "";
@@ -199,6 +202,11 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
             {d.status !== "cancelled" && <InviteButton dealId={d.id} count={d.deal_clients.length} last={lastInvites(d)} />}
 
             {!noForms && (formOf(d) || formOpen(d)) && <FormAnswers dealId={d.id} kind={d.kind === "buy" ? "buy" : "sell"} row={formOf(d)} />}
+
+            {/* Only once this database has it (migration 0035): while a sale is getting ready, and after as a record of what they approved. */}
+            {d.kind === "sell" && d.listing_copy !== undefined && (formOpen(d) || !!readCopy(d.listing_copy).agent) && (
+              <ListingCopyPanel key={readCopy(d.listing_copy).agent?.at ?? "new"} dealId={d.id} copy={readCopy(d.listing_copy)} price={d.price == null ? null : Number(d.price)} starter={starterFrom(cleanAnswers("sell", formOf(d)?.answers))} open={formOpen(d)} />
+            )}
 
             <h3>Vendors on this deal <span className="muted">· shown first on the client&rsquo;s page as &ldquo;On your deal&rdquo;</span></h3>
             <ul className="rows">

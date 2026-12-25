@@ -5,7 +5,6 @@ import { showCentral } from "@/lib/time";
 import { localNews, NEWS_SOURCE } from "@/lib/news";
 import { PortalTabs } from "@/components/portal-tabs";
 import { ListingPhoto, StatusBadge } from "@/components/idx";
-import { shownAddress } from "@/lib/mls";
 import { stageHelp, stageNames, stageNeed } from "@/lib/stages";
 import { Documents } from "./documents";
 import { HomeScreenTip } from "@/components/home-screen-tip";
@@ -17,7 +16,10 @@ import { contactCardOn } from "@/lib/staging";
 import { NearYou } from "./near-you";
 import { Showings, ShowingsCard } from "./showings";
 import { sellerShowings, showingsInBar, type SellerShowings } from "@/lib/showings";
-import { BuyerGlance, LaunchPlan, TOLD_ZACK } from "./stage-cards";
+import { BuyerGlance, CopyCard, LaunchPlan, TOLD_ZACK } from "./stage-cards";
+import { listingCopy } from "./listing-copy-data";
+import { getMlsSettings, shownAddress } from "@/lib/mls";
+import { who } from "@/lib/snap-wording";
 import { FormCard, formState } from "./form-card";
 import { Vendors } from "./vendors";
 import { InfoTip } from "./info-tip";
@@ -202,6 +204,10 @@ async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs =
   // Went over it with Zack in person: he ticks his own checklist step and the card goes away.
   const formByZack = (steps ?? []).some((s) => s.done && TOLD_ZACK.test(s.label));
   const formHref = withAs(`/deal/questionnaire?deal=${deal.id}`);
+  // The listing description and the final okay, while a sale is getting ready. Null where the database
+  // doesn't have them yet, and then nothing new shows.
+  const copyHref = (path: string) => withAs(`${path}?deal=${deal.id}`);
+  const [copy, w] = prepping ? await Promise.all([listingCopy(sb, deal.id), getMlsSettings(sb).then(who)]) : [null, null];
   const [street, town] = searching ? ["Your next home", "Search in progress"] : splitAddress(deal.address);
 
   // Next thing with a date: Zack's own "next deadline" first, else the first open step with a date.
@@ -312,7 +318,8 @@ async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs =
     {closed && await MarketSnapshot({ sb, area: deal.market_area, keep })}
 
     {form && !form.sentAt && !formByZack && <FormCard kind={formKind} state={form} href={formHref} />}
-    {prepping && await LaunchPlan({ sb, dealId: deal.id, form, formHref })}
+    {copy && w && <CopyCard copy={copy} price={deal.price} who={w} href={copyHref} />}
+    {prepping && await LaunchPlan({ sb, dealId: deal.id, form, formHref, copy, price: deal.price, copyHref })}
     {!selling && !closed && stageIdx < 2 && await BuyerGlance({ sb, dealId: deal.id, contactId })}
     {form?.sentAt && <FormCard kind={formKind} state={form} href={formHref} />}
 

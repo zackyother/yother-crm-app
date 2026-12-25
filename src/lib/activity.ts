@@ -50,7 +50,8 @@ export function said(e: ActEvent): string {
     case "tour": return `Asked for a tour: “${l}”`;
     case "offer": return `Asked to start an offer: “${l}”`;
     case "snap": return "Opened the camera for a home they were in front of";
-    case "asked": return `Asked: “${l}”`;
+    // Approvals and drafts reach Today as a line of their own (save_listing_copy), not a question.
+    case "asked": return /^(Approved the listing|Wrote a listing description|Wants to change the listing)/.test(l) ? l : `Asked: “${l}”`;
     default: return "Used their page";
   }
 }

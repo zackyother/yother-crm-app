@@ -3,6 +3,8 @@ import type { supabaseServer } from "@/lib/supabase-server";
 import { countNewSince, criteriaFromSaved, criteriaToQuery, searchPage } from "@/lib/mls";
 import { Icon, ICON, tileParts, ZACK_SMS } from "./card-bits";
 import type { FormState } from "./form-card";
+import { COPY, listingApproved, listingReady, type ListingCopy } from "@/lib/listing-copy";
+import { say, type Who } from "@/lib/snap-wording";
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
 const ask = (text: string) => `${ZACK_SMS}?&body=${encodeURIComponent(text)}`;
@@ -88,19 +90,21 @@ export async function BuyerGlance({ sb, dealId, contactId }: { sb: SB; dealId: s
 // Seller's launch plan (prototype "home" before the listing is live): the steps between signing
 // and going live on ValleyMLS. A step is ticked only when Zack's own checklist on this deal shows
 // it done (or, for the agreement, when the signed listing agreement is in the client's documents,
-// and for "tell Zack about your home", when they sent the questionnaire),
+// for "tell Zack about your home", when they sent the questionnaire, and for the two approvals,
+// when they approved it on their page),
 // so nothing is ticked on a guess. "Goes live after you approve it": clients approve everything.
 export const TOLD_ZACK = /questionnaire|about (your|the) home|property info|seller('s)? disclosure/i;
+export const PLAN_MATCH = { told: TOLD_ZACK, price: /\bpric(e|ing)\b/i, photos: /photo/i };
 const PLAN: { label: string; match: RegExp }[] = [
   { label: "Listing agreement signed", match: /listing agreement|right to sell|agreement signed/i },
   { label: "You tell Zack about your home", match: TOLD_ZACK },
-  { label: "You and Zack set the price", match: /\bpric(e|ing)\b/i },
-  { label: "Photo shoot", match: /photo/i },
+  { label: "You and Zack set the price", match: PLAN_MATCH.price },
+  { label: "Photo shoot", match: PLAN_MATCH.photos },
   { label: "You approve the description", match: /description/i },
   { label: "You approve the listing", match: /approve.*listing|listing.*approv|final review/i },
 ];
 
-export async function LaunchPlan({ sb, dealId, form, formHref }: { sb: SB; dealId: string; form: FormState | null; formHref: string }) {
+export async function LaunchPlan({ sb, dealId, form, formHref, copy = null, price = null, copyHref }: { sb: SB; dealId: string; form: FormState | null; formHref: string; copy?: ListingCopy | null; price?: number | null; copyHref: (path: string) => string }) {
   const [{ data: steps }, { data: docs }] = await Promise.all([
     sb.from("deal_steps").select("label,due_at,done").eq("deal_id", dealId),
     sb.from("deal_documents").select("label").eq("deal_id", dealId).eq("visible_to_client", true).eq("status", "ready"),
@@ -110,10 +114,14 @@ export async function LaunchPlan({ sb, dealId, form, formHref }: { sb: SB; dealI
     const doc = i === 0 && (docs ?? []).some((d) => p.match.test(d.label ?? ""));
     // Sending the property questionnaire is what "tell Zack about your home" means.
     const sent = i === 1 && !!form?.sentAt;
-    return { label: p.label, done: !!step?.done || doc || sent, due: !step?.done && step?.due_at ? step.due_at : null };
+    // Approved on their own page. While that record is here it decides these two, so a change or a new price unticks them.
+    const okay = i === 4 ? !!copy?.approved : i === 5 ? copy && listingApproved(copy, price) : false;
+    const waiting = (i === 4 && !!copy?.agent && !copy.approved) || (i === 5 && !!copy?.ask && !okay);
+    return { label: p.label, done: !waiting && (!!step?.done || doc || sent || !!okay), due: !step?.done && step?.due_at ? step.due_at : null };
   });
   rows.push({ label: "Zack puts it live on ValleyMLS", done: false, due: null });
   const next = rows.findIndex((r) => !r.done);
+  const href = (i: number) => (i === 1 && form && !rows[1].done ? formHref : i === 4 && copy ? copyHref("/deal/description") : i === 5 && copy?.approved ? copyHref("/deal/approve") : null);
 
   return (<>
     <section className="p-card lp-card" aria-labelledby="lp-h">
@@ -123,7 +131,7 @@ export async function LaunchPlan({ sb, dealId, form, formHref }: { sb: SB; dealI
           <li key={r.label} className={r.done ? "is-done" : i === next ? "is-next" : ""}>
             <span className="lp-dot">{r.done && <Icon d={ICON.check} size={12} />}</span>
             <span className="lp-text">
-              <span>{i === 1 && !r.done && form ? <Link href={formHref}>{r.label}</Link> : r.label}{i === next && <span className="c-now">Up next</span>}</span>
+              <span>{href(i) ? <Link href={href(i)!}>{r.label}</Link> : r.label}{i === next && <span className="c-now">Up next</span>}</span>
               {r.due && <span className="p-sub">{when(r.due)}</span>}
             </span>
           </li>
@@ -132,4 +140,20 @@ export async function LaunchPlan({ sb, dealId, form, formHref }: { sb: SB; dealI
     </section>
     <p className="p-note lp-note"><Icon d={ICON.clock} size={16} /> <span>Your showings, online views and offers show up here once Zack puts your listing on ValleyMLS. Nothing goes live until you approve it.</span></p>
   </>);
+}
+
+// "Your next step" while getting ready: a description to approve, then the whole listing. Shown only
+// when the agent has sent something and is waiting on them.
+export function CopyCard({ copy, price, who, href }: { copy: ListingCopy; price: number | null; who: Who; href: (path: string) => string }) {
+  const go = listingReady(copy, price) && !listingApproved(copy, price);
+  if (!go && (!copy.agent || copy.approved)) return null;
+  return (
+    <section className="p-card fc-card" aria-labelledby="cc-h">
+      <div className="fc-top">
+        <span className="c-journey-ic"><Icon d={go ? ICON.home : ICON.file} /></span>
+        <div><span className="c-kicker">Your next step</span><h2 id="cc-h">{say(go ? COPY.cardGo : COPY.cardDesc, who)}</h2><span className="p-sub">{say(go ? COPY.cardGoSub : COPY.cardDescSub, who)}</span></div>
+      </div>
+      <Link className="p-btn fc-go" href={href(go ? "/deal/approve" : "/deal/description")}>{go ? "Look it over" : "Read it"}</Link>
+    </section>
+  );
 }

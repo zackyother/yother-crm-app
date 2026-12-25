@@ -9,6 +9,7 @@ import "./deal/near.css";
 import "./deal/no-deal.css";
 import "./deal/stage-cards.css";
 import "./deal/questionnaire/questionnaire.css";
+import "./deal/listing-copy.css";
 import "./console/activity/activity.css";
 import { isStaging } from "@/lib/staging";
 
