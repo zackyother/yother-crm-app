@@ -19,6 +19,11 @@ export async function GET(req: Request) {
     .lte("scheduled_for", new Date().toISOString())
     .order("scheduled_for").limit(25);
 
+  // A run that was cut off between claiming a text and hearing back would leave it on "Sending…" for
+  // good. After 15 minutes it shows as not delivered, so Zack knows to check. It's never sent again by itself.
+  await db.from("messages").update({ status: "failed" }).eq("status", "sending").eq("direction", "out").is("twilio_sid", null)
+    .lt("scheduled_for", new Date(Date.now() - 15 * 60_000).toISOString());
+
   let sent = 0, skipped = 0;
   for (const m of due ?? []) {
     // Claim the row first so two runs can never send the same text twice.
@@ -33,7 +38,7 @@ export async function GET(req: Request) {
       const { data: why } = c ? await db.rpc("reply_block_reason", { p_contact: c.id }) : { data: "Contact is gone" };
       const r = !c ? { error: "Contact is gone" } : why ? { error: String(why) } : await deliver(db, c, m.body ?? "", m.media_url, true);
       if ("error" in r) {
-        await db.from("messages").update({ status: "skipped" }).eq("id", m.id);
+        await db.from("messages").update({ status: "failed" in r ? "failed" : "skipped" }).eq("id", m.id);
         skipped++;
       } else {
         await db.from("messages").update({ status: r.status, twilio_sid: r.sid }).eq("id", m.id);
