@@ -10,7 +10,7 @@ export const WORDS = {
   practice: "Practice replies. The real AI isn't connected on this test site yet.",
   chip: "Describe what you want",
   pill: "Ask",
-  tip: "New: tell me what you're looking for and I'll set the filters for you.",
+  tip: "New: tell me what you want and I'll set the filters.",
   spotSub: "Quick answers from what's on your page. AI, not {agent}.",
   spotAsk: "Ask your own question",
   detail: "Ask about this home",

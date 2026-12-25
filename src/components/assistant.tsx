@@ -329,7 +329,7 @@ export function AssistantSpot({ info }: { info: AssistantInfo }) {
         <div className="as-starters">{info.starters.map((q) => <button key={q} type="button" aria-haspopup="dialog" onClick={() => { setFirst((f) => ({ q, n: (f?.n ?? 0) + 1 })); setOpen(true); }}>{q}</button>)}</div>
         <button type="button" className="as-spot-ask" aria-haspopup="dialog" onClick={() => setOpen(true)}>{info.words.spotAsk}<span aria-hidden="true">›</span></button>
       </section>
-      <button type="button" className="as-pill" onClick={() => setOpen(true)} aria-haspopup="dialog" hidden={open || inView}><AskIcon size={19} />{info.words.pill}</button>
+      <button type="button" className="as-pill" onClick={() => setOpen(true)} aria-haspopup="dialog" hidden={open || inView}>{twinkle && <Twinkle />}<AskIcon size={19} />{info.words.pill}</button>
       <AssistantPanel info={info} open={open} onClose={close} first={first} />
     </>
   );
