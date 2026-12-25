@@ -34,7 +34,7 @@ export async function sendSignInEmail(origin: string, email: string, next: strin
   const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
   const code = data?.properties?.email_otp;
   const tokenHash = data?.properties?.hashed_token;
-  if (error || !code || !tokenHash) return;
+  if (error || !code || !tokenHash) { console.error("A sign-in email didn't go out", { step: "code", code: error?.code }); return; }
   const link = `${origin}/auth/confirm?token_hash=${encodeURIComponent(tokenHash)}&type=email&next=${encodeURIComponent(next)}`;
 
   const res = await fetch("https://api.resend.com/emails", {
@@ -49,7 +49,8 @@ export async function sendSignInEmail(origin: string, email: string, next: strin
       text: signInText(code, link),
     }),
   }).catch(() => null);
-  if (res?.ok) await admin.from("sign_in_emails").insert({ email_hash: hash });
+  if (!res?.ok) console.error("A sign-in email didn't go out", { step: "resend", status: res?.status });
+  else await admin.from("sign_in_emails").insert({ email_hash: hash });
 }
 
 export function signInText(code: string, link: string): string {

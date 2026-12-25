@@ -151,6 +151,12 @@ export async function startSupabase(db, { port = 54399, delay = 0 } = {}) {
       }
       if (p === "/user") { const u = claims?.sub && await userRow(claims.sub); if (!u) return bad(403, "bad_jwt", "invalid JWT"); if (req.method === "PUT") await db.query("update auth.users set raw_user_meta_data = raw_user_meta_data || $2::jsonb where id = $1", [u.id, JSON.stringify(b.data ?? {})]); return ok(userJson(await userRow(u.id))); }
       if (p === "/logout") return ok(null, 204);
+      if (p === "/admin/users" && req.method === "POST") { // the server making a client's login
+        if (claims?.role !== "service_role") return bad(403, "not_admin", "User not allowed");
+        const u = (await db.query("insert into auth.users (email, phone, email_confirmed_at, phone_confirmed_at, raw_app_meta_data, raw_user_meta_data) values ($1, $2, case when $3 then now() end, case when $4 then now() end, $5::jsonb, $6::jsonb) returning id",
+          [b.email ?? null, b.phone?.replace("+", "") ?? null, !!b.email_confirm, !!b.phone_confirm, JSON.stringify(b.app_metadata ?? {}), JSON.stringify(b.user_metadata ?? {})])).rows[0];
+        return ok(userJson(await userRow(u.id)));
+      }
       if (p === "/otp") {
         const key = b.email ?? String(b.phone).replace("+", ""); let u = (await db.query("select id from auth.users where email = $1 or phone = $1", [key])).rows[0];
         if (!u && b.create_user) u = (await db.query(`insert into auth.users (${b.email ? "email" : "phone"}, raw_user_meta_data) values ($1, $2) returning id`, [key, JSON.stringify(b.data ?? {})])).rows[0];

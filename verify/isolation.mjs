@@ -1,7 +1,7 @@
 // Can one person ever get at another's data? Asked of the database itself, table by table and
 // function by function, so a table added tomorrow is covered without anyone remembering to add it.
 // It runs only against the made-up, in-memory database from db.mjs, and every change is undone.
-import { as } from "./db.mjs";
+import { as, openDb } from "./db.mjs";
 
 const D = (x) => `20000000-0000-4000-8000-0000000000${x}`;
 const C = (x) => `10000000-0000-4000-8000-0000000000${x}`;
@@ -51,7 +51,8 @@ export async function isolation(db) {
     const seen = [], changed = [], removed = [];
     for (const t of tables) {
       const r = await attempt(me, `select to_jsonb(x)::text j from public."${t}" x`);
-      const bad = leaks((r.rows ?? []).map((x) => x.j).join(" "), p.may);
+      const text = (r.rows ?? []).map((x) => x.j).join(" "), bad = leaks(text, p.may);
+      if (/Secret Withheld/i.test(text)) bad.push("the address a seller keeps offline");
       if (bad.length) seen.push(`${t}: ${bad.join(" ")}`);
       const col = (await all("select attname c from pg_attribute where attrelid = $1::regclass and attnum > 0 and not attisdropped and attgenerated = '' and attidentity = '' order by attnum limit 1", [`public.${t}`]))[0].c;
       const own = CLIENT_WRITES.has(t) && p.contact ? (await all(`select count(*)::int n from public."${t}" where contact_id = $1`, [p.contact]))[0].n : 0;
@@ -125,6 +126,23 @@ export async function isolation(db) {
   // What a listing service sends for agents only, and addresses sellers keep off the internet.
   const l = (await attempt(ben, "select to_jsonb(l)::text j from listings l where listing_key = 'SAMPLE-WITHHELD'")).rows?.[0]?.j ?? "";
   check("agent-only listing notes never reach a client", !/ZQ-MLS/.test(l), "the feed's private remarks and showing instructions are readable");
-  check("an address a seller keeps offline never reaches a client", !/Secret Withheld/.test(l), "the hidden street address is readable");
+  check("an address a seller keeps offline never reaches a client", !/Secret Withheld|34\.7311/.test(l), "the hidden street address is readable");
   return out;
+}
+
+// Does this check notice a hole? Opens a few on purpose, in a throwaway database of its own, and
+// expects the check above to name each one.
+export async function selfTest() {
+  const holes = {
+    "a rule that lets every client read every step": ["create policy oops on deal_steps for select to authenticated using (true)", /^Ben: sees nothing of anyone else's.*deal_steps: ZQ-ANN/],
+    "a rule that lets every client change every offer": ["create policy oops on offers for update to authenticated using (true); create policy oops2 on offers for select to authenticated using (true)", /^Dee: can't change anyone else's rows.*offers: 3 rows/],
+    "a table with no access rules": ["create table oops_notes (id int primary key, body text); insert into oops_notes values (1, 'ZQ-CAM note')", /^every table has access rules.*oops_notes/],
+    "a function that answers anyone": ["create function oops(p uuid) returns setof deals language sql security definer as 'select * from public.deals where id = p'", /^a visitor gets nothing of Ann's.*oops: ZQ-ANN/],
+    "an address that isn't kept back": ["alter table listings disable trigger listing_keep_private; update listings set unparsed_address = '44 Secret Withheld Way' where listing_key = 'SAMPLE-WITHHELD'", /^an address a seller keeps offline.*readable/],
+  };
+  const db = await openDb();
+  for (const [sql] of Object.values(holes)) await db.exec(sql);
+  const failed = (await isolation(db)).filter((c) => !c.ok).map((c) => `${c.name} ${c.detail}`);
+  await db.close();
+  return Object.entries(holes).map(([name, [, want]]) => ({ name: `the check notices ${name}`, ok: failed.some((f) => want.test(f)), detail: `it said: ${failed.join(" | ").slice(0, 600) || "nothing"}` }));
 }

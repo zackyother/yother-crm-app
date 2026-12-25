@@ -15,6 +15,9 @@ create table auth.users (
   email_confirmed_at timestamptz, phone_confirmed_at timestamptz, last_sign_in_at timestamptz,
   raw_app_meta_data jsonb default '{}', raw_user_meta_data jsonb default '{}',
   created_at timestamptz default now(), updated_at timestamptz default now());
+create table auth.sessions (
+  id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz default now(), updated_at timestamptz default now(), not_after timestamptz);
 create function auth.uid() returns uuid language sql stable as
   $$ select nullif(coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb->>'sub', ''), '')::uuid $$;
 create function auth.role() returns text language sql stable as

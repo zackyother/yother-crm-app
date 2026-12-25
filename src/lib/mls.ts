@@ -58,6 +58,9 @@ export function feedReady(s: MlsSettings) {
 export const OPEN_STATUSES = ["Active", "Coming Soon", "Active Under Contract", "Pending"];
 
 // ---- RESO record -> listings row -------------------------------------------------------
+// The feed's full record is never kept: it holds agents' private remarks and showing instructions.
+// When the seller keeps the address off the internet, the database moves it to listing_private,
+// which only Zack can read (migration 0036), so nothing here or on a page has to remember to.
 type Reso = Record<string, unknown>;
 const s = (v: unknown) => (v == null || v === "" ? null : String(v));
 const n = (v: unknown) => (v == null || v === "" || Number.isNaN(Number(v)) ? null : Number(v));
@@ -67,7 +70,8 @@ const d = (v: unknown) => (s(v) ? String(v).slice(0, 10) : null);
 
 export function mapProperty(r: Reso) {
   const media = (Array.isArray(r.Media) ? (r.Media as Reso[]) : [])
-    .filter((m) => s(m.MediaURL) && (!m.MediaCategory || String(m.MediaCategory).toLowerCase().includes("photo")))
+    // Photos the MLS marks private or for agents or offices only never leave the feed.
+    .filter((m) => s(m.MediaURL) && !/private|only/i.test(String(m.Permission ?? "")) && (!m.MediaCategory || String(m.MediaCategory).toLowerCase().includes("photo")))
     .sort((a, b2) => (n(a.Order) ?? 0) - (n(b2.Order) ?? 0));
   const address = s(r.UnparsedAddress) ??
     ([r.StreetNumber, r.StreetDirPrefix, r.StreetName, r.StreetSuffix, r.UnitNumber ? `#${r.UnitNumber}` : null].filter(Boolean).join(" ") || null);
@@ -114,7 +118,6 @@ export function mapProperty(r: Reso) {
     primary_photo_url: s(media[0]?.MediaURL),
     photos_count: i(r.PhotosCount) ?? media.length,
     modification_timestamp: s(r.ModificationTimestamp),
-    raw: { ...r, Media: undefined },
     imported_at: new Date().toISOString(),
   };
   const mediaRows = media.map((m, idx) => ({

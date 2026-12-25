@@ -88,16 +88,17 @@ export async function walk({ base, supabase, quick = false, workers = 3 }) {
     await page.close();
   };
 
-  const jobs = [];
+  // Knocking on other people's doors fills the shared log with refusals, so it waits until every
+  // screen has been looked at and can't be blamed on one of them.
+  const jobs = [], later = [];
   for (const size of quick ? ["phone"] : ["phone", "web"]) {
     for (const [name, paths] of Object.entries(CLIENT)) jobs.push(async () => {
       const ctx = await person(size); try { await signIn(ctx, name); check(`${name}, ${size}: can sign in`, true); } catch (e) { check(`${name}, ${size}: can sign in`, false, e.message); await ctx.close(); return; }
       for (const p of paths) await look(ctx, name, size, p, PEOPLE[name].may);
-      if (size === "phone") await pry(ctx, name);
-      await ctx.close();
+      if (size === "phone") later.push(async () => { await pry(ctx, name); await ctx.close(); }); else await ctx.close();
     });
     jobs.push(async () => { const ctx = await person(size); await signIn(ctx, "Zack"); for (const p of AGENT) await look(ctx, "Zack", size, p, null); await ctx.close(); });
-    jobs.push(async () => { const ctx = await person(size); for (const p of VISITOR) await look(ctx, "Visitor", size, p, []); if (size === "phone") await pry(ctx, "Visitor"); await ctx.close(); });
+    jobs.push(async () => { const ctx = await person(size); for (const p of VISITOR) await look(ctx, "Visitor", size, p, []); if (size === "phone") later.push(async () => { await pry(ctx, "Visitor"); await ctx.close(); }); else await ctx.close(); });
   }
 
   // Asking the site itself for someone else's things, with a real signed-in browser.
@@ -116,11 +117,32 @@ export async function walk({ base, supabase, quick = false, workers = 3 }) {
     }
     const pic = await get("/api/homes/search?area=Huntsville"); const bad = /Secret Withheld|ZQ-MLS/.test(await pic.text()); check(`${name}: home search keeps private listing details out`, !bad, "a hidden address or agent-only note is in the answer");
     const r = await get("/auth/confirm?next=/%5Cevil.example"); check(`${name}: a sign-in link can't send them to another website`, !/evil\.example/.test(r.headers().location ?? ""), r.headers().location);
+    if (name === "Visitor") await knock(get);
+  }
+
+  // What a stranger can start from the sign-in and sign-up forms.
+  async function knock(get) {
+    const h = (await get("/login")).headers();
+    const want = { "x-frame-options": /SAMEORIGIN/, "content-security-policy": /frame-ancestors 'self'/, "x-content-type-options": /nosniff/, "referrer-policy": /strict-origin/, "strict-transport-security": /max-age/, "permissions-policy": /camera=\(self\), geolocation=\(self\)/ };
+    const missing = Object.entries(want).filter(([k, re]) => !re.test(h[k] ?? "")).map(([k]) => k); if (h["x-powered-by"]) missing.push("x-powered-by is still sent");
+    check("every page carries the browser safety settings", !missing.length, missing.join(", "));
+    const post = (p, data) => get(p, { method: "POST", data });
+    const ask = async (email) => { const said = []; for (let i = 0; i < 7; i++) { const r = await post("/api/sign-in/start", { email }); said.push(`${r.status()} ${await r.text()}`); } return said; };
+    const [known, stranger] = await Promise.all([ask("owner@staging.invalid"), ask("nobody-we-know@verify.invalid")]);
+    check("asking for a sign-in code says the same whether or not the person is known", known.join() === stranger.join(), `${known.at(-1)} / ${stranger.at(-1)}`);
+    check("sign-in codes stop after five in an hour", known.filter((x) => x.startsWith("200")).length === 5 && known.at(-1).startsWith("429"), known.join(" | "));
+    const far = "876-234-1234"; // Jamaica: shares +1, costs far more to text
+    for (const [p, data] of [["/api/text-signup", { name: "Sample", phone: far }], ["/api/connect", { name: "Sample", phone: far, interest: "buying", wantsTexts: true, openedAt: 1 }], ["/api/sign-up/start", { name: "Sample", phone: far, interest: "buying", openedAt: 1 }]]) {
+      const r = await post(p, data); check(`${p} won't text a number outside the US`, r.status() === 400, `answered ${r.status()} ${await r.text()}`);
+    }
+    const said = []; for (let i = 0; i < 6; i++) said.push((await post("/api/text-signup", { name: "Sample", phone: `256-234-123${i}` })).status());
+    check("one sender can start five texted sign-ups an hour, no more", said.join() === "200,200,200,200,200,429", said.join());
   }
 
   // Two or three people at once: enough to be quick, few enough that timings mean something.
   const next = async () => { while (jobs.length) { const j = jobs.shift(); try { await j(); } catch (e) { check("the walk itself", false, e.message); } } };
   await Promise.all(Array.from({ length: workers }, next));
+  jobs.push(...later); await next();
   await browser.close();
   return { checks: out, times };
 }
