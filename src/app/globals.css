@@ -214,7 +214,7 @@ a.btn-sm { background:var(--accent); color:#fff; border-radius:8px; padding:.3re
 .card.side { background:var(--bg); } .card.side h3 { margin-top:0; }
 .side-link { margin:.75rem 0; }
 .contract { margin:.4rem 0; flex-wrap:wrap; } .contract details { font-size:.85rem; } .contract summary { cursor:pointer; }
-.rows li .contract { flex:none; margin:0; }
+.rows li .contract { flex:none; margin:0; max-width:100%; }
 
 /* Listing reach card (seller page) */
 .p-sample { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; background:var(--warn); color:#6b5400; border-radius:999px; padding:3px 8px; }
