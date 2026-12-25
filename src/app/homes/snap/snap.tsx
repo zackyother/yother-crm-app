@@ -25,7 +25,7 @@ type Stage =
   | { at: "pick"; list: Ranked[]; how: "place" | "typed"; read?: string; says?: "agree" | "disagree" | "silent" }
   | { at: "found"; home: Ranked; back: Stage }
   | { at: "none"; nearby: Ranked[]; typed: string }
-  | { at: "trouble"; why: "denied" | "lost" | "rough" };
+  | { at: "trouble"; why: "denied" | "lost" | "rough" | "typing" };
 
 // The picture is redrawn smaller here. That also drops everything hidden inside the file, like where
 // and when it was taken, before it can go anywhere.
@@ -55,6 +55,8 @@ function findSpot(): Promise<Spot | "denied" | "lost"> {
       if (s.acc <= 18) return end(best);
       soon ??= setTimeout(() => end(best!), 7000);
     }, (e) => { if (e.code === 1) end("denied"); else if (!best) end("lost"); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 });
+    // A phone waits forever while its Allow question sits unanswered, so stop on our own after a while.
+    setTimeout(() => end(best ?? "lost"), 30000);
   });
 }
 
@@ -76,6 +78,7 @@ export default function Snap({ who, settings, deals, pictures, canSend, isAgent,
   const nearby = useRef<Ranked[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const run = useRef(0);                                          // a newer try makes an older answer moot
+  const wait = useRef(false);                                     // test site: take the picture, then pick where to pretend to stand
   const top = useRef<HTMLHeadingElement>(null);
   const S = (l: string, more?: Record<string, string>) => say(l, who, more);
   const flash = (m: string) => { setToast(m); setTimeout(() => setToast(""), 2800); };
@@ -107,7 +110,7 @@ export default function Snap({ who, settings, deals, pictures, canSend, isAgent,
     if (!f) return;
     setErr("");
     try { setPic(await shrink(f)); } catch { return setErr(SNAP.badPicture); }
-    locate();
+    if (wait.current) wait.current = false; else locate();
   }
 
   async function find(e: React.FormEvent) {
@@ -195,7 +198,7 @@ export default function Snap({ who, settings, deals, pictures, canSend, isAgent,
           <h1>{SNAP.hello}</h1>
           <p>{SNAP.helloSub}</p>
           <div className="sn-phone">
-            <button type="button" className="sn-take" onClick={() => input.current?.click()}><Cam />{SNAP.take}</button>
+            <button type="button" className="sn-take" onClick={() => { wait.current = false; input.current?.click(); }}><Cam />{SNAP.take}</button>
             <button type="button" className="link sn-skip" onClick={() => locate()}>{SNAP.skip}</button>
             <p className="sn-fine">{SNAP.where}</p>
             <p className="sn-fine sn-safe">{SNAP.safe}</p>
@@ -216,7 +219,7 @@ export default function Snap({ who, settings, deals, pictures, canSend, isAgent,
             <summary>Try it from your desk (test site only)</summary>
             <p className="p-sub">Pick where to pretend you&rsquo;re standing. The homes are samples.</p>
             <div>{pretend.map((p) => <button key={p.label} type="button" onClick={() => locate(p)}>{p.label}</button>)}</div>
-            <button type="button" className="link" onClick={() => input.current?.click()}>Add a picture of any house first</button>
+            {mine ?? <button type="button" className="link" onClick={() => { wait.current = true; input.current?.click(); }}>Add a picture of any house first</button>}
           </details>
         )}
       </>)}
@@ -226,6 +229,7 @@ export default function Snap({ who, settings, deals, pictures, canSend, isAgent,
           {mine}
           <h1 ref={top} tabIndex={-1}><i aria-hidden="true" />{SNAP.looking}</h1>
           <p>{SNAP.lookingSub}</p>
+          <button type="button" className="p-btn2" onClick={() => { run.current++; setStage({ at: "trouble", why: "typing" }); }}>{SNAP.typeInstead}</button>
         </section>
       )}
 
@@ -262,7 +266,7 @@ export default function Snap({ who, settings, deals, pictures, canSend, isAgent,
           {mine}
           <h1 ref={top} tabIndex={-1}>{SNAP[stage.why]}</h1>
           <p>{SNAP[`${stage.why}Sub`]}</p>
-          {typeBox("Address")}
+          {typeBox(SNAP.typeHint)}
           <button type="button" className="p-btn2" onClick={() => locate()}>{SNAP.again}</button>
         </section>
       )}

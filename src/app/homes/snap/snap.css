@@ -9,6 +9,7 @@ a.bg-snap > span { flex:1; display:flex; flex-direction:column; } a.bg-snap b { 
 .sn-top a, .sn-top button, .sn-top button:hover:not(:disabled) { justify-self:start; background:none; color:var(--accent-ink); font-size:15px; font-weight:600; padding:10px 4px; min-height:44px; display:flex; align-items:center; }
 .sn-top b { font-family:var(--font-display), sans-serif; font-size:17px; }
 .sn-main { flex:1; padding:14px 14px 28px; display:flex; flex-direction:column; gap:14px; }
+.sn-main input[type=file] { display:none; }
 .sn-main h1 { margin:0; font-size:24px; line-height:1.2; letter-spacing:-.01em; outline:none; }
 .sn-main p { margin:0; line-height:1.5; }
 .sn-hello { text-align:center; } .sn-hello > p, .sn-pick > p, .sn-none > p, .sn-wait > p { font-size:15.5px; color:var(--muted); }
@@ -34,7 +35,7 @@ a.bg-snap > span { flex:1; display:flex; flex-direction:column; } a.bg-snap b { 
 .sn-tags { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; } .sn-tags em { font-style:normal; font-size:13px; color:var(--muted); } .sn-tags em.ok { color:var(--green); font-weight:700; }
 .sn-go { flex:none; font-size:24px; color:var(--muted); }
 .sn-main p.sn-practice { font-size:12.5px; line-height:1.4; color:#6B5400; background:#FFF3C4; border-radius:10px; padding:8px 12px; }
-.sn-pick > .p-btn2, .sn-none > .p-btn, .sn-none > .p-btn2, .sn-found > .p-btn2, .sn-found > .p-btn { flex:none; width:100%; min-height:50px; }
+.sn-wait > .p-btn2, .sn-pick > .p-btn2, .sn-none > .p-btn, .sn-none > .p-btn2, .sn-found > .p-btn2, .sn-found > .p-btn { flex:none; width:100%; min-height:50px; }
 .p-card button.p-btn2, .p-card button.p-btn2:hover:not(:disabled) { background:var(--card); color:var(--accent-ink); }
 .sn-two.both { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .sn-big, .sn-two img { display:block; width:100%; aspect-ratio:3/2; object-fit:cover; border-radius:12px; overflow:hidden; background:#DDE3EA; } .sn-two.both .sn-big, .sn-two.both img { aspect-ratio:1; } .sn-big .h-photo-empty { width:100%; height:100%; }
 .sn-main h1.sn-addr { font-size:22px; } .sn-line { font-size:16px; }
