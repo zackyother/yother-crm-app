@@ -42,18 +42,23 @@ function nextOn(from: string, m: number, d: number): string {
   return cmp(same, from) >= 0 ? same : str({ y: f.y + 1, m, d });
 }
 
-export function homeownerReminders(closingOn: string | null, today = todayCentral()): Reminder[] {
+// The homestead deadline for a home bought on that day: own and live there on Oct 1, then apply by
+// Dec 31 of that year. One time only.
+export function homesteadBy(closingOn: string): string {
+  return str({ y: parse(nextOn(closingOn, 10, 1)).y, m: 12, d: 31 });
+}
+
+// Land has no house to live in or look after, so it gets the money dates only.
+export function homeownerReminders(closingOn: string | null, today = todayCentral(), land = false): Reminder[] {
   const out: Reminder[] = [];
   const t = parse(today);
 
   if (closingOn) {
-    // Homestead: own and live there on Oct 1, then apply by Dec 31 of that year. One time only.
-    const oct1 = nextOn(closingOn, 10, 1);
-    const deadline = str({ y: parse(oct1).y, m: 12, d: 31 });
-    if (cmp(deadline, today) >= 0) {
+    const deadline = homesteadBy(closingOn);
+    if (!land && cmp(deadline, today) >= 0) {
       out.push({
         id: "homestead", date: deadline, label: "File your homestead exemption", tip: "homestead", tag: "Lowers your tax",
-        note: `Own and live here on Oct 1, ${parse(oct1).y}, then apply with your county tax assessor by Dec 31. Bring your deed and license.`,
+        note: `Own and live here on Oct 1, ${parse(deadline).y}, then apply with your county tax assessor by Dec 31. Bring your deed and license.`,
       });
     }
 
@@ -86,6 +91,8 @@ export function homeownerReminders(closingOn: string | null, today = todayCentra
   out.push({ id: "f1098", date: jan31, label: "Mortgage interest statement arrives", repeats: true,
     note: "If you have a loan, your lender sends Form 1098 for your taxes by Jan 31." });
 
+  if (land) return soonest(out, today);
+
   // HVAC filter: the 15th of this month, or next month once it has passed.
   const filter = t.d <= 15 ? str({ y: t.y, m: t.m, d: 15 }) : str({ y: t.m === 12 ? t.y + 1 : t.y, m: t.m === 12 ? 1 : t.m + 1, d: 15 });
   out.push({ id: "hvac", date: filter, label: "Change your HVAC filter", repeats: true,
@@ -96,10 +103,9 @@ export function homeownerReminders(closingOn: string | null, today = todayCentra
   out.push({ id: "alarms", date: changes.find((d) => cmp(d, today) >= 0)!, label: "Test smoke and CO alarms", repeats: true,
     note: "Easy rule: test them when the clocks change." });
 
-  return out
-    .filter((r) => daysBetween(today, r.date) <= 430)
-    .sort((a, b) => cmp(a.date, b.date));
+  return soonest(out, today);
 }
+const soonest = (all: Reminder[], today: string) => all.filter((r) => daysBetween(today, r.date) <= 430).sort((a, b) => cmp(a.date, b.date));
 
 export const SEASONS = ["Spring", "Summer", "Fall", "Winter"] as const;
 export type Season = (typeof SEASONS)[number];

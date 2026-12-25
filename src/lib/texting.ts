@@ -18,5 +18,10 @@ export function toE164(phone: string) {
   return null;
 }
 
-export const STOP_WORDS = ["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"];
-export const START_WORDS = ["START", "YES", "UNSTOP"];
+// The words Twilio itself acts on, on their own. A STOP with a period or a space after it isn't a
+// keyword to Twilio, but it's plain what they want, so it counts here. YES has to be exact: Twilio
+// wouldn't lift a block for "Yes!", and we'd wrongly think texts were on.
+const STOP_WORDS = ["STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT", "REVOKE", "OPTOUT"];
+const START_WORDS = ["START", "YES", "UNSTOP"];
+export const isStop = (body: string | null | undefined) => STOP_WORDS.includes((body ?? "").trim().replace(/[\s.!,;:]+$/, "").toUpperCase());
+export const isStart = (body: string | null | undefined) => START_WORDS.includes((body ?? "").trim().toUpperCase());

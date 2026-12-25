@@ -1,18 +1,17 @@
 import twilio from "twilio";
 import { supabaseAdmin } from "@/lib/supabase-server";
-import { START_WORDS, STOP_WORDS } from "@/lib/texting";
+import { isStart, isStop } from "@/lib/texting";
 import { autoInviteOnOptIn } from "@/lib/auto-invite";
 
 // Twilio calls this for incoming texts and delivery updates. Requests are checked against
 // Twilio's signature so nobody else can post here.
 export async function POST(req: Request) {
   const url = new URL(req.url);
-  const form = Object.fromEntries((await req.formData()).entries()) as Record<string, string>;
-  const signature = req.headers.get("x-twilio-signature") ?? "";
+  const token = process.env.TWILIO_AUTH_TOKEN, signature = req.headers.get("x-twilio-signature");
+  if (!token || !signature) return new Response("Forbidden", { status: 403 });
+  const form = Object.fromEntries(((await req.formData().catch(() => null)) ?? new FormData()).entries()) as Record<string, string>;
   const publicUrl = `${process.env.APP_URL}${url.pathname}${url.search}`;
-  if (!twilio.validateRequest(process.env.TWILIO_AUTH_TOKEN!, signature, publicUrl, form)) {
-    return new Response("Forbidden", { status: 403 });
-  }
+  if (!twilio.validateRequest(token, signature, publicUrl, form)) return new Response("Forbidden", { status: 403 });
   const db = supabaseAdmin();
 
   if (url.searchParams.get("status")) {
@@ -20,42 +19,29 @@ export async function POST(req: Request) {
     return new Response(null, { status: 204 });
   }
 
-  // Find the contact by phone. Ask the database only for numbers ending in the same last four
-  // digits: a plain "all contacts" read stops at 1,000 rows, which missed newer contacts.
-  const from = (form.From ?? "").replace(/^\+1/, "").replace(/\D/g, "");
-  const { data: contacts } = from.length >= 10
-    ? await db.from("contacts").select("id, phone").ilike("phone", `%${from.slice(-4)}%`).limit(50)
-    : { data: [] as { id: string; phone: string | null }[] };
-  let match = contacts?.find((c) => (c.phone ?? "").replace(/\D/g, "").endsWith(from));
-  const word = (form.Body ?? "").trim().toUpperCase();
-
-  // A YES from a number that signed up on the website but isn't on any contact yet: the sign-up
-  // becomes a Lead contact first, so they get a page like everyone else (Zack, Dec 23). A bare
-  // YES from a number that never signed up stays an unknown number.
-  if (!match && START_WORDS.includes(word) && form.From) {
-    const { data: newId } = await db.rpc("contact_from_text_signup", { p_phone: form.From });
-    if (newId) match = { id: newId as string, phone: form.From };
+  // STOP covers the number, so everyone who shares it is opted out. YES or START is the person's own
+  // opt-in (or re-opt-in after a STOP), which carriers require us to honor; it also confirms a web
+  // sign-up, and makes a Lead contact for someone who signed up but isn't on file yet (Zack, Dec 23).
+  // It opts in only whoever asked, never everyone on the number. Rules: text_stop and text_start (0036).
+  // One that can't be saved must show up as a failure in Twilio, never pass quietly.
+  const from = form.From ?? "", yes = isStart(form.Body);
+  if (isStop(form.Body)) {
+    const { error } = await db.rpc("text_stop", { p_phone: from });
+    if (error) throw new Error(`STOP wasn't saved (${error.code})`);
   }
-
-  if (match && STOP_WORDS.includes(word)) {
-    await db.from("contacts").update({ sms_opted_out_at: new Date().toISOString() }).eq("id", match.id);
-  } else if (START_WORDS.includes(word)) {
-    // The person replied YES/START from their own phone: that is their own opt-in (or re-opt-in
-    // after a STOP), which carriers require us to honor. It also confirms a pending web sign-up.
-    const now = new Date().toISOString();
-    if (match) await db.from("contacts").update({ sms_opted_in_at: now, sms_opted_out_at: null, sms_opt_in_source: "text reply" }).eq("id", match.id);
-    if (form.From) await db.from("sms_signups").update({ confirmed_at: now }).eq("phone", form.From).is("confirmed_at", null);
-  }
+  const { data: who, error } = await db.rpc(yes ? "text_start" : "contact_on_phone", { p_phone: from });
+  if (error && yes) throw new Error(`YES wasn't saved (${error.code})`);
+  const contactId = (who as string | null) ?? null;
 
   await db.from("messages").insert({
-    contact_id: match?.id ?? null, direction: "in", channel: form.MessageSid?.startsWith("MM") ? "mms" : "sms",
+    contact_id: contactId, direction: "in", channel: form.MessageSid?.startsWith("MM") ? "mms" : "sms",
     body: form.Body ?? "", twilio_sid: form.MessageSid, status: "received", from_phone: form.From ?? null,
   });
   // Anyone who just said YES gets their sign-in link right away (Zack's pick, Dec 22 for deal
   // clients, Dec 23 for everyone else), after their YES is saved so Messages shows them in order. A failure here never
   // blocks the reply to Twilio; the console's Invite button still works as before.
-  if (match && START_WORDS.includes(word)) {
-    try { await autoInviteOnOptIn(db, match.id); } catch { /* Zack can still tap Invite */ }
+  if (contactId && yes) {
+    try { await autoInviteOnOptIn(db, contactId); } catch { /* Zack can still tap Invite */ }
   }
 
   // Twilio's Advanced Opt-Out sends the STOP/START confirmation text itself.

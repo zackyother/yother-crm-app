@@ -1,3 +1,4 @@
+import { cache } from "react";
 import Link from "next/link";
 import type { supabaseServer } from "@/lib/supabase-server";
 import { getMlsSettings, shownAddress } from "@/lib/mls";
@@ -38,11 +39,11 @@ const miles = (a: { latitude: number | null; longitude: number | null }, b: { la
 };
 const dom = (r: Row) => r.days_on_market ?? (r.on_market_date ? Math.max(0, Math.round((Date.now() - new Date(`${r.on_market_date}T12:00:00Z`).getTime()) / 86400000)) : null);
 
+// The listing behind this deal. The Home tab's photo and status come from it too.
+export const ownListing = cache(async (sb: SB, key: string) => (await sb.from("listings").select(COLS).eq("listing_key", key).maybeSingle()).data as Row | null);
+
 export async function NearYou({ sb, deal }: { sb: SB; deal: { listing_key: string | null; market_area: string | null; price: number | null; address: string | null } }) {
-  const settings = await getMlsSettings(sb);
-  const mine = deal.listing_key
-    ? ((await sb.from("listings").select(COLS).eq("listing_key", deal.listing_key).maybeSingle()).data as Row | null)
-    : null;
+  const [settings, mine] = await Promise.all([getMlsSettings(sb), deal.listing_key ? ownListing(sb, deal.listing_key) : null]);
   const price = Number(mine?.list_price ?? deal.price ?? 0) || null;
   const city = mine?.city ?? deal.market_area;
   if (!mine?.latitude && !city) return null;

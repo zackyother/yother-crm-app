@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { supabaseServer } from "@/lib/supabase-server";
 import { findAnswer } from "@/lib/answers";
-import { daysBetween, FIRST_YEAR, homeownerReminders, seasonOf, todayCentral } from "@/lib/hub";
+import { daysBetween, FIRST_YEAR, homeownerReminders, homesteadBy, seasonOf, todayCentral } from "@/lib/hub";
 import { InfoTip } from "./info-tip";
-import { Reminders, Seasonal, ShareZack } from "./hub-client";
+import { HomesteadLine, Reminders, Seasonal, ShareZack } from "./hub-client";
 import { Avatar, Icon, ICON, ZACK_SMS } from "./card-bits";
 
 // RE Dashboard: the closed-deal version of the client's Home tab, matching the prototype's "Home Hub"
@@ -33,10 +33,11 @@ function tip(id: string, label: string) {
   return <InfoTip label={label} title={a.q} lines={a.short ?? a.a} answerId={id} topic="after" ask={`Hi Zack, a question about ${label.toLowerCase()}: `} />;
 }
 
-// Buyer-only: reminders, first year, seasonal upkeep.
-export function OwnerSections({ dealId, closingOn, keep, hasVendors = true }: { dealId: string; closingOn: string | null; keep: (q: string) => string; hasVendors?: boolean }) {
+// Buyer-only: reminders, first year, seasonal upkeep. Someone who bought land gets the dates that go
+// with land, and nothing about filters, locks or living there.
+export function OwnerSections({ dealId, closingOn, land = false, keep, hasVendors = true }: { dealId: string; closingOn: string | null; land?: boolean; keep: (q: string) => string; hasVendors?: boolean }) {
   const today = todayCentral();
-  const items = homeownerReminders(closingOn, today).map((r) => {
+  const items = homeownerReminders(closingOn, today, land).map((r) => {
     const [, m, d] = r.date.split("-").map(Number);
     return { ...r, month: MON[m - 1], day: String(d), when: whenText(today, r.date) };
   });
@@ -49,15 +50,17 @@ export function OwnerSections({ dealId, closingOn, keep, hasVendors = true }: { 
   const nextIdx = since == null ? -1 : FIRST_YEAR.findIndex((f) => f.at > since);
 
   return (<>
-    <Reminders dealId={dealId} items={items} today={today} tips={tips} />
+    <Reminders dealId={dealId} items={items} today={today} tips={tips} land={land} />
 
-    {since != null && since >= 0 && since <= 400 && (
+    {!land && closingOn && since != null && since >= 0 && since <= 400 && (
       <section className="p-card c-timeline hub-year" aria-labelledby="hub-year-h">
         <div className="p-row"><h2 id="hub-year-h">Your first year</h2><span className="p-sub">What to tackle, and when</span></div>
         <ol>
           {FIRST_YEAR.map((f, i) => {
             const done = f.at <= since && i !== nextIdx;
             const isNext = i === nextIdx;
+            // Time passing doesn't file the exemption, so this one is ticked only by them.
+            if (f.tip === "homestead") return <HomesteadLine key={f.when} dealId={dealId} when={f.when} what={f.what} by={homesteadBy(closingOn)} past={homesteadBy(closingOn) < today} isNext={isNext} />;
             return (
               <li key={f.when} className={done ? "is-done" : isNext ? "is-next" : ""}>
                 <span className="c-node">{done && <Icon d={ICON.check} size={13} />}</span>
@@ -72,10 +75,10 @@ export function OwnerSections({ dealId, closingOn, keep, hasVendors = true }: { 
       </section>
     )}
 
-    <Seasonal start={seasonOf(today)} year={Number(today.slice(0, 4))} />
+    {!land && <Seasonal start={seasonOf(today)} year={Number(today.slice(0, 4))} />}
     {hasVendors && <Link href={keep("/deal?tab=vendors")} className="p-card hs-near">
       <span className="c-empty-ic"><Icon d={ICON.phone} size={22} /></span>
-      <span><b>Need help? Find a trusted pro</b><span className="p-sub">Inspectors, HVAC, roofers and more that Zack trusts</span></span>
+      <span><b>Need help? Find a trusted pro</b><span className="p-sub">{land ? "Local pros that Zack trusts" : "Inspectors, HVAC, roofers and more that Zack trusts"}</span></span>
       <span aria-hidden="true" className="hs-near-go">›</span>
     </Link>}
   </>);
@@ -105,12 +108,12 @@ export async function MarketSnapshot({ sb, area, keep }: { sb: SB; area: string 
   );
 }
 
-export function WhatsNext({ selling }: { selling: boolean }) {
+export function WhatsNext({ selling, land = false }: { selling: boolean; land?: boolean }) {
   return (<>
     <section className="p-card hub-next" aria-label="What's next">
       <div className="hub-next-row">
         <Avatar size="md" />
-        <div><b>Thinking about what&rsquo;s next?</b><span className="p-sub">{selling ? "Buying again, investing or renting, Zack is here." : "Refinancing, renovating or moving again, Zack is here."}</span></div>
+        <div><b>Thinking about what&rsquo;s next?</b><span className="p-sub">{selling ? "Buying again, investing or renting, Zack is here." : land ? "Building, buying more or selling, Zack is here." : "Refinancing, renovating or moving again, Zack is here."}</span></div>
       </div>
       <a className="p-btn2" href={`${ZACK_SMS}?&body=${encodeURIComponent("Hi Zack, I'm thinking about what's next: ")}`}><Icon d={ICON.chat} /> Talk to Zack</a>
     </section>

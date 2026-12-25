@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { sendReply } from "./actions";
+import { messagesMark } from "./watch";
 
 export type Msg = { id: string; d: "in" | "out"; b: string; s: string | null; t: string; at: string | null };
 export type Convo = {
@@ -49,9 +50,18 @@ export function Conversations({ convos, initial }: { convos: Convo[]; initial: s
   const [q, setQ] = useState("");
   const [seen, setSeen] = useState<Record<string, string>>({});
   useEffect(() => setSeen(readSeen()), []);
-  // New texts arrive without a reload: refresh the list every 30 seconds while the tab is open.
+  // New texts arrive without a reload: every 30 seconds while the tab is open it asks if anything is
+  // new, and rereads the list only then (or every 5 minutes, for changes further back).
   useEffect(() => {
-    const t = setInterval(() => { if (!document.hidden) router.refresh(); }, 30_000);
+    let mark: string | null = null, n = 0;
+    const look = async (first = false) => {
+      if (document.hidden) return;
+      const now = await messagesMark().catch(() => null);
+      if (!first && (++n % 10 === 0 || (now && now !== mark))) router.refresh();
+      mark = now ?? mark;
+    };
+    look(true);
+    const t = setInterval(look, 30_000);
     return () => clearInterval(t);
   }, [router]);
 

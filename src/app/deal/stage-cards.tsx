@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { supabaseServer } from "@/lib/supabase-server";
-import { countNewSince, criteriaFromSaved, criteriaToQuery, searchPage } from "@/lib/mls";
+import { countHomes, countNewSince, criteriaFromSaved, criteriaToQuery, homesLoaded } from "@/lib/mls";
 import { Icon, ICON, tileParts, ZACK_SMS } from "./card-bits";
 import type { FormState } from "./form-card";
 
@@ -13,29 +13,29 @@ const when = (iso: string) => { const t = tileParts(iso); return [t.weekday, `${
 // own: their saved searches, their hearts, the homes Zack lined up on this deal, offers on this deal.
 // While there are no homes in the search (live site before the MLS feed), the two search tiles
 // would always read 0, so the card waits unless Zack has added showings or offers.
-export async function BuyerGlance({ sb, dealId, contactId }: { sb: SB; dealId: string; contactId: string | null }) {
-  const nowIso = new Date().toISOString();
-  const [{ count: inventory }, { data: searches }, { count: likes }, { data: tours }, { data: offers }] = await Promise.all([
-    sb.from("listings").select("listing_key", { count: "exact", head: true }),
+export async function BuyerGlance({ sb, contactId, tours: seeing, offers: made }: { sb: SB; contactId: string | null; tours: Promise<{ tour_at: string | null }[]>; offers: Promise<{ status: string }[]> }) {
+  const [inventory, { data: searches }, { count: likes }, toSee, offers] = await Promise.all([
+    homesLoaded(sb),
     contactId ? sb.from("saved_searches").select("id,criteria,last_seen_at").eq("contact_id", contactId).order("created_at", { ascending: false }) : Promise.resolve({ data: [] as { id: string; criteria: unknown; last_seen_at: string | null }[] }),
     contactId ? sb.from("listing_reactions").select("listing_key", { count: "exact", head: true }).eq("contact_id", contactId).eq("reaction", "like") : Promise.resolve({ count: 0 }),
-    sb.from("deal_homes").select("tour_at").eq("deal_id", dealId).gte("tour_at", nowIso).order("tour_at"),
-    sb.from("offers").select("status").eq("deal_id", dealId),
+    seeing, made,
   ]);
-  const hasHomes = (inventory ?? 0) > 0;
-  const live = (offers ?? []).filter((o) => o.status !== "declined");
-  if (!hasHomes && !tours?.length && !live.length) return null;
+  const hasHomes = inventory > 0;
+  const now = Date.now();
+  const tours = toSee.flatMap((t) => (t.tour_at && Date.parse(t.tour_at) >= now ? [t.tour_at] : [])).sort((a, b) => Date.parse(a) - Date.parse(b));
+  const live = offers.filter((o) => o.status !== "declined");
+  if (!hasHomes && !tours.length && !live.length) return null;
 
   // Homes for you: matches for the newest saved search, plus anything new across all of them.
   let match: { total: number; href: string } | null = null;
   let fresh = 0;
   if (hasHomes && searches?.length) {
     const crits = searches.map((s) => ({ s, c: criteriaFromSaved(s.criteria) }));
-    const [top, news] = await Promise.all([
-      searchPage(sb, crits[0].c, 0, 1),
+    const [total, news] = await Promise.all([
+      countHomes(sb, crits[0].c),
       Promise.all(crits.map(({ s, c }) => (s.last_seen_at ? countNewSince(sb, c, s.last_seen_at) : Promise.resolve(0)))),
     ]);
-    match = { total: top.total, href: `/homes?${criteriaToQuery(crits[0].c).toString()}` };
+    match = { total, href: `/homes?${criteriaToQuery(crits[0].c).toString()}` };
     fresh = news.reduce((a, b) => a + b, 0);
   }
 
@@ -50,9 +50,9 @@ export async function BuyerGlance({ sb, dealId, contactId }: { sb: SB; dealId: s
       { label: "Saved homes", value: likes ?? 0, href: "/homes?picks=like", sub: likes ? "Homes you hearted" : "Tap the heart on any home", tone: "" },
     ] : []),
     {
-      label: "Showings", value: tours?.length ?? 0,
-      href: tours?.length ? "#tours-h" : ask("Hi Zack, I'd like to see a home: "),
-      sub: tours?.length ? `Next: ${when(tours[0].tour_at as string)}` : "None scheduled yet", tone: "",
+      label: "Showings", value: tours.length,
+      href: tours.length ? "#tours-h" : ask("Hi Zack, I'd like to see a home: "),
+      sub: tours.length ? `Next: ${when(tours[0])}` : "None scheduled yet", tone: "",
     },
     {
       label: "Offers", value: live.length,
@@ -93,14 +93,10 @@ const PLAN: { label: string; match: RegExp }[] = [
   { label: "You approve the listing", match: /approve.*listing|listing.*approv|final review/i },
 ];
 
-export async function LaunchPlan({ sb, dealId, form, formHref }: { sb: SB; dealId: string; form: FormState | null; formHref: string }) {
-  const [{ data: steps }, { data: docs }] = await Promise.all([
-    sb.from("deal_steps").select("label,due_at,done").eq("deal_id", dealId),
-    sb.from("deal_documents").select("label").eq("deal_id", dealId).eq("visible_to_client", true).eq("status", "ready"),
-  ]);
+export function LaunchPlan({ steps, docs, form, formHref }: { steps: { label: string; due_at: string | null; done: boolean }[]; docs: { label: string | null }[]; form: FormState | null; formHref: string }) {
   const rows = PLAN.map((p, i) => {
-    const step = (steps ?? []).find((s) => p.match.test(s.label));
-    const doc = i === 0 && (docs ?? []).some((d) => p.match.test(d.label ?? ""));
+    const step = steps.find((s) => p.match.test(s.label));
+    const doc = i === 0 && docs.some((d) => p.match.test(d.label ?? ""));
     // Sending the property questionnaire is what "tell Zack about your home" means.
     const sent = i === 1 && !!form?.sentAt;
     return { label: p.label, done: !!step?.done || doc || sent, due: !step?.done && step?.due_at ? step.due_at : null };

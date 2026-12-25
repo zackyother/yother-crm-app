@@ -44,6 +44,7 @@ function fakeDb(tables) {
       select: () => q, eq: (k, v) => (f.push((r) => r[k] === v), q), in: (k, v) => (f.push((r) => v.includes(r[k])), q),
       insert: (v) => ((op = "insert"), (val = v), q), update: (v) => ((op = "update"), (val = v), q), delete: () => ((op = "delete"), q),
       upsert: (v, o) => ((op = "upsert"), (val = v), (key = o.onConflict), q),
+      order: () => q, range: (a, b) => ({ then: (ok, no) => Promise.resolve(run()).then((x) => ({ ...x, data: x.data.slice(a, b + 1) })).then(ok, no) }),
       maybeSingle: async () => ({ data: run().data[0] ?? null }), then: (ok, no) => Promise.resolve(run()).then(ok, no),
     };
     return q;
@@ -58,11 +59,14 @@ globalThis.fetch = async (url) => {
   const p = u.pathname.replace("/gmail/v1/users/me", "");
   if (p === "/messages") {
     const who = /from:(\S+)/.exec(u.searchParams.get("q"))[1];
-    return ok({ messages: mails.filter((m) => String(m.from).includes(who)).map((m) => ({ id: m.id })) });
+    // Newest first and at most 100 to a page, like Gmail.
+    const all = mails.filter((m) => String(m.from).includes(who)).sort((a, b) => (b.at ?? 0) - (a.at ?? 0)), from = Number(u.searchParams.get("pageToken") ?? 0);
+    return ok({ messages: all.slice(from, from + 100).map((m) => ({ id: m.id })), ...(all.length > from + 100 ? { nextPageToken: String(from + 100) } : {}) });
   }
   const [, , id, , att] = p.split("/"), m = mails.find((x) => x.id === id);
   if (id === broken) return { ok: false, status: 503, json: async () => ({}) };
   if (!m) return { ok: false, status: 404, json: async () => ({}) };
+  if (u.searchParams.get("format") === "minimal") return ok({ internalDate: String(m.at ?? 1798300000000) });
   if (att) return ok({ data: m.files[Number(att)][1].toString("base64url") });
   const H = (name, value) => (value == null ? [] : [value].flat().map((v) => ({ name, value: v })));
   return ok({ internalDate: String(m.at ?? 1798300000000), payload: {
@@ -123,7 +127,8 @@ await check("vault in Cc is fine", async () => assert.equal((await run({ subject
 
 for (const [name, m] of Object.entries({
   "no address": { subject: "Signed contract" }, "an address with no deal": { subject: "77 Nowhere Rd" }, "a different street, same number": { subject: "215 Pacatome Ln" },
-  "a longer house number": { subject: "1215 Paca Ln" }, "half the street name": { subject: "106 Birch Hollow" },
+  "a longer house number": { subject: "1215 Paca Ln" }, "half the street name": { subject: "106 Birch Hollow" }, "a longer street name": { subject: "215 Paca Creek Rd" },
+  "a different kind of street": { subject: "106 Birch Falls Ct" }, "a different direction": { subject: "314 E Valley Way" }, "a different town": { subject: "215 Paca Ln, Madison, AL 35758" },
   "two properties": { subject: "215 Paca Ln and 106 Birch Falls" }, "two deals on one side": { subject: "5013 Montauk Trail" }, "a cancelled deal": { subject: "9 Dropped Rd" },
   "buyer and seller both here, unclear paper": { subject: "109 Cotton Seed Ct", files: [["Scan0042.pdf", PDF]] },
 })) await check(`waits: ${name}`, async () => { const r = await run({ files: [["Paper.pdf", PDF]], ...m }); waits(r); assert.match(r.notes[0], /^no_deal: \S/); });
@@ -223,5 +228,98 @@ await check("the first check remembers deals already filing, and only those", as
   const by = Object.fromEntries(r.t.vault_mail_items.map((i) => [i.item_key, i.status]));
   assert.equal(by["loop:247559578"], "filed"); assert.equal(by["loop:777"], undefined); assert.equal(by["loop:start"], "skipped");
   assert.equal(r.t.deal_documents.find((d) => d.id === "kept").visible_to_client, true, "papers already showing stay");
+});
+
+// ---- Which home an address means ----
+// Loop names as Dotloop writes them, and the deal each has to find.
+const PAIRS = [
+  ["109 Cotton Seed Court, New Market, AL, USA", "109 Cotton Seed Court, New Market, AL 35761"],
+  ["2204 Shannonhouse Road Southwest, Huntsville, AL, USA", "2204 Shannonhouse Rd SW, Huntsville, AL"],
+  ["316 Wingate Avenue Southwest, Huntsville, AL, USA", "316 Wingate Avenue SW, Huntsville, AL"],
+  ["132 Perdido Bay Drive, Huntsville, AL, USA", "132 Perdido Bay Drive, Huntsville, AL 35811"],
+  ["2811 Stepper St SE, Owens Cross Roads AL 35763", "2811 Stepper St SE, Owens Cross Roads, AL 35763"],
+  ["7009 Lost Creek Dr, Huntsville,35806 - LISTING - Jordan & Someone", "7009 Lost Creek Dr, Huntsville, AL 35806"],
+  ["106 Birch Falls Drive, Hazel Green, AL, USA", "106 Birch Falls Drive, Hazel Green, AL"],
+  ["1413 Blandenburg St SW, Cullman, AL, USA", "1413 Blandenburg St SW, Cullman, AL 35055"],
+  ["5013 Montauk Trail SE, Owens Cross Roads, AL, USA", "5013 Montauk Trail SE, Owens Cross Roads, AL, USA"],
+];
+const BOOK = PAIRS.map(([, a], i) => deal(`p${i}`, "sell", a));
+await check("every real Dotloop name finds its own deal, and only that one", () => PAIRS.forEach(([loop], i) => assert.deepEqual(R.matchLoop(loop, BOOK).deals.map((d) => d.id), [`p${i}`], loop)));
+const finds = (loop, ...addresses) => R.matchLoop(loop, addresses.map((a, i) => deal(String(i), "sell", a))).deals.length;
+await check("the same home written another way still matches", () => {
+  for (const [a, b] of [["314 West Valley Way, Huntsville AL 35811", "314 W Valley Way, Huntsville, AL"], ["215 PACA LN Huntsville AL 35811", "215 Paca Lane, Huntsville, AL"], ["12 Fox Run Dr, Madison, AL", "12 Fox Run, Madison"], ["100 Main St S.W., Huntsville, AL", "100 Main Street SW"],
+    ["8 County Road 222, Cullman, AL", "8 County Rd 222, Cullman, AL 35057"], ["40 Oak Dr, Hampton Cove, AL 35763", "40 Oak Dr, Owens Cross Roads, AL 35763"]]) assert.equal(finds(a, b), 1, `${a} = ${b}`);
+});
+await check("a different home never matches", () => {
+  for (const [a, b] of [["106 Birch Hollow Drive, Hazel Green, AL", "106 Birch Falls Drive, Hazel Green, AL"], ["100 Main St NW, Huntsville, AL", "100 Main St SW, Huntsville, AL"], ["100 Main St, Madison, AL", "100 Main St, Huntsville, AL"], ["109 Cotton Seed Ln, New Market, AL", "109 Cotton Seed Ct, New Market, AL"],
+    ["1109 Cotton Seed Ct, New Market, AL", "109 Cotton Seed Ct, New Market, AL"], ["5 Oak St Unit 4, Huntsville, AL", "5 Oak St Unit 7, Huntsville, AL"], ["8 County Road 223, Cullman, AL", "8 County Rd 222, Cullman, AL"]]) assert.equal(finds(a, b), 0, `${a} is not ${b}`);
+});
+await check("an address that could be two homes waits and says so", () => {
+  const two = ["100 Main St NW, Huntsville, AL", "100 Main St SW, Huntsville, AL"];
+  assert.equal(finds("100 Main St, Huntsville, AL", ...two), 0); assert.equal(finds("100 Main St SW, Huntsville, AL", ...two), 1);
+  assert.match(R.matchLoop("100 Main St, Huntsville, AL", two.map((a, i) => deal(String(i), "sell", a))).why, /More than one/);
+  assert.match(R.matchLoop("106 Birch Hollow, Hazel Green, AL", BOOK).why, /Not quite the same address as your deal at 106 Birch Falls/);
+});
+
+// ---- Several papers, several copies ----
+const at = (d) => Date.parse(`2026-12-${d}T15:00:00Z`);
+const shown = (r, dealId = "paca") => r.t.deal_documents.filter((d) => d.deal_id === dealId && d.visible_to_client).map((d) => d.label).sort();
+const latest = (r, id) => { const i = r.t.vault_mail_items.find((x) => x.message_id === id && x.status === "filed"); return r.t.deal_documents.find((d) => d.id === i.document_id); };
+await check("three copies before one check: the latest one shared is the one showing", async () => {
+  const r = await run([share({ id: "mid", at: at(23) }), share({ id: "new", at: at(24) }), share({ id: "old", at: at(22) })], OKAYED);
+  assert.equal(r.filed.length, 3); assert.deepEqual(shown(r), ["Survey"]);
+  assert.equal(latest(r, "new").visible_to_client, true);
+});
+await check("an older copy that waited never takes the newer one's place", async () => {
+  const r = await run([share({ id: "older", at: at(20), html: links(555) }), share({ id: "newer", at: at(24) })], { items: [LOOP(247559578, "filed"), LOOP(555, "no_deal")] });
+  assert.equal(latest(r, "newer").visible_to_client, true);
+  r.t.vault_mail_items.find((i) => i.item_key === "loop:555").status = "filed"; // he okays the older one's deal later
+  assert.equal((await runVaultCheck(r.db)).filed, 1);
+  assert.deepEqual(shown(r), ["Survey"]); assert.equal(latest(r, "newer").visible_to_client, true);
+  assert.deepEqual([latest(r, "older").visible_to_client, latest(r, "older").label], [false, "Survey (earlier version)"]);
+});
+await check("papers in one email are all kept and told apart", async () => {
+  const names = (...x) => x.map((f) => [f, PDF]);
+  for (const [files, want] of [
+    [names("Addendum (1).pdf", "Addendum (2).pdf"), ["Addendum 1", "Addendum 2"]], [names("A.pdf", "A.pdf", "A 2.pdf"), ["A", "A 2", "A 3"]],
+    [names("Seller ECS.xlsx - #1 (74).pdf", "Seller ECS.xlsx - #2 (75).pdf"), ["Seller ECS 1", "Seller ECS 2"]], [names("Disclosure.pdf", "Disclosure (1).pdf"), ["Disclosure", "Disclosure 1"]],
+  ]) {
+    const r = await run([share({ id: "first", at: at(20), files }), share({ id: "again", at: at(21), files })], { ...OKAYED, again: true });
+    assert.equal(r.filed.length, files.length * 2); assert.deepEqual(shown(r), want);
+    assert.equal(r.t.deal_documents.filter((d) => d.visible_to_client).every((d) => r.t.vault_mail_items.some((i) => i.document_id === d.id && i.message_id === "again")), true, "a second share replaces each one with its own newer copy");
+  }
+});
+await check("more than 100 emails: the oldest still files", async () => {
+  const r = await run(Array.from({ length: 230 }, (_, i) => share({ id: `x${i}`, at: at(10) + i * 60000, files: [[`Paper ${i}.pdf`, PDF]] })), OKAYED);
+  assert.equal(r.filed.length, 230);
+});
+
+// ---- The buyer and the seller at one address ----
+await check("both sides: each paper's name decides, or it waits", () => {
+  for (const [f, side] of Object.entries({
+    "Listing Agreement Amendment - Price Reduction.pdf": "sell", "Exclusive Right to Sell.pdf": "sell", "Seller Net Sheet.pdf": "sell", "Seller's Disclosure.pdf": "sell", "Seller ECS.pdf": "sell",
+    "Buyer Agency Agreement.pdf": "buy", "Buyer's Agency Agreement Amendment.pdf": "buy", "Pre-Approval Letter.pdf": "buy", "Proof of Funds.pdf": "buy", "Buyer ECS.pdf": "buy",
+    "Financed Sales Contract.pdf": "both", "Addendum 3.pdf": "both", "Seller's Counter Offer.pdf": "both", "Buyer Counter Offer.pdf": "both", "Dual Agency Consent - Buyer and Seller.pdf": "both",
+    "Scan0042.pdf": null, "Buyer Agreement Addendum.pdf": null, "Net Sheet for buyer.pdf": null, "Office Policy.pdf": null,
+  })) assert.equal(R.sideFor(f), side, f);
+});
+await check("both sides: a waiting paper files where he says on Today, and only there", async () => {
+  const mail = share({ subject: "Please review 1 document for 109 Cotton Seed Court, New Market, AL", files: [["Scan0042.pdf", PDF]] });
+  for (const [side, where] of [["buy", "cotton-b"], ["sell", "cotton-s"], ["both", "cotton-b,cotton-s"]]) {
+    const r = await run(mail, OKAYED);
+    waits(r); assert.equal(r.notes[0], `no_deal: ${R.SIDE_NOTE}`);
+    r.t.vault_mail_items.find((i) => i.note === R.SIDE_NOTE).side = side;
+    await runVaultCheck(r.db);
+    assert.equal(r.t.deal_documents.map((d) => d.deal_id).sort().join(","), where);
+    assert.equal(r.t.vault_mail_items.some((i) => i.status === "no_deal"), false);
+  }
+  const no = await run(mail, { items: [LOOP(247559578, "skipped"), { item_key: "x", message_id: "x", attachment_name: "x", status: "no_deal", side: "buy" }] });
+  assert.equal(no.filed.length, 0, "picking a side never gets a paper past his no");
+});
+await check("a paper he cleared from Today stays cleared", async () => {
+  const r = await run(share({ subject: "Please review 2 documents for 109 Cotton Seed Court, New Market, AL", files: [["Scan1.pdf", PDF], ["Scan2.pdf", PDF]] }), OKAYED);
+  Object.assign(r.t.vault_mail_items.find((i) => i.attachment_name === "Scan1.pdf"), { status: "skipped", note: "Cleared from Today" });
+  await runVaultCheck(r.db);
+  assert.deepEqual(r.t.vault_mail_items.filter((i) => /Scan/.test(i.attachment_name)).map((i) => i.status), ["skipped", "no_deal"]);
 });
 console.log("All vault filing checks passed.");

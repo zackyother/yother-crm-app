@@ -1,4 +1,4 @@
-import { supabaseServer } from "@/lib/supabase-server";
+import { need, type supabaseServer } from "@/lib/supabase-server";
 import { byCategory, docSize } from "@/lib/documents";
 import { isSearchPlaceholder } from "./card-bits";
 
@@ -20,7 +20,7 @@ export async function Documents({ sb, first, onlyDeals }: { sb: SB; first?: stri
     .select("id,deal_id,category,label,size_bytes,uploaded_at,deals(address,status,kind)")
     .eq("visible_to_client", true).eq("status", "ready");
   if (onlyDeals) q = q.in("deal_id", onlyDeals.length ? onlyDeals : ["00000000-0000-0000-0000-000000000000"]);
-  const { data } = await q.order("uploaded_at", { ascending: false });
+  const data = await need(q.order("uploaded_at", { ascending: false }));
   const docs = ((data ?? []) as unknown as Doc[]).filter((d) => d.deals?.status !== "cancelled");
   // Newest upload first within each home; homes ordered: the one picked, then active, then closed.
   const dealIds = [...new Set(docs.map((d) => d.deal_id))].sort((a, b) => {

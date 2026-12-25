@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase-server";
-import { criteriaToQuery } from "@/lib/mls";
+import { signedIn, signInCookie, supabaseServer } from "@/lib/supabase-server";
+import { criteriaToQuery, homesLoaded } from "@/lib/mls";
 import { cleanAnswers, FORM, visibleSteps, wishToCriteria, type Answers, type FormKind } from "@/lib/forms";
 import { Avatar, dashboardName, Icon, isSearchPlaceholder, splitAddress } from "../card-bits";
 import { Wizard } from "./wizard";
@@ -17,27 +17,27 @@ const ID = /^[0-9a-f-]{36}$/i;
 // deals; Zack's sign-in sees it read only.
 export default async function Questionnaire({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const sb = await supabaseServer();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) redirect("/login?next=/deal");
+  if (!(await signInCookie())) redirect("/login?next=/deal");
   if (!sp.deal || !ID.test(sp.deal)) redirect("/deal");
+  const sb = await supabaseServer();
 
-  const [{ data: deal }, { data: me }] = await Promise.all([
+  const [{ user, me }, { data: deal }, { data: forms, error }, { data: firstName }, inventory] = await Promise.all([
+    signedIn(),
     sb.from("deals").select("id,kind,status,address,is_land").eq("id", sp.deal).maybeSingle(),
-    sb.from("profiles").select("role").eq("id", user.id).maybeSingle(),
+    sb.from("client_forms").select("kind,answers,step,submitted_at").eq("deal_id", sp.deal),
+    sb.rpc("my_first_name"),
+    homesLoaded(sb),
   ]);
+  if (!user) redirect("/login?next=/deal");
   const agent = me?.role === "agent";
   const as = agent && sp.as && ID.test(sp.as) ? sp.as : null;
   const back = `/deal?deal=${sp.deal}${as ? `&as=${as}` : ""}`;
   if (!deal || deal.status !== "active") redirect("/deal");
   const kind: FormKind = deal.kind === "buy" ? "buy" : "sell";
 
-  const [{ data: form, error }, { data: firstName }, { count: inventory }] = await Promise.all([
-    sb.from("client_forms").select("answers,step,submitted_at").eq("deal_id", deal.id).eq("kind", kind).maybeSingle(),
-    sb.rpc("my_first_name"),
-    kind === "buy" ? sb.from("listings").select("listing_key", { count: "exact", head: true }) : Promise.resolve({ count: 0 }),
-  ]);
   if (error) redirect(back);   // the table isn't in this database yet
+  const form = forms.find((f) => f.kind === kind);
+  const hasHomes = kind === "buy" && inventory > 0;
 
   // What Zack already has on the deal is filled in, so nobody types their address twice.
   const start: Answers = {};
@@ -65,8 +65,8 @@ export default async function Questionnaire({ searchParams }: { searchParams: Pr
         deal={deal.id} kind={kind} initial={answers} prefilled={form ? [] : Object.keys(start)}
         startAt={form && !form.submitted_at ? Math.min(form.step ?? 0, total - 1) : 0}
         sentAt={form?.submitted_at ?? null} back={back} readOnly={agent}
-        matches={kind === "buy" && (inventory ?? 0) > 0 && form?.submitted_at ? `/homes?${criteriaToQuery(wishToCriteria(answers)).toString()}` : null}
-        hasHomes={(inventory ?? 0) > 0}
+        matches={hasHomes && form?.submitted_at ? `/homes?${criteriaToQuery(wishToCriteria(answers)).toString()}` : null}
+        hasHomes={hasHomes}
       />
     </div>
   );

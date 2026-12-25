@@ -1,0 +1,12 @@
+{
+  "name": "portal-verify",
+  "private": true,
+  "type": "module",
+  "description": "Runs the real portal against a throwaway database with made-up clients. Kept apart from the app so none of it ships to clients.",
+  "scripts": { "verify": "node run.mjs" },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@sparticuz/chromium": "158.0.1",
+    "playwright-core": "1.66.1"
+  }
+}

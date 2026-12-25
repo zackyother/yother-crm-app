@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import "leaflet/dist/leaflet.css";
 import { setReaction } from "../actions";
-import { AskSheet } from "../search";
+import { AskSheet } from "../ask-sheet";
+import { lastSearch, notePick } from "../kept";
 import { HeartIcon } from "../home-card";
 import { CREDIT, TILES } from "../search-map";
 
@@ -16,12 +17,15 @@ export function Gallery({ photos, address, listingKey, reaction: r0, canReact }:
   const [reaction, setR] = useState(r0);
   const [copied, setCopied] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
+  const [back, setBack] = useState("/homes");
+  useEffect(() => setBack(lastSearch()), []);
 
   async function heart() {
     const prev = reaction;
-    setR(prev === "like" ? null : "like");
-    const out = await setReaction(listingKey, "like").catch(() => "x" as const);
-    if (out === "x") setR(prev);
+    const next = prev === "like" ? null : "like";
+    setR(next); notePick(listingKey, next);
+    const out = await setReaction(listingKey, next).catch(() => "x" as const);
+    if (out === "x") { setR(prev); notePick(listingKey, prev); }
   }
   async function share() {
     const url = window.location.href.split("?")[0];
@@ -47,7 +51,7 @@ export function Gallery({ photos, address, listingKey, reaction: r0, canReact }:
           </button>
         ))}
       </div>
-      <Link href="/homes" className="h-back" aria-label="Back to search">‹ Search</Link>
+      <Link href={back} className="h-back" aria-label="Back to search">‹ Search</Link>
       <div className="hd-acts">
         <button type="button" onClick={share} aria-label={copied ? "Link copied" : "Share this home"}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
@@ -110,9 +114,10 @@ export function AskButtons({ listingKey, address, canAsk, sold, reaction: r0, ca
   const text = (body: string) => `sms:+12567835077?&body=${encodeURIComponent(body)}`;
   async function pass() {
     const prev = reaction;
-    setR(prev === "pass" ? null : "pass");
-    const out = await setReaction(listingKey, "pass").catch(() => "x" as const);
-    if (out === "x") setR(prev); else say(prev === "pass" ? "It's back in your searches." : "Hidden from your searches. Zack will know it's not for you.");
+    const next = prev === "pass" ? null : "pass";
+    setR(next); notePick(listingKey, next);
+    const out = await setReaction(listingKey, next).catch(() => "x" as const);
+    if (out === "x") { setR(prev); notePick(listingKey, prev); say("That didn't save. Check your connection."); } else say(prev === "pass" ? "It's back in your searches." : "Hidden from your searches. Zack will know it's not for you.");
   }
   return (
     <>

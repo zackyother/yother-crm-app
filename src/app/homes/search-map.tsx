@@ -131,7 +131,7 @@ export default function SearchMap({ pins, liked, selected, hot, fitKey, onSelect
       const el2 = m as unknown as { _hsState?: string };
       if (el2._hsState !== want) { el2._hsState = want; m.setIcon(icon(p, { liked: liked.has(k), on })); m.setZIndexOffset(on ? 1000 : 0); }
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, [liked, selected, hot, pins]);
 
   return <div ref={el} className="leaflet-host" style={{ width: "100%", height: "100%" }} role="region" aria-label="Map of homes" />;

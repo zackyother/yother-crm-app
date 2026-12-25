@@ -1,34 +1,32 @@
 import { NextResponse } from "next/server";
-import { supabaseServer } from "@/lib/supabase-server";
-import { addOpenHouses, criteriaFrom, LISTING_CARD_COLUMNS, searchPage, searchPins, type ListingCard } from "@/lib/mls";
+import { criteriaFrom, homePlaces, listingCards, searchPage, searchPins } from "@/lib/mls";
+import { signedIn, signInCookie, supabaseServer } from "@/lib/supabase-server";
 
-// Home search for the signed-in client: one page of results, and (with pins=1) every match as a
-// map pin. Reads through the client's own sign-in, so the database's display rules apply.
+// Home search for the signed-in client: up to one page of results from the `from`th on, and (with
+// pins=1) every match as a map pin. Reads through the client's own sign-in, so the database's display
+// rules apply.
 export async function GET(req: Request) {
+  const no = () => NextResponse.json({ error: "Please sign in again." }, { status: 401 });
+  if (!(await signInCookie())) return no();
   const sb = await supabaseServer();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Please sign in again." }, { status: 401 });
-  const url = new URL(req.url);
-  const sp = Object.fromEntries(url.searchParams.entries());
+  const sp = Object.fromEntries(new URL(req.url).searchParams.entries());
   const c = criteriaFrom(sp);
-  // Hearted homes ("Saved homes") or passed ones come from the client's own picks; passed homes
-  // stay out of every other search.
-  const { data: profile } = await sb.from("profiles").select("contact_id").eq("id", user.id).maybeSingle();
-  const { data: picks } = profile?.contact_id
-    ? await sb.from("listing_reactions").select("listing_key, reaction").eq("contact_id", profile.contact_id)
-    : { data: [] as { listing_key: string; reaction: string }[] };
-  if (c.picks === "like" || c.picks === "pass") c.keys = (picks ?? []).filter((p) => p.reaction === c.picks).map((p) => p.listing_key);
-  else c.hide = (picks ?? []).filter((p) => p.reaction === "pass").map((p) => p.listing_key);
-  if (sp.key) {
-    const { data } = await sb.from("listings").select(LISTING_CARD_COLUMNS).eq("listing_key", sp.key).limit(1);
-    const homes = (data ?? []) as unknown as ListingCard[];
-    await addOpenHouses(sb, homes);
-    return NextResponse.json({ homes, total: homes.length });
-  }
-  const page = Math.max(0, Math.min(100, Number(sp.page) || 0));
-  const [results, pins] = await Promise.all([
-    searchPage(sb, c, page),
-    sp.pins === "1" ? searchPins(sb, c) : Promise.resolve(undefined),
+  // A client's sign-in reads only their own hearts and passes, so these don't have to wait to learn who
+  // they are. Zack's reads everyone's, and his own search uses none of them.
+  const [{ user, me }, { data: rows }, extra] = await Promise.all([
+    signedIn(),
+    sp.key || sp.places ? { data: [] } : sb.from("listing_reactions").select("listing_key,reaction,contact_id"),
+    sp.key ? listingCards(sb, (q) => q.eq("listing_key", sp.key).limit(1)).then((homes) => ({ homes, total: homes.length })) : sp.places ? homePlaces(sb).then((places) => ({ places })) : null,
   ]);
-  return NextResponse.json({ ...results, pins }, { headers: { "Cache-Control": "private, no-store" } });
+  if (!user) return no();
+  if (extra) return NextResponse.json(extra);
+  const picks = (rows ?? []).filter((p) => !!me?.contact_id && p.contact_id === me.contact_id);
+  // Hearted homes ("Saved homes") or passed ones come from the client's own picks; passed homes stay
+  // out of every other search.
+  if (c.picks === "like" || c.picks === "pass") c.keys = picks.filter((p) => p.reaction === c.picks).map((p) => p.listing_key);
+  else c.hide = picks.filter((p) => p.reaction === "pass").map((p) => p.listing_key);
+  const from = Math.max(0, Math.min(5000, Math.floor(Number(sp.from)) || 0));
+  const found = await Promise.all([searchPage(sb, c, from), sp.pins === "1" ? searchPins(sb, c) : undefined]).catch(() => null);
+  if (!found) return NextResponse.json({ error: "That search didn't load." }, { status: 503 });
+  return NextResponse.json({ ...found[0], pins: found[1] }, { headers: { "Cache-Control": "private, no-store" } });
 }

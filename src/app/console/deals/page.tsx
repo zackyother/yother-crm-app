@@ -1,4 +1,5 @@
 import { requireAgent } from "@/lib/supabase-server";
+import { everyRow } from "@/lib/every-row";
 import { showCentral, toCentralInput } from "@/lib/time";
 import { DealDocuments, type DealDoc } from "./deal-documents";
 import { FormAnswers, type FormRow } from "./form-answers";
@@ -54,27 +55,29 @@ const fmt = (n?: number | null) => (n == null ? "" : n.toLocaleString("en-US", {
 export default async function Deals({ searchParams }: { searchParams: Promise<{ show?: string; open?: string }> }) {
   const { show: rawShow, open } = await searchParams;
   const show: View = VIEWS.some((v) => v.key === rawShow) ? (rawShow as View) : "all";
-  const { sb } = await requireAgent();
-  const [{ data }, { data: people }, { data: saleAreas }, { data: links }, { data: invites }, { data: activeDeals }] = await Promise.all([
+  const { sb, agent } = await requireAgent();
+  if (!agent) return null; // the layout sends anyone else away
+  const [{ data }, people, saleAreas, { data: links }, { data: invites }, { data: activeDeals }, { data: formRows, error: noForms }, { data: showingRows, error: noShowings }, { data: vendorRows }, housed] = await Promise.all([
     sb.from("deals")
       .select("*, deal_clients(contact_id, contacts(name, household, phone)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_homes(id,address,mls_number,listing_key,tour_at,note,sort), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error), listing_stats(stat_date,source,views,saves,shares,origin), deal_vendors(vendor_id), deal_vendor_hides(vendor_id)")
       .in("status", show === "closed" ? ["closed", "cancelled"] : ["active"])
       .order("created_at", { ascending: false }),
-    sb.from("contacts").select("id,name").in("type", ["Buyer", "Seller"]).order("name"),
-    sb.from("area_sales").select("area").limit(1000),
+    everyRow<{ id: string; name: string }>(() => sb.from("contacts").select("id,name").in("type", ["Buyer", "Seller"]).order("name").order("id")),
+    everyRow<{ area: string }>(() => sb.from("area_sales").select("area").order("id")),
     sb.from("deal_links").select("sell_deal_id, buy_deal_id"),
     sb.from("client_invites").select("deal_id, contact_id, status, created_at, detail").order("created_at", { ascending: false }).limit(500),
     sb.from("deals").select("id, kind, address, stage, stage_names, status, deal_clients(contacts(name)), deal_steps(label, due_at), closing_on"),
+    // Client questionnaires and ShowingTime showings are asked for on their own, so a database without
+    // them still opens Deals.
+    sb.from("client_forms").select("deal_id,kind,answers,step,submitted_at,updated_at"),
+    sb.from("listing_showings").select(SHOWING_COLS).order("starts_at", { ascending: false }).limit(1000),
+    sb.from("recommended_vendors").select("id, category, active, contacts(name, company)").order("category"),
+    everyRow<{ id: string; name: string; household: string | null }>(() => sb.from("contacts").select("id, name, household").not("household", "is", null).order("id")),
   ]);
   const deals = ((data ?? []) as Deal[]).filter((d) => inView(show, d));
-  // Client questionnaires. Asked for separately, so a database without them still opens Deals.
-  const { data: formRows, error: noForms } = await sb.from("client_forms").select("deal_id,kind,answers,step,submitted_at,updated_at");
   const formOf = (d: Deal) => (formRows ?? []).find((f) => f.deal_id === d.id && f.kind === d.kind) as FormRow | undefined;
-  // Showings from ShowingTime, asked for separately for the same reason.
-  const { data: showingRows, error: noShowings } = await sb.from("listing_showings").select(SHOWING_COLS).order("starts_at", { ascending: false }).limit(1000);
   // Offered on the client's page while a sale is in its first step or a buyer has no home picked.
   const formOpen = (d: Deal) => d.status === "active" && (d.kind === "sell" ? d.stage === 1 && !d.listing_key : d.stage < 3 && !/\d/.test(d.address ?? ""));
-  const { data: vendorRows } = await sb.from("recommended_vendors").select("id, category, active, contacts(name, company)").order("category");
   const vendorList = (vendorRows ?? []) as unknown as { id: string; category: string; active: boolean; contacts: { name: string; company: string | null } | null }[];
   const vendorName = (id: string) => { const v = vendorList.find((x) => x.id === id); return v ? `${v.contacts?.name ?? ""} (${v.category})` : "Vendor"; };
   const allDeals = (activeDeals ?? []) as unknown as { id: string; kind: string; stage: number; stage_names: string[]; status: string }[];
@@ -90,23 +93,19 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
   const stepDue = (b: Brief | undefined, re: RegExp) => b?.deal_steps.find((s) => re.test(s.label))?.due_at ?? null;
 
   // Household mates of each deal's clients who aren't on the deal yet.
-  const households = [...new Set(deals.flatMap((d) => d.deal_clients.map((c) => c.contacts?.household?.trim().toLowerCase()).filter((h): h is string => !!h)))];
-  const { data: mates } = households.length
-    ? await sb.from("contacts").select("id, name, household").not("household", "is", null)
-    : { data: [] as { id: string; name: string; household: string | null }[] };
   const matesFor = (d: Deal) => {
     const hs = new Set(d.deal_clients.map((c) => c.contacts?.household?.trim().toLowerCase()).filter(Boolean));
     const on = new Set(d.deal_clients.map((c) => c.contact_id));
-    return (mates ?? []).filter((m) => m.household && hs.has(m.household.trim().toLowerCase()) && !on.has(m.id));
+    return housed.filter((m) => m.household && hs.has(m.household.trim().toLowerCase()) && !on.has(m.id));
   };
   const lastInvites = (d: Deal) => d.deal_clients.flatMap((c) => {
     const i = invites?.find((x) => x.deal_id === d.id && x.contact_id === c.contact_id);
     return i ? [{ name: c.contacts?.name ?? "", status: i.status as string, when: showCentral(i.created_at), detail: i.detail as string | null }] : [];
   });
-  const areas = [...new Set((saleAreas ?? []).map((r) => r.area as string))].sort();
+  const areas = [...new Set(saleAreas.map((r) => r.area))].sort();
 
   const ClientPicker = ({ name = "contact_id" }: { name?: string }) => (
-    <select name={name}><option value="">Pick a client</option>{people?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+    <select name={name}><option value="">Pick a client</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
   );
 
   const DealForm = ({ d, kind = "sell" }: { d?: Deal; kind?: string }) => (
@@ -189,7 +188,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
                 const m = matesFor(d);
                 return m.length ? (
                   <li className="hint">
-                    <span>Same household: {m.map((x) => x.name).join(", ")}</span>
+                    <span>Same household name: {m.map((x) => x.name).join(", ")}. <span className="muted">Anyone you add can see this whole deal.</span></span>
                     <form action={addClients}><input type="hidden" name="deal_id" value={d.id} />{m.map((x) => <input key={x.id} type="hidden" name="contact_id" value={x.id} />)}<button className="link">{m.length > 1 ? "Add them" : `Add ${x0(m)}`}</button></form>
                   </li>
                 ) : null;
@@ -324,7 +323,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
                 {d.offers.map((o) => (
                   <li key={o.id}>
                     <span><b>{fmt(o.price)}</b> {o.label} <span className="muted">{o.financing}</span></span>
-                    <span className="muted">Net about {fmt(o.net_to_seller)}</span>
+                    <span className="muted">{o.net_to_seller == null ? "No net shown: your costs weren\u2019t filled in" : `Net about ${fmt(o.net_to_seller)}`}</span>
                     <form action={setOfferStatus} className="inline">
                       <input type="hidden" name="id" value={o.id} />
                       <select name="status" defaultValue={o.status}><option value="open">Open</option><option value="countered">Countered</option><option value="approved">Accepted</option><option value="declined">Declined</option></select>
@@ -348,7 +347,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
                   </form>
                 </li>
               </ul>
-              <p className="muted">Net to seller is the price less concessions and your estimated costs. The client sees these on their deal page.</p>
+              <p className="muted">Net to seller is the price less concessions and your estimated costs. Leave the costs blank and no net is shown. Type 0 if there are none. The client sees these on their deal page.</p>
             </>)}
           </details>
         );

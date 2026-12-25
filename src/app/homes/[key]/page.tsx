@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase-server";
-import { addOpenHouses, getMlsSettings, LISTING_CARD_COLUMNS, shownAddress, type ListingCard } from "@/lib/mls";
+import { need, signedIn, signInCookie, supabaseServer } from "@/lib/supabase-server";
+import { getMlsSettings, LISTING_CARD_COLUMNS, listingCards, shownAddress, type ListingCard } from "@/lib/mls";
 import { IdxFooter, ListingCredit, SampleBadge, StatusBadge } from "@/components/idx";
 import { PortalTabs } from "@/components/portal-tabs";
 import { TrackView } from "@/components/track";
@@ -8,37 +8,42 @@ import { HomeCard } from "../home-card";
 import { money } from "../format";
 import { AskButtons, Gallery, MiniMap, Payment } from "./detail";
 
+// Only what the page shows. The listing row also holds the feed's full record, with notes meant for agents.
+const DETAIL_COLUMNS = `${LISTING_CARD_COLUMNS},property_type,property_sub_type,year_built,county_or_parish,bathrooms_full,bathrooms_half,public_remarks`;
+type Listing = ListingCard & { property_type: string | null; property_sub_type: string | null; year_built: number | null; county_or_parish: string | null; bathrooms_full: number | null; bathrooms_half: number | null; public_remarks: string | null };
+
 // One home: photo gallery, the key facts, open houses, a payment estimate, where it is, similar
 // homes nearby, "Ask Zack about this home", and the listing credit and MLS disclaimer.
 export default async function HomeDetail({ params, searchParams }: { params: Promise<{ key: string }>; searchParams: Promise<{ theme?: string }> }) {
   const { key: raw } = await params;
   const { theme } = await searchParams;
   const key = decodeURIComponent(raw);
+  const signInUrl = `/login?next=/homes/${encodeURIComponent(key)}`;
+  if (!(await signInCookie())) redirect(signInUrl);
   const sb = await supabaseServer();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) redirect(`/login?next=/homes/${encodeURIComponent(key)}`);
 
-  const [{ data: l }, { data: media }, { data: opens }, settings, { data: profile }, { data: deals }] = await Promise.all([
-    sb.from("listings").select("*").eq("listing_key", key).maybeSingle(),
+  // A client's sign-in reads only their own hearts, so these don't have to wait to learn
+  // who they are; Zack's reads everyone's, and his own look uses none of them.
+  const [{ user, me: profile }, l, { data: media }, { data: opens }, settings, { data: deals }, { data: reactions }] = await Promise.all([
+    signedIn(),
+    need(sb.from("listings").select(DETAIL_COLUMNS).eq("listing_key", key).maybeSingle()).then((r) => r as unknown as Listing | null),
     sb.from("listing_media").select("media_url, short_description").eq("listing_key", key).order("sort").limit(60),
     sb.from("open_houses").select("start_at, end_at").eq("listing_key", key).gte("end_at", new Date().toISOString()).order("start_at").limit(3),
     getMlsSettings(sb),
-    sb.from("profiles").select("contact_id, role").eq("id", user.id).maybeSingle(),
     sb.from("deals").select("kind,status").in("status", ["active", "closed"]).order("status").limit(5),
+    sb.from("listing_reactions").select("listing_key, reaction, contact_id"),
   ]);
+  if (!user) redirect(signInUrl);
   if (!l) notFound();
-  const contactId = (profile?.contact_id as string | null) ?? null;
+  const contactId = profile?.contact_id ?? null;
   const canReact = !!contactId && profile?.role !== "agent";
-  const [{ data: mine }, { data: similarRows }] = await Promise.all([
-    contactId ? sb.from("listing_reactions").select("listing_key, reaction").eq("contact_id", contactId) : Promise.resolve({ data: [] as { listing_key: string; reaction: string }[] }),
-    l.list_price && l.city
-      ? sb.from("listings").select(LISTING_CARD_COLUMNS).eq("city", l.city).in("standard_status", ["Active", "Coming Soon"]).neq("listing_key", key)
-          .gte("list_price", Math.round(l.list_price * 0.8)).lte("list_price", Math.round(l.list_price * 1.2)).limit(9)
-      : Promise.resolve({ data: [] }),
-  ]);
-  const picks = new Map((mine ?? []).map((r) => [r.listing_key, r.reaction as "like" | "pass"]));
-  const similar = ((similarRows ?? []) as unknown as ListingCard[]).filter((h) => picks.get(h.listing_key) !== "pass").slice(0, 6);
-  await addOpenHouses(sb, similar);
+  const mine = (reactions ?? []).filter((r) => !!contactId && r.contact_id === contactId);
+  const similarRows = l.list_price && l.city
+      ? await listingCards(sb, (q) => q.eq("city", l.city).in("standard_status", ["Active", "Coming Soon"]).neq("listing_key", key)
+          .gte("list_price", Math.round(l.list_price! * 0.8)).lte("list_price", Math.round(l.list_price! * 1.2)).order("listing_key").limit(9))
+      : [];
+  const picks = new Map(mine.map((r) => [r.listing_key, r.reaction as "like" | "pass"]));
+  const similar = similarRows.filter((h) => picks.get(h.listing_key) !== "pass").slice(0, 6);
 
   const address = shownAddress(l);
   const photos = media?.length ? media.map((m) => ({ url: m.media_url as string, caption: m.short_description as string | null }))

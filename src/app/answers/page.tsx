@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase-server";
+import { must, signedIn, signInCookie, supabaseServer } from "@/lib/supabase-server";
 import { PortalTabs } from "@/components/portal-tabs";
 import { sellerShowings, showingsInBar } from "@/lib/showings";
 import { TrackView } from "@/components/track";
@@ -15,19 +15,23 @@ type SP = { topic?: string; q?: string; theme?: string };
 // works the same for every client; only the topic order changes with what they're doing.
 export default async function AnswersPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
+  const signInUrl = `/login?next=${encodeURIComponent("/answers")}`;
+  if (!(await signInCookie())) redirect(signInUrl);
   const sb = await supabaseServer();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) redirect(`/login?next=${encodeURIComponent("/answers")}`);
 
-  const [{ data: deals }, { data: firstName }] = await Promise.all([
+  const [{ user }, dealRows, { data: firstName }] = await Promise.all([
+    signedIn(),
     sb.from("deals").select("id,kind,status,stage,mls_number").in("status", ["active", "closed"]).limit(5),
     sb.rpc("my_first_name"),
   ]);
+  if (!user) redirect(signInUrl);
+  const deals = must(dealRows);
   const active = (deals ?? []).filter((d) => d.status === "active");
   const selling = active.some((d) => d.kind === "sell");
   const buying = active.some((d) => d.kind === "buy");
   const sale = active.find((d) => d.kind === "sell");
-  const showings = !!sale && showingsInBar(sale, await sellerShowings(sb, sale.id));
+  const shown = sale ? await sellerShowings(sb, sale.id) : null;
+  const showings = !!sale && showingsInBar(sale, shown);
   const closedOnly = !!deals?.length && !active.length;
 
   // Their own situation first: a seller sees Selling and Offers on top, a past client sees

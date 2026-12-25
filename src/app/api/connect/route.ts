@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { supabaseServer } from "@/lib/supabase-server";
 import { CONSENT_TEXT } from "@/lib/consent";
+import { gateDb, mayStart, senderIp } from "@/lib/code-gate";
 import { toE164 } from "@/lib/texting";
+import { isUsNumber } from "@/lib/us-phone";
 import { sendConfirmRequest } from "@/lib/outbound";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -28,25 +29,27 @@ export async function POST(req: Request) {
   if (!phone && !email) return NextResponse.json({ error: "Please add a mobile number or an email so Zack can reach you." }, { status: 400 });
   if (!interest) return NextResponse.json({ error: "Please pick what brings you here." }, { status: 400 });
   if (wantsTexts && !phone) return NextResponse.json({ error: "Add a mobile number to get texts, or untick the box." }, { status: 400 });
+  if (wantsTexts && !isUsNumber(phone)) return NextResponse.json({ error: "Texts go to US mobile numbers only. Change the number, or untick the box." }, { status: 400 });
 
   // Bots fill the hidden field or post the form within a second or two. Say thanks and keep nothing.
   const openedAt = Number(body.openedAt);
   if (body.website || !Number.isFinite(openedAt) || Date.now() - openedAt < 2500) return NextResponse.json({ ok: true });
 
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "";
+  const ip = senderIp(req);
   const day = new Date().toISOString().slice(0, 10);
   const source = ip ? createHash("sha256").update(`${ip}|${day}|yother-connect`).digest("hex").slice(0, 32) : null;
 
-  const sb = await supabaseServer();
+  const sb = await gateDb();
   const { error } = await sb.rpc("submit_connect_request", {
     p_name: name, p_phone: phone, p_email: email || null, p_interest: interest, p_note: note || null,
     p_wants_texts: wantsTexts, p_source: source,
   });
   if (error) return NextResponse.json({ error: "Something went wrong. Please try again, or text Zack at 256-783-5077." }, { status: 500 });
 
-  // Texts only through the usual sign-up: one "reply YES" text, at most 3 sign-ups a day per number.
+  // Texts only through the usual sign-up: one "reply YES" text, at most 3 sign-ups a day per number,
+  // within the same caps as every other text a stranger can start.
   // Nobody is opted in until they reply YES.
-  if (wantsTexts && phone) {
+  if (wantsTexts && phone && (await mayStart(req, "phone", phone))) {
     const { error: signupError } = await sb.from("sms_signups").insert({ name, phone, consent_text: CONSENT_TEXT });
     if (!signupError) await sendConfirmRequest(phone);
   }

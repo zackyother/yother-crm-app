@@ -3,13 +3,15 @@ import Link from "next/link";
 import { requireAgent } from "@/lib/supabase-server";
 import { centralToday, showCentral } from "@/lib/time";
 import { DotloopWaiting, loopsWaiting } from "./dotloop-waiting";
-import { dismissVaultItem, markConnectHandled, markQuestionHandled } from "./connect-actions";
+import { dismissVaultItem, markConnectHandled, markQuestionHandled, pickPaperSide } from "./connect-actions";
+import { SIDE_NOTE } from "@/lib/vault-rules";
 import { backupReady } from "@/lib/backup";
 import { FeedbackReview, feedbackOf, SHOWING_COLS, type ShowingRow } from "./showings/showings-panel";
 
 // Today: who's due for a touch, open deals, and new texts. Mirrors the Claude CRM's Today tab.
 export default async function Today() {
-  const { sb } = await requireAgent();
+  const { sb, agent } = await requireAgent();
+  if (!agent) return null; // the layout sends anyone else away
   const today = centralToday();
   const [{ data: due }, { data: deals }, { data: inbox }, { data: leads }, { data: backups }, { data: asks }, { data: papers }] = await Promise.all([
     sb.from("contacts").select("id,name,tier,next_touch,phone").lte("next_touch", today).order("next_touch").limit(25),
@@ -18,7 +20,7 @@ export default async function Today() {
     sb.from("connect_requests").select("id,name,interest,note,wants_texts,matched_existing,contact_id,created_at").is("handled_at", null).order("created_at", { ascending: false }).limit(25),
     sb.from("backup_runs").select("status,started_at").order("started_at", { ascending: false }).limit(5),
     sb.from("home_questions").select("id,kind,body,address,listing_key,created_at,contact_id,contacts(name,phone)").is("handled_at", null).order("created_at", { ascending: false }).limit(25),
-    sb.from("vault_mail_items").select("id,attachment_name,subject,note,received_at").in("status", ["no_deal", "failed"]).not("item_key", "like", "loop:%").not("item_key", "like", "%|loop:%").order("received_at", { ascending: false }).limit(25),
+    sb.from("vault_mail_items").select("*").in("status", ["no_deal", "failed"]).not("item_key", "like", "loop:%").not("item_key", "like", "%|loop:%").order("received_at", { ascending: false }).limit(25),
   ]);
   // Agents' feedback on Zack's listings that he hasn't read yet, and ShowingTime emails that couldn't be read.
   const [{ data: showings }, { count: unread }] = await Promise.all([
@@ -79,8 +81,13 @@ export default async function Today() {
       {!!papers?.length && (<>
         <h2>Papers not filed yet <span className="tag">{papers.length}</span></h2>
         <ul className="rows">{papers.map((p) => (
-          <li key={p.id}>
-            <span>{p.attachment_name}<br /><span className="muted">{p.note}{p.subject ? <> · &ldquo;{p.subject}&rdquo;</> : ""}</span></span>
+          <li key={p.id} className="paper-row">
+            <span>{p.attachment_name}<br /><span className="muted">{p.note}{p.subject ? <> · &ldquo;{p.subject}&rdquo;</> : ""}</span>
+              {p.note === SIDE_NOTE && (
+                <span className="side-pick"><span>{p.side ? "Files within 15 minutes to:" : "Who should see it?"}</span>{([["sell", "Seller"], ["buy", "Buyer"], ["both", "Both"]] as const).map(([side, label]) => (
+                  <form action={pickPaperSide} key={side}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="side" value={side} /><button aria-pressed={p.side === side}>{label}</button></form>
+                ))}</span>
+              )}</span>
             <span className="muted">{p.received_at ? showCentral(p.received_at) : ""}</span>
             <form action={dismissVaultItem}><input type="hidden" name="id" value={p.id} /><button className="link">Done</button></form>
           </li>
