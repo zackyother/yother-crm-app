@@ -193,6 +193,7 @@ is(spotTitle(null), "Have a question?"); ok(dealStarters({ kind: "sell", showing
 { const base = db();
   const see = async (m, page = "homes") => { const i = await assistantInfo(base, { user: { id: "u", user_metadata: m }, page, client: true, homesOpen: true, deal: null }); return [i.tip, i.sparkle]; };
   is([await see({}), await see({ assistant: "shown" }), await see({ assistant: "used" }), await see({}, "deal")], [[true, true], [false, true], [false, false], [false, true]], "note once, sparkle until used"); }
+put({}); DB.deals = []; for (const q of STARTERS.none) { a = await ask(q, [], { model: practice }); ok(!DUD.test(a.text) && a.text.length > 15, `no deal yet: ${q} -> ${a.text}`); }
 Object.assign(DB, keep);
 if (process.argv.includes("--show")) console.log(offered, STARTERS.none);
 console.log(`Page assistant: ${n} checks passed.`);
