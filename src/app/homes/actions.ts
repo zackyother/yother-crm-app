@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
+import { safeNext } from "@/lib/safe-next";
 import { criteriaFrom, criteriaFromSaved, criteriaToQuery, describeCriteria, type Criteria } from "@/lib/mls";
 
 // The signed-in client's own contact card. Hearts, passes, searches and questions hang off it,
@@ -14,7 +15,7 @@ async function me() {
   return { sb, contactId: data?.contact_id as string | null };
 }
 
-const back = (form: FormData) => String(form.get("back") ?? "/homes");
+const back = (form: FormData) => safeNext(form.get("back"), "/homes");
 
 // Heart or pass. Tapping the same choice again clears it. Returns the new choice.
 export async function setReaction(listingKey: string, reaction: "like" | "pass"): Promise<"like" | "pass" | null> {

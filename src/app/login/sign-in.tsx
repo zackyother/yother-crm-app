@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { safeNext } from "@/lib/safe-next";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import ConnectForm from "./connect-form";
 import CreateAccount from "./create-account";
@@ -34,7 +35,7 @@ export default function SignIn({ next, linkExpired, prefillEmail, signup = false
   const digits = phone.replace(/\D/g, "").replace(/^1(?=\d{10}$)/, "");
   const pretty = digits.length === 10 ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}` : phone;
   const mail = email.trim().toLowerCase();
-  const dest = next && next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  const dest = safeNext(next);
 
   async function send(again = false) {
     setErr(""); setNote("");
