@@ -12,14 +12,15 @@ button.as-card:hover:not(:disabled) { background:var(--card); border-color:var(-
 .as-card b { font-size:15px; color:var(--ink); } .as-card-go { font-size:24px; color:var(--muted); }
 .as-ic { width:36px; height:36px; flex:none; border-radius:12px; background:var(--tint); color:var(--accent-ink); display:flex; align-items:center; justify-content:center; }
 
-/* The card on a client's home page */
-.as-spot { display:flex; flex-direction:column; gap:12px; }
-.as-spot-top { display:flex; align-items:center; gap:12px; } .as-spot-top div { display:flex; flex-direction:column; gap:1px; min-width:0; } .as-spot-top b { font-family:var(--font-display), sans-serif; font-size:17px; line-height:1.25; }
-.p-card button.as-spot-ask { width:100%; margin:0; display:flex; align-items:center; justify-content:space-between; min-height:46px; padding:0 16px; border-radius:23px; background:var(--bg); border:1.5px solid var(--line); color:var(--muted); font-size:15px; font-weight:500; text-align:left; } .p-card button.as-spot-ask:hover:not(:disabled) { background:var(--bg); border-color:var(--accent-ink); }
-.as-spot-ask span { font-size:22px; line-height:1; }
-.p-card.as-spot .as-starters button { width:auto; margin:0; min-height:40px; padding:7px 13px; border-radius:999px; font-size:14px; }
+/* The top of a client's home page: the dark button, then questions that fit their deal */
+.as-top { display:flex; flex-direction:column; gap:6px; }
+.as-row { display:flex; gap:8px; overflow-x:auto; scrollbar-width:none; margin:0 -20px; padding:0 20px; } .as-row::-webkit-scrollbar { display:none; }
+.as-row button { flex:none; width:auto; margin:0; display:flex; align-items:center; gap:7px; height:44px; padding:0 15px; border-radius:999px; font-size:15px; font-weight:600; white-space:nowrap; }
+.as-row button.as-chip, .as-row button.as-chip:hover:not(:disabled) { position:relative; background:var(--accent); border:1.5px solid var(--accent); color:#fff; font-weight:700; }
+.as-row button.as-q { background:var(--card); border:1.5px solid var(--line); color:var(--ink); font-size:14px; } .as-row button.as-q:hover:not(:disabled) { background:var(--card); border-color:var(--accent-ink); }
+@media (hover:hover) and (min-width:900px) { .as-row { flex-wrap:wrap; height:44px; overflow:hidden; } }   /* a mouse can't swipe: only whole questions that fit */
 
-/* The one-time note under the Homes filters: in the page, never over a home or a filter */
+/* The one-time note under the button: in the page, never over a home or a filter */
 .as-tip { position:relative; display:flex; align-items:center; gap:6px; margin-top:4px; padding:4px 4px 4px 14px; border-radius:12px; background:var(--tint); color:var(--ink); font-size:14px; font-weight:600; line-height:1.35; animation:hs-fade .3s; }
 .as-tip::before { content:""; position:absolute; top:-6px; left:26px; width:13px; height:13px; background:var(--tint); transform:rotate(45deg); border-radius:3px 0 0 0; }
 .as-tip span { flex:1; }

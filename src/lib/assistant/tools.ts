@@ -21,7 +21,11 @@ export type SearchShown = { query: string; label: string; total: number; homes: 
 export type Ctx = {
   db: SupabaseClient;
   settings: AssistantSettings;
-  contactId: string | null;     // null for the agent's own sign-in: home search only
+  contactId: string | null;     // null for the agent's own sign-in
+  // Only for the agent looking at a client's page. The agent's sign-in can read every client, so
+  // every page and paper lookup is held to these deals. Empty means home search only.
+  dealIds?: string[];
+  as?: string;                  // the client the agent is viewing as, kept on links
   current: Criteria;            // the search on the client's screen, kept in step
   hide: string[];               // homes the client passed on
   home?: string;                // the home whose page they are on
@@ -99,6 +103,7 @@ const money = (v: number | null | undefined) => (v == null ? null : `$${Math.rou
 const uuid = (v: unknown) => typeof v === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 
 function source(ctx: Ctx, label: string, href: string): string {
+  if (ctx.as && href.startsWith("/deal")) href += `${href.includes("?") ? "&" : "?"}as=${ctx.as}`;
   const have = ctx.sources.find((s) => s.href === href && s.label === label);
   if (have) return have.id;
   const id = `s${ctx.sources.length + 1}`;
@@ -179,11 +184,15 @@ async function homeDetails(ctx: Ctx, input: Record<string, unknown>) {
 type DealRow = { id: string; kind: string; status: string; address: string | null; price: number | null; stage: number; stage_names: string[] | null; next_deadline_at: string | null; next_deadline_label: string | null; latest_update: string | null; latest_update_at: string | null; closing_on: string | null };
 const dealName = (d: DealRow) => (d.kind === "buy" && d.status !== "closed" && !/\d/.test(d.address ?? "") ? "Your next home" : (d.address ?? "Your home").split(",")[0]);
 
+// The agent is always held to a list of deals, even an empty one; a client is held by the database.
+const noPage = (ctx: Ctx) => (ctx.dealIds ? !ctx.dealIds.length : !ctx.contactId);
+
 async function myDeals(ctx: Ctx): Promise<DealRow[]> {
-  if (!ctx.contactId) return [];
-  const { data } = await ctx.db.from("deals")
+  if (noPage(ctx)) return [];
+  const all = ctx.db.from("deals")
     .select("id,kind,status,address,price,stage,stage_names,next_deadline_at,next_deadline_label,latest_update,latest_update_at,closing_on")
-    .in("status", ["active", "closed"]).order("status").order("closing_on", { ascending: false, nullsFirst: false }).limit(8);
+    .in("status", ["active", "closed"]);
+  const { data } = await (ctx.dealIds ? all.in("id", ctx.dealIds) : all).order("status").order("closing_on", { ascending: false, nullsFirst: false }).limit(8);
   return (data ?? []) as DealRow[];
 }
 
@@ -215,7 +224,7 @@ async function myPage(ctx: Ctx) {
   ]);
   return {
     deals: deals.map((d, i) => {
-      const q = i === 0 ? "" : `deal=${d.id}`;
+      const q = i === 0 && (!ctx.dealIds || ctx.as) ? "" : `deal=${d.id}`;
       const at = (tab?: string) => { const p = [tab && `tab=${tab}`, q].filter(Boolean).join("&"); return `/deal${p ? `?${p}` : ""}`; };
       const names = stageNames(d.kind, d.stage_names);
       const now = names[Math.min(Math.max(d.stage, 1), names.length) - 1];
@@ -247,9 +256,10 @@ type DocRow = { id: string; deal_id: string; label: string; category: string; up
 
 // Asks for exactly what the Documents screen shows: shared, ready, and on the client's own deals.
 async function myDocuments(ctx: Ctx) {
-  if (!ctx.contactId) return { papers: [] };
-  const { data } = await ctx.db.from("deal_documents").select("id,deal_id,label,category,uploaded_at,deals(address,kind,status)")
-    .eq("visible_to_client", true).eq("status", "ready").order("uploaded_at", { ascending: false }).limit(60);
+  if (noPage(ctx)) return { papers: [] };
+  const all = ctx.db.from("deal_documents").select("id,deal_id,label,category,uploaded_at,deals(address,kind,status)")
+    .eq("visible_to_client", true).eq("status", "ready");
+  const { data } = await (ctx.dealIds ? all.in("deal_id", ctx.dealIds) : all).order("uploaded_at", { ascending: false }).limit(60);
   const docs = ((data ?? []) as unknown as DocRow[]).filter((d) => d.deals?.status !== "cancelled");
   return {
     source: source(ctx, "Your documents", "/deal?tab=docs"),
@@ -262,11 +272,11 @@ const MAX_PAPER = 45000;   // characters, about 15 full pages
 
 async function readDocument(ctx: Ctx, input: Record<string, unknown>) {
   const gone = { not_found: "No shared paper with that id on this client's page." };
-  if (!ctx.contactId || !uuid(input.id)) return gone;
+  if (noPage(ctx) || !uuid(input.id)) return gone;
   const { data } = await ctx.db.from("deal_documents").select("id,deal_id,label,category,uploaded_at,storage_path,content_type,file_name,deals(address,kind,status)")
     .eq("id", String(input.id)).eq("visible_to_client", true).eq("status", "ready").maybeSingle();
   const d = data as unknown as DocRow | null;
-  if (!d || d.deals?.status === "cancelled") return gone;
+  if (!d || d.deals?.status === "cancelled" || (ctx.dealIds && !ctx.dealIds.includes(d.deal_id))) return gone;
   const s = source(ctx, d.label, `/api/documents/${d.id}`);
   if (!ctx.settings.read_documents) return { source: s, name: d.label, not_read: "Reading inside papers is switched off here. Tell the client the paper is on their page and they can tap it to open it, and offer to send the agent their question." };
   if (!/pdf/i.test(d.content_type ?? "") && !/\.pdf$/i.test(d.file_name ?? "")) return { source: s, name: d.label, not_read: "This isn't a PDF, so you can't read it. The client can tap it to open it." };

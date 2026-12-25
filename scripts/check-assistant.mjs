@@ -164,7 +164,7 @@ put({ stage: 3, price: 389000 }, { offers: [{ deal_id: SELL, label: "A", price: 
 t = await tool("my_page", {}, { ...ctx(), deal: SELL }); is([t.r.deals[0].accepted_offer_price, t.r.deals[0].on_screen_now], ["$385,000", true]);
 
 // Every question offered gets a real answer from that client's page, and nobody is offered one that wouldn't.
-const { dealStarters, spotTitle } = await import("../src/lib/assistant/starters.ts");
+const { dealStarters, askTopic } = await import("../src/lib/assistant/starters.ts");
 const { assistantInfo } = await import("../src/lib/assistant/info.ts");
 const { STARTERS } = await import("../src/lib/assistant/wording.ts");
 const DUD = /isn't on your page|no (?:closing|inspection) date|no price|There are no|There's no|aren't any|couldn't look|I can search homes|There are no showings/;
@@ -184,15 +184,25 @@ for (const [who, [d, more, s]] of Object.entries(CASES)) {
   put({ closing_on: null, ...d }, { deal_documents: papers, ...more }); SHOWINGS[SELL] = s;
   const sb = db();
   const info = await assistantInfo(sb, { user: { id: "u" }, page: "deal", client: true, homesOpen: true, deal: DB.deals[0] });
-  ok(info?.starters.length >= 2 && info.starters.length <= 4, who); offered[`${who} (${info.words.spot})`] = info.starters;
+  ok(info?.starters.length >= 2 && info.starters.length <= 4, who); offered[`${who} (${info.words.top})`] = info.starters;
   if (d.kind === "buy" || d.status === "closed") ok(!/showing|buyers/i.test(info.starters.join()), `${who} is never offered showings`);
   for (const q of info.starters) { a = await ask(q, [], { model: practice, ctx: { ...ctx(), deal: SELL } }); ok(!DUD.test(a.text) && !a.c.draft && a.text.length > 15, `${who}: ${q} -> ${a.text}`); for (const [w, r] of RIGHT) if (new RegExp(w, "i").test(q) && !/why/i.test(q)) ok(r.test(a.text), `${q} -> ${a.text}`); if (process.argv.includes("--show")) console.log(`${who} | ${q}\n   ${a.text.replace(/\n/g, " ")}`); }
 }
 ok(!offered["seller, listed, nothing shared (Ask about your sale)"].includes("What did buyers say?"));
-is(spotTitle(null), "Have a question?"); ok(dealStarters({ kind: "sell", showings: null }).length);
+is(askTopic(null), null); ok(dealStarters({ kind: "sell", showings: null }).length);
 { const base = db();
   const see = async (m, page = "homes") => { const i = await assistantInfo(base, { user: { id: "u", user_metadata: m }, page, client: true, homesOpen: true, deal: null }); return [i.tip, i.sparkle]; };
-  is([await see({}), await see({ assistant: "shown" }), await see({ assistant: "used" }), await see({}, "deal")], [[true, true], [false, true], [false, false], [false, true]], "note once, sparkle until used"); }
+  is([await see({}), await see({ assistant_tip_homes: true }), await see({ assistant_used: true }), await see({ assistant_tip_homes: true }, "deal"), await see({ assistant_tip_deal: true }, "deal"), await see({}, "answers")], [[true, true], [false, true], [false, false], [true, true], [false, true], [false, true]], "each page's note once, sparkle until used");
+  const pre = await assistantInfo(base, { user: { id: "u", user_metadata: { assistant_used: true } }, page: "deal", client: false, preview: true, as: "c1", deal: null }); is([pre.tip, pre.sparkle, pre.canSend, pre.who, pre.as, pre.words.top, pre.words.tip], [true, true, false, "u:c1", "c1", "Ask a question", "New: your AI assistant for questions about buying and selling."], "the agent sees it as a new client would"); }
+// The agent's sign-in can read everything, so the assistant is held to the deals on screen.
+{ Object.assign(DB, structuredClone(keep)); const OTHER = "22222222-2222-4222-8222-222222222222", MINE = SELL;
+  for (const t of ["deals", "deal_steps", "deal_documents"]) DB[t].forEach((r) => { delete r.owner; }); DB.deal_documents.forEach((d, i) => { d.deal_id = i === 3 ? OTHER : MINE; d.visible_to_client = d.visible_to_client ?? true; });
+  const look = (dealIds, as) => ({ ...ctx({ contactId: null }), dealIds, as });
+  t = await tool("my_page", {}, look([MINE], "c1")); ok(t.raw.includes("Maple") && !t.raw.includes("Hughes") && !t.raw.includes("Secret step"), "only the deal on screen"); ok(t.c.sources.every((s) => s.href.includes("as=c1")), "links stay in the client's view");
+  t = await tool("my_page", {}, look([OTHER])); ok(!t.raw.includes("Maple") && t.c.sources[0].href.includes(`deal=${OTHER}`));
+  const seen = (await tool("my_documents", {}, look([MINE]))).r.papers.map((p) => p.name); ok(!seen.includes("Paper theirs") && !seen.includes("Paper hidden"), seen.join());
+  const theirs = DB.deal_documents[3].id; ok((await tool("read_document", { id: theirs }, look([MINE]))).r.not_found, "no paper from another deal"); ok((await tool("read_document", { id: DB.deal_documents[1].id }, look([MINE]))).r.not_found, "no hidden paper");
+  for (const n of ["my_page", "my_documents"]) ok(!/Maple|Hughes|Paper/.test((await tool(n, {}, look([]))).raw), "no page open means home search only"); }
 put({}); DB.deals = []; for (const q of STARTERS.none) { a = await ask(q, [], { model: practice }); ok(!DUD.test(a.text) && a.text.length > 15, `no deal yet: ${q} -> ${a.text}`); }
 Object.assign(DB, keep);
 if (process.argv.includes("--show")) console.log(offered, STARTERS.none);

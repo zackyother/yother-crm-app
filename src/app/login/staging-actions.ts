@@ -16,5 +16,7 @@ export async function stagingSignIn(form: FormData) {
     password,
   });
   if (error) throw new Error("Staging sign-in failed");
+  // Each tap starts like a brand new client, so the assistant's note and sparkle can be seen again.
+  await sb.auth.updateUser({ data: { assistant: null, assistant_used: null, assistant_tip_homes: null, assistant_tip_deal: null } }).catch(() => undefined);
   redirect(asClient ? "/deal" : "/console");
 }

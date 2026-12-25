@@ -14,7 +14,7 @@ import "./assistant.css";
 
 export type AssistantInfo = {
   who: string;                 // keeps one person's chat apart from another's on a shared device
-  words: Record<"title" | "who" | "hello" | "placeholder" | "privacy" | "practice" | "chip" | "pill" | "detail" | "detailSub" | "trouble" | "sent" | "tip" | "spot" | "spotSub" | "spotAsk", string>;
+  words: Record<"title" | "who" | "hello" | "placeholder" | "privacy" | "practice" | "chip" | "pill" | "detail" | "detailSub" | "trouble" | "sent" | "tip" | "top", string>;
   practice: boolean;
   phone: string;
   agent: string;
@@ -22,9 +22,11 @@ export type AssistantInfo = {
   page: "homes" | "listing" | "deal" | "answers";
   canSend: boolean;
   deal?: string;               // the sale or purchase on screen
-  tip: boolean;                // first visit to Homes: show the small note once
+  as?: string;                 // the agent viewing this client's page
+  visit: string;               // when they signed in, so a new sign-in starts fresh
+  tip: boolean;                // first visit to this page: show the small note once
   sparkle: boolean;            // they haven't used it yet
-  replay: boolean;             // test site only: show the note and sparkle again
+  replay: boolean;             // the agent's look, or the test site: always as if new
 };
 type Turn = { role: "user" | "assistant"; text: string; search?: SearchShown; draft?: Draft & { sent?: boolean }; sources?: { n: number; label: string; href: string }[]; notes?: string[]; failed?: boolean };
 
@@ -38,7 +40,7 @@ export const AskIcon = ({ size = 20 }: { size?: number }) => (
 const visit = (k: string, set?: boolean) => { try { if (set) sessionStorage.setItem(k, "1"); return !!sessionStorage.getItem(k); } catch { return false; } };
 export function useTwinkle(info: AssistantInfo | null | undefined, spot: string): boolean {
   const [on, setOn] = useState(false);
-  const who = info?.who, go = !!info?.sparkle, replay = !!info?.replay;
+  const who = info && `${info.who}:${info.visit}`, go = !!info?.sparkle, replay = !!info?.replay;
   useEffect(() => {
     if (!who || !go || (!replay && (visit(`twinkle:used:${who}`) || visit(`twinkle:${spot}:${who}`)))) return;
     setOn(true);
@@ -51,10 +53,11 @@ export const Twinkle = () => (
   <span className="as-tw" aria-hidden="true"><i className="as-shine" />{[1, 2, 3].map((n) => <svg key={n} viewBox="0 0 10 10"><path d="M5 0c.4 3 2 4.6 5 5-3 .4-4.6 2-5 5-.4-3-2-4.6-5-5 3-.4 4.6-2 5-5z" /></svg>)}</span>
 );
 
-// The one-time note under the Homes filters. It sits in the page (it pushes the list down a little)
-// so it can't cover a home or a filter. Closing it, or opening the assistant, puts it away for good.
+// The one-time note under the assistant's button. It sits in the page (it pushes the rest down a
+// little) so it can't cover anything. Closing it, or opening the assistant, puts it away for good.
 export function AssistantTip({ info, onClose }: { info: AssistantInfo; onClose: () => void }) {
-  useEffect(() => { fetch("/api/assistant/shown", { method: "POST" }).catch(() => undefined); }, []);
+  const { page, replay } = info;
+  useEffect(() => { if (!replay) fetch("/api/assistant/shown", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ page }) }).catch(() => undefined); }, [page, replay]);
   return <div className="as-tip" role="note"><span>{info.words.tip}</span><button type="button" aria-label="Close this note" onClick={onClose}>×</button></div>;
 }
 
@@ -121,14 +124,14 @@ export function AssistantPanel({ info, open, onClose, query, total, onSearch, ho
     const before = live.current.turns;
     setText(""); setBusy(true); setDoing("Thinking");
     setTurns([...before, { role: "user", text: message }, { role: "assistant", text: "" }]);
-    visit(`twinkle:used:${info.who}`, true);
+    visit(`twinkle:used:${info.who}:${info.visit}`, true);
     const ac = new AbortController(); ctl.current = ac;
     const last = [...before].reverse().find((t) => t.search)?.search;
     try {
       const res = await fetch("/api/assistant", {
         method: "POST", headers: { "Content-Type": "application/json" }, signal: ac.signal,
         body: JSON.stringify({
-          message, page: info.page, home, deal: info.deal, query: live.current.query ?? last?.query ?? "", total: live.current.total ?? last?.total, shown: last?.homes.map((h) => h.listing_key),
+          message, page: info.page, home, deal: info.deal, as: info.as, query: live.current.query ?? last?.query ?? "", total: live.current.total ?? last?.total, shown: last?.homes.map((h) => h.listing_key),
           history: before.filter((t) => !t.failed && t.text).map((t) => ({ role: t.role, text: t.text.replace(/ \[\d+\]/g, "") })),
         }),
       });
@@ -283,6 +286,7 @@ function Note({ d, info, onSent }: { d: Draft & { sent?: boolean }; info: Assist
           const out = await askZack(d.listingKey, d.kind, body).catch(() => ({ error: info.words.trouble }));
           if ("error" in out) setState(out.error); else onSent();
         }}>{state === "sending" ? "Sending…" : `Send to ${info.agent}`}</button>}
+        {!info.canSend && info.page === "deal" && <span className="as-fine">Clients get a Send button here.</span>}
         <a className="as-btn2" href={sms}>Text it instead</a>
       </div>
     </div>
@@ -304,34 +308,33 @@ export function Assistant({ info, look = "pill", home, theme }: { info: Assistan
   );
 }
 
-// Its place on the client's home page: a card with questions that fit their deal. The floating
-// button takes over once the card is scrolled away, so there's only ever one on screen.
-export function AssistantSpot({ info }: { info: AssistantInfo }) {
+// Its place on the client's home page: right under the greeting, the same dark button as on Homes,
+// with questions that fit their deal beside it (swipe on a phone). The floating button takes over
+// once this one is scrolled away, so there's only ever one on screen.
+export function AssistantTop({ info }: { info: AssistantInfo }) {
   const [open, setOpen] = useState(false);
   const [first, setFirst] = useState<{ q: string; n: number } | null>(null);
+  const [tip, setTip] = useState(info.tip);
   const [inView, setInView] = useState(true);
-  const card = useRef<HTMLElement>(null);
+  const row = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
-  const twinkle = useTwinkle(info, "spot");
+  const twinkle = useTwinkle(info, "deal");
+  const start = () => { setTip(false); setOpen(true); };
   useEffect(() => {
-    if (!card.current) return;
-    // 80px: the part of a phone screen that sits behind the bottom bar doesn't count as seen.
-    const o = new IntersectionObserver(([e]) => setInView(e.isIntersecting), { threshold: 0.4, rootMargin: "0px 0px -80px 0px" });
-    o.observe(card.current);
+    if (!row.current) return;
+    const o = new IntersectionObserver(([e]) => setInView(e.isIntersecting));
+    o.observe(row.current);
     return () => o.disconnect();
   }, []);
   return (
-    <>
-      <section className="p-card as-spot" ref={card} aria-labelledby="as-spot-h">
-        <div className="as-spot-top">
-          <span className="as-ic">{twinkle && <Twinkle />}<AskIcon /></span>
-          <div><b id="as-spot-h">{info.words.spot}</b><span className="p-sub">{info.words.spotSub}</span></div>
-        </div>
-        <div className="as-starters">{info.starters.map((q) => <button key={q} type="button" aria-haspopup="dialog" onClick={() => { setFirst((f) => ({ q, n: (f?.n ?? 0) + 1 })); setOpen(true); }}>{q}</button>)}</div>
-        <button type="button" className="as-spot-ask" aria-haspopup="dialog" onClick={() => setOpen(true)}>{info.words.spotAsk}<span aria-hidden="true">›</span></button>
-      </section>
-      <button type="button" className="as-pill" onClick={() => setOpen(true)} aria-haspopup="dialog" hidden={open || inView}>{twinkle && <Twinkle />}<AskIcon size={19} />{info.words.pill}</button>
+    <div className="as-top">
+      <div className="as-row" ref={row} role="group" aria-label={info.words.title}>
+        <button type="button" className="as-chip" aria-haspopup="dialog" onClick={start}>{twinkle && !open && <Twinkle />}<AskIcon size={18} />{info.words.top}</button>
+        {info.starters.map((q) => <button key={q} type="button" className="as-q" aria-haspopup="dialog" onClick={() => { setFirst((f) => ({ q, n: (f?.n ?? 0) + 1 })); start(); }}>{q}</button>)}
+      </div>
+      {tip && <AssistantTip info={info} onClose={() => setTip(false)} />}
+      <button type="button" className="as-pill" onClick={start} aria-haspopup="dialog" hidden={open || inView}><AskIcon size={19} />{info.words.pill}</button>
       <AssistantPanel info={info} open={open} onClose={close} first={first} />
-    </>
+    </div>
   );
 }
