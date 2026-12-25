@@ -302,3 +302,20 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Not counted by name in Client activity: a new action name means changing that table's check. It counts as opening the dashboard; approvals show in full.
 - Checks: node --experimental-strip-types scripts/check-listing-copy.mjs, supabase/tests/listing_copy_rls.sql (rolls back).
 - Going live, only on Zack's yes: 0035 on the real database, then merge.
+
+## Dec 24: vault inbox, two locks (LIVE, Zack: "Put the fix live")
+- Problem on the live site: anyone with a Dotloop account who knew the vault address and a property address could share a paper to the vault, and that client saw it within 15 minutes. No sign that anyone did: all 28 Dotloop emails so far carried Zack's name and matched his deals.
+- Lock 1 (dotloopProblem): only Google's own newest result proves Dotloop sent it, it's addressed to the vault, and Zack's name is on the share. Lock 2 (loopKey): papers from a Dotloop deal the vault hasn't seen wait on Today for his OK, once per Dotloop deal. Undo stays for a week.
+- His answers are rows in vault_mail_items with item_key "loop:<number>" (no migration). 23 deals that were already filing were remembered on the first run.
+- Going back to older code would file every paper still waiting for his OK: answer those first.
+
+## Dec 25: the Claude Code tips, a full review and a speed pass (test site only)
+- Zack asked to apply the advice from the creator of Claude Code. Added: CLAUDE.md, docs/PRODUCT.md, DESIGN.md and SECURITY.md, the verify and review skills, and verify/ (one command that builds the portal and tries every screen, table and job with made-up people: 1,011 checks).
+- Client pages: a failed read shows "Try again" and never "no papers yet"; Up next goes by date and never shows a passed one; a net with no closing costs says "Not in yet"; home search paging, Back and Saved fixed; land wording after closing; open houses show their date.
+- Zack's side: Today asks Seller, Buyer or Both when a paper could belong to either; contacts and deals no longer stop at 1,000; a refused text says so; a new deal starts with its own buyer or sellers only, and offers others in the household by name.
+- Vault: oldest email first so the newest copy shows, whole street and direction have to match, numbered papers in one email all stay.
+- Privacy and sign-in (0036): agent-only listing notes and withheld addresses can't reach a client (this has to be on the real database before the MLS feed is); an old password on a login is cleared when it's linked to a client; limits on codes and sign-up texts; STOP covers the phone number; safeNext for every redirect; security headers.
+- Speed, median with 25 ms per database question: /deal 589 to 304 ms and 190 to 119 kB; /homes 437 to 286 ms and 196 to 126 kB; a home's page 365 to 284 ms and 203 to 123 kB. src/app/api/track now keeps clients signed in, since supabase-js left their pages and there is no middleware.
+- Migrations 0036 and 0037: on staging, checked identical to the files. 0036 has to be on a database before this code is, or texted YES and STOP fail.
+- Going live, only on Zack's yes: everything waiting on staging goes together, because main has none of it. Put 0033 to 0037 on the real database in order, then merge. If 0033 ever runs after 0037, run part 4 of 0037 again.
+- Left for later: move a sign-in the moment a phone number changes on a card (today: at the next Invite or YES); a text can stay on "Sending…" if Twilio answers before the row is saved (send our message id in the callback address); a client with an email-only sign-in who texts YES gets a second one (auto-invite.ts); postcss warning, with the next big Next.js update.
