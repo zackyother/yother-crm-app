@@ -10,13 +10,14 @@ import { fileURLToPath } from "node:url";
 import { openDb } from "./db.mjs";
 import { isolation } from "./isolation.mjs";
 import { SERVICE, startSupabase } from "./supabase.mjs";
+import { server } from "./server.mjs";
 import { vault } from "./vault.mjs";
 import { OUT, SCREENS, walk } from "./walk.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url)), flags = process.argv.slice(2);
 const has = (f) => flags.includes(f), quick = has("--quick"), PORT = Number(process.env.VERIFY_PORT ?? 3111), DB_PORT = PORT + 50000;
 mkdirSync(OUT, { recursive: true });
-const env = { ...process.env, NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${DB_PORT}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: SERVICE, NEXT_PUBLIC_STAGING: "1", STAGING_OWNER_PASSWORD: "owner-pass", STAGING_CLIENT_PASSWORD: "client-pass" };
+const env = { ...process.env, NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${DB_PORT}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: SERVICE, NEXT_PUBLIC_STAGING: "1", STAGING_OWNER_PASSWORD: "owner-pass", STAGING_CLIENT_PASSWORD: "client-pass", CRON_SECRET: "verify-cron" };
 const all = [];
 const add = (part, list) => { const bad = list.filter((c) => !c.ok); all.push({ part, total: list.length, bad }); console.log(`${bad.length ? "FAIL" : "ok  "} ${part}: ${list.length - bad.length} of ${list.length}`); for (const b of bad) console.log(`       ${b.name}${b.detail ? `\n         ${b.detail}` : ""}`); };
 const cmd = (name, c, args) => { const r = spawnSync(c, args, { cwd: root, env, encoding: "utf8", maxBuffer: 5e7 }); return { name, ok: r.status === 0, detail: r.status === 0 ? "" : `${r.stdout}\n${r.stderr}`.split("\n").filter((l) => /error|fail|assert|✖/i.test(l)).slice(0, 8).join("\n         ") }; };
@@ -43,6 +44,7 @@ if (existsSync(join(root, ".next/BUILD_ID"))) {
     const w = await walk({ base, supabase, quick });
     add("Every screen, phone and computer", w.checks);
     add("Vault inbox, start to finish", await vault({ base, db: fresh, supabase, out: OUT }));
+    add("Zack's side, long lists and the jobs behind it", await server({ base, db: fresh, out: OUT }));
     add("The pretend database understood everything", [{ name: "gaps in verify/supabase.mjs", ok: ![...supabase.gaps].length, detail: [...supabase.gaps].join("; ") }]);
     const errs = log.split("\n").filter((l) => /⨯|Error:|unhandled/i.test(l) && !/ENOTFOUND|EAI_AGAIN|fetch failed|ECONN|403/.test(l));
     add("The site's own log is clean", [{ name: "errors while the pages were open", ok: !errs.length, detail: [...new Set(errs)].slice(0, 10).join("\n         ") }]);
