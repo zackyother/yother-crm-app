@@ -17,7 +17,7 @@ button.as-card:hover:not(:disabled) { background:var(--card); border-color:var(-
 .as-spot-top { display:flex; align-items:center; gap:12px; } .as-spot-top div { display:flex; flex-direction:column; gap:1px; min-width:0; } .as-spot-top b { font-family:var(--font-display), sans-serif; font-size:17px; line-height:1.25; }
 .p-card button.as-spot-ask { width:100%; margin:0; display:flex; align-items:center; justify-content:space-between; min-height:46px; padding:0 16px; border-radius:23px; background:var(--bg); border:1.5px solid var(--line); color:var(--muted); font-size:15px; font-weight:500; text-align:left; } .p-card button.as-spot-ask:hover:not(:disabled) { background:var(--bg); border-color:var(--accent-ink); }
 .as-spot-ask span { font-size:22px; line-height:1; }
-.p-card .as-starters button { width:auto; margin:0; }
+.p-card.as-spot .as-starters button { width:auto; margin:0; min-height:40px; padding:7px 13px; border-radius:999px; font-size:14px; }
 
 /* The one-time note under the Homes filters: in the page, never over a home or a filter */
 .as-tip { position:relative; display:flex; align-items:center; gap:6px; margin-top:4px; padding:4px 4px 4px 14px; border-radius:12px; background:var(--tint); color:var(--ink); font-size:14px; font-weight:600; line-height:1.35; animation:hs-fade .3s; }
@@ -29,7 +29,7 @@ button.as-card:hover:not(:disabled) { background:var(--card); border-color:var(-
 button.hs-chip.as-chip { position:relative; } .as-ic { position:relative; }
 .as-tw { position:absolute; inset:0; border-radius:inherit; pointer-events:none; }
 .as-tw svg { position:absolute; fill:#fff; opacity:0; animation:as-twinkle 1.7s ease-in-out 4 both; } button.hs-chip .as-tw svg { opacity:0; }
-.as-tw svg:nth-of-type(1) { width:11px; height:11px; left:25px; top:3px; } .as-tw svg:nth-of-type(2) { width:9px; height:9px; right:5px; top:5px; animation-delay:.55s; } .as-tw svg:nth-of-type(3) { width:7px; height:7px; right:15px; bottom:4px; animation-delay:1.05s; }
+.as-tw svg:nth-of-type(1) { width:15px; height:15px; left:24px; top:1px; } .as-tw svg:nth-of-type(2) { width:13px; height:13px; right:3px; top:2px; animation-delay:.55s; } .as-tw svg:nth-of-type(3) { width:10px; height:10px; right:16px; bottom:1px; animation-delay:1.05s; }
 .as-shine { position:absolute; inset:0; border-radius:inherit; background:linear-gradient(105deg, transparent 40%, rgba(255,255,255,.38) 50%, transparent 60%) no-repeat; background-size:250% 100%; background-position:130% 0; animation:as-shine 3.4s ease-in-out 2; }
 .as-ic .as-tw svg { fill:var(--accent-ink); } .as-ic .as-shine { display:none; }
 .as-ic .as-tw svg:nth-of-type(1) { left:auto; right:-5px; top:-6px; width:15px; height:15px; } .as-ic .as-tw svg:nth-of-type(2) { right:auto; left:-4px; top:-3px; } .as-ic .as-tw svg:nth-of-type(3) { right:-3px; bottom:-2px; width:9px; height:9px; }
