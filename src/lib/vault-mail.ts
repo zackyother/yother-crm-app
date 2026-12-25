@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createHash } from "crypto";
 import { DOC_BUCKET, DOC_MAX_BYTES, docType, safeFileName } from "@/lib/documents";
 import {
-  type DealLite, categoryFor, dealsForFile, labelFor, loopAddressFromBody, loopAddressFromSubject, matchDeals, sameDocument, senderVerified,
+  type DealLite, categoryFor, dealsForFile, labelFor, loopAddressFromBody, loopAddressFromSubject, matchDeals, sameDocument, dotloopProblem, loopKey,
   dealsForOwnFile, matchOwnMail, ownSenderVerified, replaceWithOwn,
 } from "@/lib/vault-rules";
 import { runShowingCheck, type ShowingRun } from "@/lib/showing-mail";
@@ -11,9 +11,26 @@ import { runShowingCheck, type ShowingRun } from "@/lib/showing-mail";
 // plus any PDF Zack emails or forwards there from his own address (own_sender) with the property's
 // address in it.
 // Nothing here sends, deletes or changes mail.
+//
+// Two locks stand between a Dotloop email and a client's page: the email has to prove it came from
+// Dotloop with Zack's name on it (dotloopProblem), and the Dotloop deal it's from has to be one Zack has
+// okayed (loopKey, "Papers waiting for your OK" on Today). His OK is asked once per Dotloop deal.
 
 export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 const GMAIL = "https://gmail.googleapis.com/gmail/v1/users/me";
+
+export const AGENT_NAME = "Zack Yother";
+
+// Zack's answer on each Dotloop deal is a row in vault_mail_items with item_key "loop:<number>":
+// no_deal = waiting for him, filed = okayed, skipped = he said it isn't his. A paper held for that
+// answer has an item_key ending "|loop:<number>".
+export const HOLD_NOTE = "Waiting for your OK on this Dotloop deal";
+export const ANSWERED = "Your answer on Today";
+const LOOP_ROWS = "Dotloop deal";
+const START = "loop:start";
+// Every Dotloop email up to this moment was checked by hand (Dec 24, 2026): all 28 carried Zack's name
+// and matched his own deals. The deals they came from keep filing without asking him again.
+const CHECKED_THROUGH = "2026-12-25T03:00:00.000Z";
 
 export type VaultSettings = {
   gmail_address: string; allowed_sender: string; own_sender?: string | null; showing_sender?: string | null; refresh_token: string | null;
@@ -92,6 +109,48 @@ async function gmail<T>(token: string, path: string): Promise<T> {
   return r.json() as Promise<T>;
 }
 
+type Mail = { internalDate?: string; payload: Part & { headers?: { name: string; value: string }[] } };
+const headersOf = (m: Mail) => (n: string) => (m.payload.headers ?? []).filter((x) => x.name.toLowerCase() === n).map((x) => x.value);
+const dotloopCheck = (m: Mail, s: VaultSettings) => {
+  const h = headersOf(m);
+  return dotloopProblem({ from: h("from"), to: h("to"), subject: h("subject"), auth: h("authentication-results") }, { sender: s.allowed_sender, vault: s.gmail_address, name: AGENT_NAME });
+};
+const linksOf = (p: Part) => `${partsOf(p, "text/html")}\n${partsOf(p, "text/plain")}`;
+const REMEMBERED = "Already filing before your OK was asked for";
+
+// Zack's answers so far. The first time this runs, it also remembers the Dotloop deals whose papers were
+// already filed and checked, so nothing he shares there starts waiting.
+async function loopAnswers(db: SupabaseClient, token: string, s: VaultSettings): Promise<Map<string, string>> {
+  const read = async () => {
+    const { data, error } = await db.from("vault_mail_items").select("item_key,status").eq("attachment_name", LOOP_ROWS);
+    if (error) throw new Error(`Couldn't read your answers on Dotloop deals: ${error.message}`);
+    return new Map((data ?? []).filter((r) => r.item_key.startsWith("loop:")).map((r) => [r.item_key as string, r.status as string]));
+  };
+  const answers = await read();
+  if (answers.has(START)) return answers;
+  const { data: filed, error } = await db.from("vault_mail_items").select("message_id,loop_address,received_at").eq("status", "filed");
+  if (error) throw new Error(`Couldn't read the filed papers: ${error.message}`);
+  const known = new Map((filed ?? []).filter((r) => r.received_at && new Date(r.received_at) <= new Date(CHECKED_THROUGH)).map((r) => [r.message_id as string, r]));
+  for (const [id, r] of known) {
+    let msg: Mail;
+    try { msg = await gmail<Mail>(token, `/messages/${id}?format=full`); } catch (e) {
+      if (/Gmail error 40[04]/.test((e as Error).message)) continue; // the email was deleted since
+      throw e;
+    }
+    if (dotloopCheck(msg, s)) continue;
+    await saveLoop(db, loopKey(linksOf(msg.payload), id), "filed", { loop_address: r.loop_address, received_at: r.received_at, note: REMEMBERED });
+  }
+  await saveLoop(db, "start", "skipped", { note: "Dotloop deals that were already filing are remembered" });
+  return read();
+}
+
+// Only ever adds a row: an answer Zack has already given is never written over.
+async function saveLoop(db: SupabaseClient, loop: string, status: string, row: Record<string, unknown>) {
+  const key = `loop:${loop}`;
+  const { error } = await db.from("vault_mail_items").insert({ ...row, item_key: key, message_id: key, attachment_name: LOOP_ROWS, status, updated_at: new Date().toISOString() });
+  if (error && error.code !== "23505") throw new Error(`Couldn't save a Dotloop deal: ${error.message}`);
+}
+
 export type VaultRun = { filed: number; waiting: number; skipped: number; failed: number; messages: number; note?: string; showings?: ShowingRun | null };
 
 // One pass over the inbox. Safe to run as often as you like: every attachment is recorded in
@@ -114,6 +173,15 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
     return { ...out, note: err.message };
   }
 
+  let loops: Map<string, string> | null = null;
+  try {
+    loops = await loopAnswers(db, token, s);
+  } catch (e) {
+    // Without Zack's answers no Dotloop paper can be filed safely, so those wait for the next check. His
+    // own emails and the showing emails carry on.
+    out.note = `Dotloop papers wait for the next check: ${(e as Error).message}`.slice(0, 300);
+  }
+
   const idsFrom = async (sender: string) => {
     const q = encodeURIComponent(`from:${sender} has:attachment newer_than:180d`);
     const list = await gmail<{ messages?: { id: string }[] }>(token, `/messages?q=${q}&maxResults=100`);
@@ -121,7 +189,7 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
   };
   // Zack's own emails count only once own_sender is set (null = Dotloop only).
   const ownIds = new Set(s.own_sender ? await idsFrom(s.own_sender) : []);
-  const ids = [...ownIds, ...(await idsFrom(s.allowed_sender)).filter((id) => !ownIds.has(id))];
+  const ids = [...ownIds, ...(loops ? await idsFrom(s.allowed_sender) : []).filter((id) => !ownIds.has(id))];
 
   // What's already settled: a message is done once none of its rows are waiting or failed.
   const { data: seen } = ids.length
@@ -137,22 +205,23 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
     if (done.has(id)) continue;
     if (Date.now() - started > budgetMs) { out.note = "Stopped early to stay inside the time limit; the next check carries on."; break; }
     out.messages++;
-    const msg = await gmail<{ internalDate?: string; payload: Part & { headers?: { name: string; value: string }[] } }>(token, `/messages/${id}?format=full`);
-    const headers = msg.payload.headers ?? [];
-    const h = (n: string) => headers.filter((x) => x.name.toLowerCase() === n).map((x) => x.value);
+    const msg = await gmail<Mail>(token, `/messages/${id}?format=full`);
+    const h = headersOf(msg);
     const subject = h("subject")[0] ?? "";
     const received = msg.internalDate ? new Date(Number(msg.internalDate)).toISOString() : null;
     const own = ownIds.has(id);
     const mine = own ? matchOwnMail(subject, ownTextOf(msg.payload), deals) : null;
     const loop = mine ? mine.address : loopAddressFromSubject(subject) ?? loopAddressFromBody(plainTextOf(msg.payload));
     const atts = attachmentsOf(msg.payload);
-    const verified = own
-      ? ownSenderVerified({ from: h("from"), to: [...h("to"), ...h("cc")], auth: h("authentication-results") }, s.own_sender!, s.gmail_address)
-      : senderVerified(h("from")[0] ?? "", h("authentication-results"), s.allowed_sender);
+    const problem = !own ? dotloopCheck(msg, s)
+      : ownSenderVerified({ from: h("from"), to: [...h("to"), ...h("cc")], auth: h("authentication-results") }, s.own_sender!, s.gmail_address) ? null : "Couldn't confirm this email came from you";
+    const from = own ? null : loopKey(linksOf(msg.payload), id);
     const matched = mine ? mine.deals : loop ? matchDeals(loop, deals) : [];
 
     const record = async (row: Record<string, unknown>) => {
       await db.from("vault_mail_items").upsert({ ...row, message_id: id, subject, loop_address: loop, received_at: received, updated_at: new Date().toISOString() }, { onConflict: "item_key" });
+      // Settled some other way, so it's no longer held for Zack's OK.
+      if (from && String(row.item_key).endsWith("|none")) await db.from("vault_mail_items").delete().eq("item_key", `${id}|${row.attachment_name}|loop:${from}`);
     };
 
     // Dotloop can attach two files with the same name to one email (each side's agency disclosure,
@@ -163,12 +232,31 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
       seen.set(a.filename!, k);
       const name = k > 1 ? a.filename!.replace(/(\.[a-z0-9]{2,5})?$/i, ` ${k}$1`) : a.filename!;
       const base = { attachment_name: name };
-      if (!verified) { await record({ ...base, item_key: `${id}|${name}|none`, status: "failed", note: own ? "Couldn't confirm this email came from you" : "Couldn't confirm the email came from Dotloop" }); out.failed++; continue; }
+      if (problem) { await record({ ...base, item_key: `${id}|${name}|none`, status: "failed", note: problem }); out.failed++; continue; }
       const type = docType(name);
       if (!type) { await record({ ...base, item_key: `${id}|${name}|none`, status: "skipped", note: "Not a file type the folders take" }); out.skipped++; continue; }
       // Emails carry signature pictures and logos, so only PDFs count from Zack's own mail.
       if (own && type !== "application/pdf") { await record({ ...base, item_key: `${id}|${name}|none`, status: "skipped", note: "Only PDFs are filed from your own emails" }); out.skipped++; continue; }
       if ((a.body?.size ?? 0) > DOC_MAX_BYTES) { await record({ ...base, item_key: `${id}|${name}|none`, status: "skipped", note: "Over 25 MB" }); out.skipped++; continue; }
+      if (from && loops) {
+        let answer = loops.get(`loop:${from}`);
+        if (!answer) {
+          answer = "no_deal";
+          await saveLoop(db, from, answer, { subject, loop_address: loop, received_at: received, note: HOLD_NOTE });
+          loops.set(`loop:${from}`, answer);
+        }
+        if (answer !== "filed") {
+          const { data: shown } = await db.from("vault_mail_items").select("id").eq("message_id", id).eq("attachment_name", name).eq("status", "filed");
+          if (shown?.length) continue; // filed before his OK was asked for
+          const refused = answer === "skipped";
+          // Keeps the "you said no" line, with its Undo, on Today while papers are still arriving.
+          if (refused) await db.from("vault_mail_items").update({ updated_at: new Date().toISOString() }).eq("item_key", `loop:${from}`).eq("status", "skipped");
+          await record({ ...base, item_key: `${id}|${name}|loop:${from}`, status: refused ? "skipped" : "no_deal", note: refused ? "You said this Dotloop deal isn't yours" : HOLD_NOTE });
+          await db.from("vault_mail_items").delete().eq("item_key", `${id}|${name}|none`);
+          if (refused) out.skipped++; else out.waiting++;
+          continue;
+        }
+      }
       const pick = own ? dealsForOwnFile(name, subject, matched) : { deals: dealsForFile(name, matched) };
       const targets = pick.deals;
       if (!targets.length) { await record({ ...base, item_key: `${id}|${name}|none`, status: "no_deal", note: mine ? mine.why ?? pick.why : loop ? "No deal at this address yet" : "No address in the email subject" }); out.waiting++; continue; }
@@ -207,6 +295,7 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
           out.filed++;
         }
         await db.from("vault_mail_items").delete().eq("item_key", `${id}|${name}|none`);
+        if (from) await db.from("vault_mail_items").delete().eq("item_key", `${id}|${name}|loop:${from}`);
       } catch (e) {
         await record({ ...base, item_key: `${id}|${name}|none`, status: "failed", note: (e as Error).message.slice(0, 300) });
         out.failed++;
@@ -224,7 +313,7 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
     showings = `. Showing emails: ${(e as Error).message.slice(0, 200)}`;
   }
 
-  const summary = `Filed ${out.filed}, waiting for a deal ${out.waiting}, skipped ${out.skipped}, failed ${out.failed}` + (out.note ? `. ${out.note}` : "") + showings;
+  const summary = `Filed ${out.filed}, waiting ${out.waiting}, skipped ${out.skipped}, failed ${out.failed}` + (out.note ? `. ${out.note}` : "") + showings;
   await db.from("vault_mail_settings").update({ last_check_at: new Date().toISOString(), last_result: summary, needs_reconnect: false }).eq("id", 1);
   return out;
 }

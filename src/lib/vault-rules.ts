@@ -93,14 +93,68 @@ export function dealsForFile(fileName: string, matched: DealLite[]): DealLite[] 
   return side === "both" ? matched : matched.filter((d) => (side === "buy" ? d.kind === "buy" : d.kind !== "buy"));
 }
 
-// Gmail adds an Authentication-Results header. Accept the mail only when it proves it really came
-// from Dotloop (DKIM or DMARC passed for dotloop.com), so a look-alike sender can't put files in.
+// ShowingTime emails only (src/lib/showing-mail.ts passes just Google's own result). Dotloop papers go
+// through dotloopProblem and loopKey below.
 export function senderVerified(fromHeader: string, authResults: string[], allowed: string): boolean {
   const addr = (/<([^>]+)>/.exec(fromHeader)?.[1] ?? fromHeader).trim().toLowerCase();
   if (addr !== allowed.toLowerCase()) return false;
   const domain = allowed.split("@")[1].toLowerCase().replace(/\./g, "\\.");
   const ok = new RegExp(`(dkim=pass[^;]*header\\.(i|d)=@?([\\w-]+\\.)*${domain}(?=[\\s;)]|$))|(dmarc=pass[^;]*header\\.from=([\\w-]+\\.)*${domain}(?=[\\s;)]|$))|(spf=pass[^;]*smtp\\.mailfrom=[^;\\s]*@([\\w-]+\\.)*${domain}(?=[\\s;)]|$))`, "i");
   return authResults.some((h) => ok.test(h));
+}
+
+const addressesIn = (v: string): string[] => (v.toLowerCase().match(/[^\s<>"(),;:]+@[^\s<>"(),;:]+/g) ?? []);
+
+// What Google itself found when the email arrived. Gmail puts its own result first; anything lower down
+// could have been written by the sender. Quoted text and comments go before reading it, since both can
+// repeat words the sender chose. If anything odd is left over (a stray quote, slash or bracket, or two
+// DMARC results), nothing in it is believed.
+function googleResults(auth: string[]): string[][] {
+  const top = (auth[0] ?? "").replace(/"(?:\\.|[^"\\])*"/g, "").replace(/\([^()]*\)/g, "");
+  if (/["\\()]/.test(top)) return [];
+  const [server, ...rest] = top.split(";").map((x) => x.trim().toLowerCase());
+  const results = rest.map((r) => r.split(/\s+/));
+  return server === "mx.google.com" && results.filter((r) => r[0].startsWith("dmarc=")).length === 1 ? results : [];
+}
+
+// Lock 1 on Dotloop papers. Null means the email passed; otherwise the reason, in words for Zack.
+//   - Google confirms Dotloop sent it (signature and From line both pass for dotloop.com).
+//   - It was sent to the vault, not passed along from someone else's inbox.
+//   - Zack's name is on the share. Dotloop writes "Zack Yother (via dotloop)" on it. Anyone can open a
+//     Dotloop account under any name, so this alone proves nothing: lock 2 (loopKey) covers that.
+export function dotloopProblem(h: { from: string[]; to: string[]; subject: string[]; auth: string[] }, o: { sender: string; vault: string; name: string }): string | null {
+  const notDotloop = "Couldn't confirm the email came from Dotloop";
+  const m = h.from.length === 1 ? /^\s*"?([^"<>]*?)"?\s*<([^<>\s]+)>\s*$/.exec(h.from[0]) : null;
+  if (!m || m[2].toLowerCase() !== o.sender.toLowerCase()) return notDotloop;
+  const domain = o.sender.split("@")[1].toLowerCase();
+  const signedBy = (f: string) => { const d = /^header\.(?:i=@|d=)(.+)$/.exec(f)?.[1]; return !!d && (d === domain || d.endsWith(`.${domain}`)); };
+  const results = googleResults(h.auth);
+  if (!results.some((r) => r[0] === "dkim=pass" && r.some(signedBy))) return notDotloop;
+  if (!results.some((r) => r[0] === "dmarc=pass" && r.includes(`header.from=${domain}`))) return notDotloop;
+  // A second To or Subject line could have been added on the way by whoever passed it along.
+  if (h.to.length !== 1 || h.subject.length !== 1 || !addressesIn(h.to[0]).includes(o.vault.toLowerCase())) return "This email wasn't sent to the vault";
+  const plain = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+  if (plain(m[1]) !== `${plain(o.name)} (via dotloop)`) return "Your name isn't on this Dotloop share";
+  return null;
+}
+
+// Lock 2: which Dotloop deal (loop) an email is from, read from the number in its links. Dotloop sets
+// that number, so a stranger's own loop can't carry the number of one Zack has okayed. If the links are
+// missing or name more than one loop, the email stands alone and Zack's OK covers only that email.
+export function loopKey(html: string, messageId: string): string {
+  const alone = `mail-${messageId}`;
+  const text = html.replace(/&amp;/g, "&");
+  const ids = new Set<string>();
+  for (const [, href] of text.matchAll(/\shref\s*=\s*"([^"]*)"/gi)) {
+    let u: URL;
+    try { u = new URL(href); } catch { continue; }
+    if (u.protocol === "https:" && u.hostname === "www.dotloop.com" && u.pathname.startsWith("/m/invitation/")) ids.add(u.searchParams.getAll("id").join(",") || "?");
+  }
+  const [only] = ids;
+  if (ids.size !== 1 || !/^\d+$/.test(only)) return alone;
+  // Any other Dotloop invitation address in the email, link or not, has to say the same number.
+  for (const [url] of text.matchAll(/dotloop\.com\/[^\s"'<>]*invitation\/[^\s"'<>]*/gi)) if (/[?&]id=(\d+)(?!\d)/.exec(url)?.[1] !== only) return alone;
+  return only;
 }
 
 // ---- Papers Zack emails to the vault himself (DocuSign, VA, title company, anything not in Dotloop) ----
@@ -110,21 +164,15 @@ export function senderVerified(fromHeader: string, authResults: string[], allowe
 // an email Zack sent someone else can't be passed along to the vault), and Google's own newest result
 // showing both the signature (DKIM) and the From line (DMARC) passed for exactly that domain.
 export function ownSenderVerified(h: { from: string[]; to: string[]; auth: string[] }, own: string, vault: string): boolean {
-  const addresses = (v: string) => (v.toLowerCase().match(/[^\s<>"(),;:]+@[^\s<>"(),;:]+/g) ?? []);
   const me = own.toLowerCase();
   if (h.from.length !== 1) return false;
-  const from = addresses(h.from[0]);
+  const from = addressesIn(h.from[0]);
   if (!from.length || from.some((a) => a !== me)) return false;
-  if (!h.to.flatMap(addresses).includes(vault.toLowerCase())) return false;
-  // Gmail puts its own result first; anything lower down could have been written by the sender.
-  // Quoted text and comments go before reading it, since both can repeat words the sender chose.
-  const top = (h.auth[0] ?? "").replace(/"[^"]*"/g, "").replace(/\([^()]*\)/g, "");
-  const [server, ...results] = top.split(";").map((x) => x.trim().toLowerCase());
-  if (server !== "mx.google.com") return false;
+  if (!h.to.flatMap(addressesIn).includes(vault.toLowerCase())) return false;
+  const results = googleResults(h.auth);
   const domain = me.split("@")[1];
-  const fields = (r: string) => r.split(/\s+/);
-  const dkim = results.some((r) => /^dkim=pass\s/.test(r) && fields(r).some((f) => f === `header.i=@${domain}` || f === `header.d=${domain}`));
-  const dmarc = results.some((r) => /^dmarc=pass\s/.test(r) && fields(r).includes(`header.from=${domain}`));
+  const dkim = results.some((r) => r[0] === "dkim=pass" && r.some((f) => f === `header.i=@${domain}` || f === `header.d=${domain}`));
+  const dmarc = results.some((r) => r[0] === "dmarc=pass" && r.includes(`header.from=${domain}`));
   return dkim && dmarc;
 }
 
