@@ -197,7 +197,7 @@ export async function startSupabase(db, { port = 54399, delay = 0 } = {}) {
       const lim = Math.min(params.has("limit") ? Number(params.get("limit")) : 1000, 1000), off = Number(params.get("offset") ?? 0); // Supabase never hands over more than 1,000 rows at once
       const rows = await as(db, who, async (t) => {
         const data = req.method === "HEAD" ? [] : (await t.query(`select ${j} j from ${q(name)} t${w}${qy.order(name, "t", params.get("order"))} limit ${lim} offset ${off}`, qy.args)).rows.map((r) => r.j);
-        const total = prefer.includes("count=exact") ? await (async () => { const c = new Query(cat, name); const mm = c.row(name, "t", nodes, params).must; const ww = [...c.where(name, "t", params), ...mm]; return Number((await t.query(`select count(*) n from ${q(name)} t${ww.length ? ` where ${ww.join(" and ")}` : ""}`, c.args.slice(0)))?.rows[0].n); })() : null;
+        const total = prefer.includes("count=exact") ? await (async () => { const c = new Query(cat, name); const { json: j2, must: mm } = c.row(name, "t", nodes, params); const ww = [...c.where(name, "t", params), ...mm]; return Number((await t.query(`select count(*) n from (select ${j2} from ${q(name)} t${ww.length ? ` where ${ww.join(" and ")}` : ""}) x`, c.args))?.rows[0].n); })() : null;
         return { data, total };
       });
       if (wantsOne) return one(rows.data);
