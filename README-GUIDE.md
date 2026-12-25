@@ -86,7 +86,7 @@ Today, Contacts, Deals (steps, dates, updates, documents, Invite, vendors), Mess
 The 5- and 15-minute jobs also keep the free database "awake", so it doesn't pause after a quiet week.
 
 ### Claude routines (in the Claude app, not in the code)
-Nightly CRM review (writes draft suggestions to the real database), nightly test-site catch-up, nightly client vault pickup, and a watch for the Twilio approval email. They're listed on the Scheduled page in Claude.
+Nightly CRM review (writes draft suggestions to the real database), nightly test-site catch-up, nightly client vault pickup, a daily check of ShowingTime's emails for showings and feedback, and a watch for the Twilio approval email. They're listed on the Scheduled page in Claude.
 
 ---
 

@@ -261,3 +261,16 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Checks: `node --experimental-strip-types scripts/check-assistant.mjs` (pretend database and scripted replies, no network). It has never been run against the real AI: do that first once the key is in.
 - Privacy page: two lines drafted. They go live with the rest, after Zack reads them.
 - Going live (only on Zack's yes): 0033 on the real DB, merge to main, key in Vercel Production, then turn it on in Console > Page assistant.
+
+## Dec 24: showings and feedback for sellers (live)
+- Zack: "Our seller pages need some tab or something showing feedback they've received on their showings... we should be able to see how many times it's been shown and the feedback that was submitted if you were linked to ShowingTime." Homes for now: 2315 Gallatin, 112 Fawn Forest, 106 Birch Falls. 2207 La Salle stays off on his word.
+- ShowingTime has no link an outside site can switch on, so this reads its emails. They can sign a person in to his account, so nothing keeps the email text or its links: only the appointment, the agent's name and office, and the answers are saved.
+- Migration 0032_showings.sql (real and staging): listing_showings, showing_feedback, showing_mail (read log), deals.show_showings, vault_mail_settings.showing_sender (null = off). record_showing_event() is the only way in, one row per ShowingTime appointment number, so repeats and late emails change nothing. seller_showings() is all a seller can read: days, times and shared feedback, never the agent or the original comment.
+- src/lib/showing-rules.ts reads the emails, src/lib/showing-mail.ts runs inside the 15-minute vault inbox check. A home is matched by MLS number, then address, to an active sell deal. No match = nothing kept but the address and MLS number, and nothing is created.
+- Counted = confirmed, not cancelled, not marked "Didn't happen". A changed piece of feedback goes back to waiting.
+- Every comment waits for Zack: Today, the deal, or the CRM page in Claude (showings.js, showings.css). A comment that may hold something private starts with an empty box.
+- Client side: Showings tab takes the Homes place in the bottom bar while a home is Listed; Homes stays reachable from Home. Once under contract, the Home card leads to it.
+- No update text goes out for a showing or feedback.
+- Checks: node scripts/check-showing-mail.mjs and supabase/tests/showings_rls.sql (rolls back). Sample rows: supabase/seed/staging_showings_sample.sql.
+- Dec 25, 00:24 UTC LIVE (Zack: "Yes"): 0032 on the real database (as 0032_showings and 0032_showings_activity), merged to main, pinned CRM page updated, past showings loaded (Gallatin 6, Birch Falls 3, Fawn Forest 3; all feedback unread).
+- How it stays current: a daily Claude check of the ShowingTime emails in his own Gmail, his choice over sending them to the vault inbox. So showing_sender stays empty and the 15-minute reader stays off. If showing-rules.ts changes, the daily check's copy of the reader has to be rebuilt too.

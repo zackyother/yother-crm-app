@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
 import { PortalTabs } from "@/components/portal-tabs";
+import { sellerShowings, showingsInBar } from "@/lib/showings";
 import { TrackView } from "@/components/track";
 import { Assistant } from "@/components/assistant";
 import { assistantInfo } from "@/lib/assistant/info";
@@ -21,13 +22,15 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
   if (!user) redirect(`/login?next=${encodeURIComponent("/answers")}`);
 
   const [{ data: deals }, { data: firstName }, { data: me }] = await Promise.all([
-    sb.from("deals").select("kind,status").in("status", ["active", "closed"]).limit(5),
+    sb.from("deals").select("id,kind,status,stage,mls_number").in("status", ["active", "closed"]).limit(5),
     sb.rpc("my_first_name"),
     sb.from("profiles").select("role").eq("id", user.id).maybeSingle(),
   ]);
   const active = (deals ?? []).filter((d) => d.status === "active");
   const selling = active.some((d) => d.kind === "sell");
   const buying = active.some((d) => d.kind === "buy");
+  const sale = active.find((d) => d.kind === "sell");
+  const showings = !!sale && showingsInBar(sale, await sellerShowings(sb, sale.id));
   const closedOnly = !!deals?.length && !active.length;
 
   // Their own situation first: a seller sees Selling and Offers on top, a past client sees
@@ -47,7 +50,7 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
       initialQuery={(sp.q ?? "").slice(0, 80)}
       theme={theme}
       firstName={(firstName as string | null) ?? null}
-      tabs={<><PortalTabs current="answers" selling={selling} hasDeal={!!deals?.length} /><TrackView action="answers" />{helper && <Assistant info={helper} />}</>}
+      tabs={<><PortalTabs current="answers" selling={selling} showings={showings} hasDeal={!!deals?.length} /><TrackView action="answers" />{helper && <Assistant info={helper} />}</>}
     />
   );
 }

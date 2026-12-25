@@ -14,6 +14,8 @@ import { Assistant } from "@/components/assistant";
 import { assistantInfo } from "@/lib/assistant/info";
 import { ListingReach } from "./reach";
 import { NearYou } from "./near-you";
+import { Showings, ShowingsCard } from "./showings";
+import { sellerShowings, showingsInBar, type SellerShowings } from "@/lib/showings";
 import { BuyerGlance, LaunchPlan, TOLD_ZACK } from "./stage-cards";
 import { FormCard, formState } from "./form-card";
 import { Vendors } from "./vendors";
@@ -36,7 +38,7 @@ type SB = Awaited<ReturnType<typeof supabaseServer>>;
 type Deal = {
   id: string; kind: string; status: string; address: string | null; price: number | null; stage: number; stage_names: string[];
   next_deadline_at: string | null; next_deadline_label: string | null; latest_update: string | null; latest_update_at: string | null;
-  market_area: string | null; listing_key: string | null; photo_url: string | null; closing_on: string | null; is_land?: boolean | null;
+  market_area: string | null; listing_key: string | null; photo_url: string | null; closing_on: string | null; is_land?: boolean | null; mls_number: string | null;
 };
 
 // What a client sees after opening the link in a text: their own deal(s) only (enforced by the
@@ -57,7 +59,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   const viewAs = asParam && /^[0-9a-f-]{36}$/i.test(asParam) ? await viewAsClient(sb, user.id, asParam) : null;
 
   const dealsQuery = sb.from("deals")
-    .select("id,kind,status,address,price,stage,stage_names,next_deadline_at,next_deadline_label,latest_update,latest_update_at,market_area,listing_key,photo_url,closing_on,is_land")
+    .select("id,kind,status,address,price,stage,stage_names,next_deadline_at,next_deadline_label,latest_update,latest_update_at,market_area,listing_key,photo_url,closing_on,is_land,mls_number")
     .in("status", ["active", "closed"])
     .order("status", { ascending: true })            // "active" sorts before "closed"
     .order("closing_on", { ascending: false, nullsFirst: false });
@@ -110,11 +112,17 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
     );
   }
 
-  const valid = ["home", "market", "docs", "vendors", ...(selling && !closed ? ["offers"] : [])];
+  // Showings (Zack, Dec 24). The tab has a place in the bar while the home is on the market; after
+  // that a card on Home still leads to it.
+  const showings = selling && !closed ? await sellerShowings(sb, deal.id) : null;
+  const showingsTab = showingsInBar(deal, showings);
+  const hasShowings = showingsTab || (!!showings && showings.past.length + showings.next.length > 0);
+  const valid = ["home", "market", "docs", "vendors", ...(selling && !closed ? ["offers"] : []), ...(hasShowings ? ["showings"] : [])];
   const current = valid.includes(tab) ? tab : "home";
-  const title = { offers: "Offers", docs: "Your documents", market: "Your market", vendors: "People Zack trusts" }[current];
+  const title = { offers: "Offers", showings: "Showings", docs: "Your documents", market: "Your market", vendors: "People Zack trusts" }[current];
   const sub = {
     offers: "Presented by Zack Yother",
+    showings: splitAddress(deal.address)[0],
     docs: "Kept here for good, even after closing",
     market: deal.market_area && !/^huntsville$/i.test(deal.market_area.trim()) ? `${deal.market_area} and around Huntsville` : "Huntsville and around",
     vendors: "Local pros for every step",
@@ -131,14 +139,15 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
         </header>
       )}
       <main className={`p-main${current === "home" ? " c-main" : ""}`}>
-        {current === "home" && await Home({ sb, deal, deals, firstName: firstName as string | null, keep, viewAs: !!viewAs, withAs, contactId: viewAs ? viewAs.id : await myContactId(sb, user.id) })}
+        {current === "home" && await Home({ sb, deal, deals, firstName: firstName as string | null, keep, viewAs: !!viewAs, withAs, showings, contactId: viewAs ? viewAs.id : await myContactId(sb, user.id) })}
         {current === "offers" && await Offers({ sb, dealId: deal.id, picked: pickedOffer, keep, underContract: deal.stage >= 3 })}
+        {current === "showings" && showings && <Showings s={showings} street={splitAddress(deal.address)[0]} />}
         {current === "docs" && await Documents({ sb, first: deal.id, onlyDeals: viewAs ? deals.map((d) => d.id) : undefined })}
         {current === "market" && await Market({ sb, area: deal.market_area, selling })}
         {current === "vendors" && ((await Vendors({ sb, dealId: deal.id, bare: true, focus: deal.status === "closed" ? null : stageNeed(deal.kind, stageNames(deal.kind, deal.stage_names)[Math.min(Math.max(deal.stage, 1), deal.stage_names?.length || 6) - 1]) })) ?? <section className="p-card c-empty-sm"><span className="c-empty-ic"><Icon d={ICON.phone} size={22} /></span><h2>Coming soon</h2><p className="p-sub">Zack&rsquo;s go-to lenders, inspectors and movers will show up here.</p></section>)}
       </main>
       {helper && <Assistant info={helper} />}
-      <PortalTabs current={current} selling={selling && !closed} dealParam={deal.id !== deals[0]?.id ? deal.id : undefined} extraParam={asQ || undefined} />
+      <PortalTabs current={current === "showings" && !showingsTab ? "home" : current} selling={selling && !closed} showings={showingsTab} dealParam={deal.id !== deals[0]?.id ? deal.id : undefined} extraParam={asQ || undefined} />
     </div>
   );
 }
@@ -156,7 +165,7 @@ function Hello({ name, line, greet = true }: { name: string | null; line: string
   );
 }
 
-async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs = (q: string) => q, contactId = null }: { sb: SB; deal: Deal; deals: Deal[]; firstName: string | null; keep: (q: string) => string; viewAs?: boolean; withAs?: (q: string) => string; contactId?: string | null }) {
+async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs = (q: string) => q, contactId = null, showings = null }: { sb: SB; deal: Deal; deals: Deal[]; firstName: string | null; keep: (q: string) => string; viewAs?: boolean; withAs?: (q: string) => string; contactId?: string | null; showings?: SellerShowings | null }) {
   const closed = deal.status === "closed";
   const selling = deal.kind === "sell";
   // Homes near yours (sellers mid-deal). Hidden until there are listings to show; until then the
@@ -315,6 +324,7 @@ async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs =
       </section>
     )}
 
+    {showings && <ShowingsCard s={showings} href={keep("/deal?tab=showings")} />}
     {!closed && selling && await ListingReach({ sb, dealId: deal.id })}
     {near}
 
