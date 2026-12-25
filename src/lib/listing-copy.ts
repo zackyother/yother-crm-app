@@ -126,6 +126,8 @@ export const COPY = {
   send: "Send to {agent}", sendAgain: "Send again", approve: "Approve & send to {agent}",
   sentTitle: "Sent to {agent}", sentBody: "{agent} uses it to write your listing. You'll see that version here to approve.",
   okTitle: "You approved this description", okBody: "Approved {date}. Next, {agent} gets the full listing ready for you to approve.",
+  okAsk: "Approved {date}. The full listing is ready for you to look over.",
+  okDone: "Approved {date}, and so is your listing. If you make a change now, you'll approve both again.",
   change: "Make a change",
   back: "Back to my dashboard",
   trouble: "That didn't go through. Check your connection and try again, or text {agent} at {phone}.",

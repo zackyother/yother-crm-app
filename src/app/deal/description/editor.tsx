@@ -7,7 +7,7 @@ import { say, telOf, type Who } from "@/lib/snap-wording";
 import { Avatar, Icon, ICON } from "../card-bits";
 import { saveListingCopy } from "../listing-copy-actions";
 
-type Props = { deal: string; copy: ListingCopy; start: string; starter: string; who: Who; back: string; readOnly: boolean };
+type Props = { deal: string; copy: ListingCopy; start: string; starter: string; who: Who; back: string; next: "wait" | "ask" | "done"; approveHref: string; readOnly: boolean };
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" });
 
 // One text box, a few suggestions to tap, one button. What they type is kept about a second after
@@ -83,13 +83,13 @@ export function DescriptionEditor(p: Props) {
     <main className="p-main">
       <section className="p-card ld-ok" role="status">
         <span className="q-done-ic"><Icon d={ICON.check} size={24} /></span>
-        <div><h2>{COPY.okTitle}</h2><p className="p-sub">{S(COPY.okBody, { date: day(approved?.at ?? new Date().toISOString()) })}</p></div>
+        <div><h2>{COPY.okTitle}</h2><p className="p-sub">{S(p.next === "done" ? COPY.okDone : p.next === "ask" ? COPY.okAsk : COPY.okBody, { date: day(approved?.at ?? new Date().toISOString()) })}</p></div>
       </section>
       <section className="p-card"><p className="ld-read">{approved?.text ?? text}</p></section>
       {err && <p className="q-err" role="alert">{err}</p>}
       <div className="p-actions">
         <button type="button" className="p-btn2" disabled={busy || p.readOnly || !approved} onClick={() => act("change")}>{COPY.change}</button>
-        <Link className="p-btn" href={p.back}>{COPY.back}</Link>
+        {p.next === "ask" ? <Link className="p-btn" href={p.approveHref}>See my listing</Link> : <Link className="p-btn" href={p.back}>{COPY.back}</Link>}
       </div>
     </main>
   );

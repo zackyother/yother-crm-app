@@ -44,7 +44,7 @@ export function ListingCopyPanel({ dealId, copy, price, starter, open }: { dealI
   const ok = listingApproved(copy, price);
   const theirs = copy.draft?.text && !copy.agent ? copy.draft : copy.sent;
   const states: { on: boolean; text: string }[] = [
-    { on: !!copy.agent, text: copy.agent ? `You sent a description ${showCentral(copy.agent.at)}` : theirs ? `They ${copy.sent ? "sent you" : "started"} a draft ${showCentral(theirs.at)}` : "No description sent yet" },
+    { on: !!copy.agent, text: copy.agent ? `You sent a description ${showCentral(copy.agent.at)}${copy.draft ? ". They've started changing it, and a new version from you replaces their changes" : ""}` : theirs ? `They ${copy.sent ? "sent you" : "started"} a draft ${showCentral(theirs.at)}` : "No description sent yet" },
     { on: !!copy.approved, text: copy.approved ? `They approved it ${showCentral(copy.approved.at)}${copy.approved.changed ? ", with their own changes" : ""}` : "They approve the description" },
     { on: ok, text: ok ? `They approved the listing at ${money(copy.listing!.price)}, ${showCentral(copy.listing!.at)}` : copy.listing && price != null ? `They approved ${money(copy.listing.price)}, but the price is now ${money(price)}. Their page asks again.` : copy.ask ? `Waiting for them to approve the listing (asked ${showCentral(copy.ask.at)})` : "They approve the listing" },
   ];

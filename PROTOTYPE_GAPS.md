@@ -46,13 +46,23 @@ AI chat box: on the test site since Dec 24 (HANDOFF, "Page assistant"). Separate
   "accessibility needs" (fair housing); land skips the house questions; follow-ups show only when needed.
   Samples: 88 Sample Prep Way and Jordan's "Next home" search (supabase/seed/staging_client_forms_sample.sql).
 
+- 2026-12-25: Listing description (prototype description) and "Approve your listing" (prototype golive):
+  /deal/description and /deal/approve, for a sale in its first step that isn't on the MLS. The client can
+  write a first draft (or start from their questionnaire), Zack sends his version with suggestions they
+  tap to apply, they approve it, then Zack asks for the final okay and they approve the listing at the
+  price shown. A new version, a change or a new price asks again. "Your next step" card on Home only when
+  Zack is waiting on them; the launch plan ticks both by itself. Console > Deals has Zack's side, with a
+  "worth a second look" list (fair housing words, contact details). Nothing is texted.
+  Migration 0035_listing_copy, staging only; without it nothing new shows. Changed from the prototype on
+  purpose: the last button says "Approve my listing" (Zack's launch-plan wording) and works only after Zack
+  asks. Sample: 88 Sample Prep Way (supabase/seed/staging_listing_copy_sample.sql).
+
 ## Next up (no decision needed)
-1. Listing description: client writes, Zack suggests, client approves (prototype description).
-2. Review & submit checklist before a listing goes live, client approval recorded (prototype golive).
-3. Price report screen from Zack's range plus sales he enters (prototype pricing).
-4. Tours list for buyers (prototype btours); today only "Homes to see" on Home.
-5. Buyer offer builder that Zack reviews before sending, and a My offers list (prototype boffer, bodash).
-6. Seller live-listing tiles (online views, saves, showings, offers) and "What buyers are saying":
+1. Price report screen from Zack's range plus sales he enters (prototype pricing).
+2. Tours list for buyers (prototype btours); today only "Homes to see" on Home.
+3. My offers list for buyers (prototype bodash). The offer builder itself (boffer) overlaps "Start an
+   offer" from Snap a home, which leaves price out on purpose: settle that with Zack first.
+4. Seller live-listing tiles (online views, saves, showings, offers) and "What buyers are saying":
    views/saves need a data source (listing reach import covers part of it).
 
 ## Needs Zack's yes (not built)

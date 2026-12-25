@@ -293,3 +293,12 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Checks: node --experimental-strip-types scripts/check-snap.mjs.
 - Not tested: a real phone outdoors (camera, the Allow question, how close the location is on a real street).
 - Going live, only on Zack's yes and after the feed: 0034 on the real database, then merge.
+
+## Dec 25 nightly catch-up: listing description and listing approval (test site only)
+- Screens /deal/description and /deal/approve (src/app/deal/description, approve; shared shell copy-head.tsx, reads in listing-copy-data.ts, writes in listing-copy-actions.ts). Zack's side: ListingCopyPanel on Console > Deals.
+- Migration 0035_listing_copy.sql: deals.listing_copy (one record per deal) plus save_listing_copy() for clients and send_listing_copy() for the agent, which keep the order: agent's version, client's okay, agent asks, client approves the listing at the current price. Staging only. Main is safe without it (the cards and panel hide).
+- Wording and rules: src/lib/listing-copy.ts ({agent}, {mls}, {phone} from settings). lookTwice() flags words to check before the MLS; it's a prompt, not a ruling.
+- Zack's unsent wording stays in his browser (localStorage), since clients on the deal can read the record.
+- Not counted by name in Client activity: a new action name means changing that table's check. It counts as opening the dashboard; approvals show in full.
+- Checks: node --experimental-strip-types scripts/check-listing-copy.mjs, supabase/tests/listing_copy_rls.sql (rolls back).
+- Going live, only on Zack's yes: 0035 on the real database, then merge.
