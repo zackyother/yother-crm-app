@@ -26,6 +26,6 @@ export function dealStarters(d: DealFacts): string[] {
   return list.filter((x): x is string => !!x).slice(0, 4);
 }
 
-// The line over the starters on their home page.
-export const spotTitle = (d: DealFacts | null) =>
-  !d ? "Have a question?" : d.kind === "sell" ? "Ask about your sale" : d.closed ? "Ask about your home" : d.underContract ? "Ask about your purchase" : "Ask about your home search";
+// What the button at the top of their home page asks about.
+export const askTopic = (d: DealFacts | null) =>
+  !d ? null : d.kind === "sell" ? "your sale" : d.closed ? "your home" : d.underContract ? "your purchase" : "your home search";

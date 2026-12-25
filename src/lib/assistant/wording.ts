@@ -4,6 +4,7 @@ export const WORDS = {
   title: "Ask a question",
   who: "AI, not {agent}. It can be wrong.",
   hello: "Tell me what you're looking for in your own words, or ask about your page. You can still use the search and filters yourself anytime.",
+  helloDeal: "Ask me about your page: a price, a date, a document or what happens next. I can search homes for you too.",
   helloNoHomes: "Ask me about your page: what's next, a date, a document, or how something works.",
   placeholder: "Ask or describe a home",
   privacy: "What you ask, and what it looks up to answer you, goes to Claude, an AI service made by Anthropic. This site doesn't save the chat, and it clears when you close the tab. {agent} only sees a note if you send one. Please don't type card, bank or Social Security numbers.",
@@ -11,8 +12,7 @@ export const WORDS = {
   chip: "Describe what you want",
   pill: "Ask",
   tip: "New: tell me what you want and I'll set the filters.",
-  spotSub: "Quick answers from what's on your page. AI, not {agent}.",
-  spotAsk: "Ask your own question",
+  tipDeal: "New: your AI assistant for questions about {topic}.",
   detail: "Ask about this home",
   detailSub: "Get a quick answer from the AI assistant, or ask {agent}.",
 

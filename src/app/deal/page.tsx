@@ -10,7 +10,7 @@ import { stageHelp, stageNames, stageNeed } from "@/lib/stages";
 import { Documents } from "./documents";
 import { HomeScreenTip } from "@/components/home-screen-tip";
 import { TrackView } from "@/components/track";
-import { Assistant, AssistantSpot } from "@/components/assistant";
+import { Assistant, AssistantTop } from "@/components/assistant";
 import { assistantInfo } from "@/lib/assistant/info";
 import { ListingReach } from "./reach";
 import { NearYou } from "./near-you";
@@ -77,9 +77,11 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   const withAs = (q: string) => (asQ && q.startsWith("/deal") ? `${q}${q.includes("?") ? "&" : "?"}${asQ}` : q);
   const keep = (q: string) => withAs(deal && deal.id !== deals[0]?.id ? `${q}${q.includes("?") ? "&" : "?"}deal=${deal.id}` : q);
   const banner = viewAs ? <ViewAsBanner name={viewAs.name} /> : null;
-  // Clients only: the agent's own sign-in can read every client, so it never gets the page assistant.
-  const { data: me } = viewAs ? { data: null } : await sb.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  // The page assistant. Zack sees it too, always as a new client would, and there it's held to the
+  // client or the one deal on his screen (see /api/assistant).
+  const { data: me } = await sb.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const isClient = me?.role === "client";
+  const forHelper = { user, page: "deal" as const, client: isClient, preview: !isClient, as: viewAs?.id, replay: assistant === "new" };
 
   if (!deal) {
     // No deal yet (past client not in the system, friends and family, prospects): the same
@@ -89,7 +91,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
       return row ? { kind: row.kind, intent: row.intent } : { kind: "sphere" as PageKind, intent: null as Intent };
     });
     const onMarket = tab === "market";
-    const helper = isClient ? await assistantInfo(sb, { user, page: "deal", client: true, deal: null, replay: assistant === "new" }) : null;
+    const helper = me ? await assistantInfo(sb, { ...forHelper, deal: null }) : null;
     return (
       <div className="p-shell" data-theme={themeAttr}>
         {banner}
@@ -103,7 +105,8 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
         <main className={`p-main${onMarket ? "" : " c-main"}`}>
           {onMarket ? await Market({ sb, area: "Huntsville", selling: pk.intent === "sell" || pk.intent === "both" }) : (<>
             <Hello name={firstName as string | null} line={NO_DEAL_LINES[pk.kind]} />
-            {await NoDealHome({ sb, kind: pk.kind, intent: pk.intent, readOnly: !!viewAs, spot: helper && <AssistantSpot info={helper} /> })}
+            {helper && <AssistantTop info={helper} />}
+            {await NoDealHome({ sb, kind: pk.kind, intent: pk.intent, readOnly: !!viewAs })}
             <AgentCard />
           </>)}
         </main>
@@ -117,7 +120,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   // that a card on Home still leads to it.
   const showings = selling && !closed ? await sellerShowings(sb, deal.id) : null;
   const showingsTab = showingsInBar(deal, showings);
-  const helper = isClient ? await assistantInfo(sb, { user, page: "deal", client: true, deal, showings, replay: assistant === "new" }) : null;
+  const helper = me ? await assistantInfo(sb, { ...forHelper, deal, showings }) : null;
   const hasShowings = showingsTab || (!!showings && showings.past.length + showings.next.length > 0);
   const valid = ["home", "market", "docs", "vendors", ...(selling && !closed ? ["offers"] : []), ...(hasShowings ? ["showings"] : [])];
   const current = valid.includes(tab) ? tab : "home";
@@ -141,7 +144,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
         </header>
       )}
       <main className={`p-main${current === "home" ? " c-main" : ""}`}>
-        {current === "home" && await Home({ sb, deal, deals, firstName: firstName as string | null, keep, viewAs: !!viewAs, withAs, showings, spot: helper && <AssistantSpot info={helper} />, contactId: viewAs ? viewAs.id : await myContactId(sb, user.id) })}
+        {current === "home" && await Home({ sb, deal, deals, firstName: firstName as string | null, keep, viewAs: !!viewAs, withAs, showings, top: helper && <AssistantTop key={helper.deal} info={helper} />, contactId: viewAs ? viewAs.id : await myContactId(sb, user.id) })}
         {current === "offers" && await Offers({ sb, dealId: deal.id, picked: pickedOffer, keep, underContract: deal.stage >= 3 })}
         {current === "showings" && showings && <Showings s={showings} street={splitAddress(deal.address)[0]} />}
         {current === "docs" && await Documents({ sb, first: deal.id, onlyDeals: viewAs ? deals.map((d) => d.id) : undefined })}
@@ -167,7 +170,7 @@ function Hello({ name, line, greet = true }: { name: string | null; line: string
   );
 }
 
-async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs = (q: string) => q, contactId = null, showings = null, spot = null }: { spot?: React.ReactNode; sb: SB; deal: Deal; deals: Deal[]; firstName: string | null; keep: (q: string) => string; viewAs?: boolean; withAs?: (q: string) => string; contactId?: string | null; showings?: SellerShowings | null }) {
+async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs = (q: string) => q, contactId = null, showings = null, top = null }: { top?: React.ReactNode; sb: SB; deal: Deal; deals: Deal[]; firstName: string | null; keep: (q: string) => string; viewAs?: boolean; withAs?: (q: string) => string; contactId?: string | null; showings?: SellerShowings | null }) {
   const closed = deal.status === "closed";
   const selling = deal.kind === "sell";
   // Homes near yours (sellers mid-deal). Hidden until there are listings to show; until then the
@@ -217,6 +220,7 @@ async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs =
 
   return (<>
     <Hello name={firstName} line={line} greet={!closed} />
+    {top}
 
     {deals.length > 1 && (
       <nav className="c-switch" aria-label="Your homes">
@@ -278,8 +282,6 @@ async function Home({ sb, deal, deals, firstName, keep, viewAs = false, withAs =
         </div>
       </div>
     </section>
-
-    {spot}
 
     {!deal.latest_update && !closed && (
       <section className="p-card c-update c-welcome" aria-label="Welcome from Zack">

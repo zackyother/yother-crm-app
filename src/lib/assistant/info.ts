@@ -3,12 +3,12 @@ import { sellerShowings, type SellerShowings } from "@/lib/showings";
 import { isStaging } from "@/lib/staging";
 import type { supabaseServer } from "@/lib/supabase-server";
 import { fill, loadSettings, practiceMode } from "./settings";
-import { dealStarters, spotTitle, type DealFacts } from "./starters";
+import { askTopic, dealStarters, type DealFacts } from "./starters";
 import { STARTERS, WORDS } from "./wording";
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
 type PageDeal = { id: string; kind: string; status: string; stage: number; price: number | null; closing_on: string | null; next_deadline_at: string | null; next_deadline_label: string | null };
-type User = { id: string; user_metadata?: Record<string, unknown> };
+type User = { id: string; user_metadata?: Record<string, unknown>; last_sign_in_at?: string };
 
 // What's really on this deal's page, for choosing which questions to offer.
 async function factsOf(sb: SB, d: PageDeal, showings?: SellerShowings | null): Promise<DealFacts> {
@@ -33,7 +33,8 @@ async function factsOf(sb: SB, d: PageDeal, showings?: SellerShowings | null): P
 
 // What a screen needs to show the assistant, or null when it's off (then nothing appears at all).
 // deal: the sale or purchase on screen, or null for a client without one.
-export async function assistantInfo(sb: SB, o: { user: User; page: AssistantInfo["page"]; client: boolean; homesOpen?: boolean; deal?: PageDeal | null; showings?: SellerShowings | null; replay?: boolean }): Promise<AssistantInfo | null> {
+// preview: the agent looking at a client's page (as: which client). It always looks new to them.
+export async function assistantInfo(sb: SB, o: { user: User; page: AssistantInfo["page"]; client: boolean; homesOpen?: boolean; deal?: PageDeal | null; showings?: SellerShowings | null; replay?: boolean; preview?: boolean; as?: string }): Promise<AssistantInfo | null> {
   const s = await loadSettings(sb);
   if (!s?.enabled) return null;
   const [homesOpen, facts] = await Promise.all([
@@ -45,21 +46,23 @@ export async function assistantInfo(sb: SB, o: { user: User; page: AssistantInfo
   if (o.page === "homes" && !homesOpen) return null;
   const w = (k: keyof typeof WORDS) => fill(WORDS[k], s);
   // Kept on the client's own sign-in, so the note shows once for them and not once per phone.
-  const replay = !!o.replay && isStaging();
-  const known = replay ? "" : String(o.user.user_metadata?.assistant ?? "");
+  const replay = !!o.preview || (!!o.replay && isStaging());
+  const meta = replay ? {} : o.user.user_metadata ?? {};
+  const topic = askTopic(facts), used = !!meta.assistant_used;
   return {
-    who: o.user.id, practice: practiceMode(), phone: s.agent_phone, agent: s.agent_first, starters: [...starters], page: o.page, canSend: o.client, deal: facts?.id,
-    tip: o.page === "homes" && !known, sparkle: known !== "used", replay,
+    who: [o.user.id, o.preview && (o.as ?? facts?.id)].filter(Boolean).join(":"), visit: o.user.last_sign_in_at ?? "", practice: practiceMode(), phone: s.agent_phone, agent: s.agent_first, starters: [...starters], page: o.page, canSend: o.client, as: o.as, deal: facts?.id,
+    tip: (o.page === "homes" || o.page === "deal") && !used && !meta[`assistant_tip_${o.page}`], sparkle: !used, replay,
     words: {
-      title: w("title"), who: w("who"), hello: homesOpen ? w("hello") : w("helloNoHomes"), placeholder: homesOpen ? w("placeholder") : "Ask a question", privacy: w("privacy"), practice: w("practice"),
-      chip: w("chip"), pill: w("pill"), detail: w("detail"), detailSub: w("detailSub"), trouble: w("trouble"), sent: w("sent"), tip: w("tip"), spot: spotTitle(facts), spotSub: w("spotSub"), spotAsk: w("spotAsk"),
+      title: w("title"), who: w("who"), hello: !homesOpen ? w("helloNoHomes") : o.page === "deal" ? w("helloDeal") : w("hello"), placeholder: homesOpen ? w("placeholder") : "Ask a question", privacy: w("privacy"), practice: w("practice"),
+      chip: w("chip"), pill: w("pill"), detail: w("detail"), detailSub: w("detailSub"), trouble: w("trouble"), sent: w("sent"), tip: o.page === "deal" ? w("tipDeal").replace("{topic}", topic ?? "buying and selling") : w("tip"), top: topic ? `Ask about ${topic}` : "Ask a question",
     },
   };
 }
 
-// Remembers that the note was shown, or that they've used the assistant (then the sparkle stops too).
-export async function rememberAssistant(sb: SB, user: User, what: "shown" | "used"): Promise<void> {
-  const now = user.user_metadata?.assistant;
-  if (now === "used" || now === what) return;
-  await sb.auth.updateUser({ data: { assistant: what } }).then(() => undefined, () => undefined);
+// Remembers that a page's note was shown, or that they've used the assistant (then the notes and the
+// sparkle are done for good).
+export async function rememberAssistant(sb: SB, user: User, what: "used" | "homes" | "deal"): Promise<void> {
+  const k = what === "used" ? "assistant_used" : `assistant_tip_${what}`;
+  if (user.user_metadata?.[k] || user.user_metadata?.assistant_used) return;
+  await sb.auth.updateUser({ data: { [k]: true } }).then(() => undefined, () => undefined);
 }

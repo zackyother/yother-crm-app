@@ -42,7 +42,7 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
   const topic = TOPICS.some((t) => t.key === sp.topic) ? (sp.topic as TopicKey) : null;
   const theme = sp.theme === "dark" || sp.theme === "light" ? sp.theme : undefined;
 
-  const helper = me?.role === "client" ? await assistantInfo(sb, { user, page: "answers", client: true, deal: sale ?? active[0] ?? deals?.[0] ?? null, showings: sale ? shown : null }) : null;
+  const helper = me?.role === "agent" ? await assistantInfo(sb, { user, page: "answers", client: false, deal: null, preview: true }) : me ? await assistantInfo(sb, { user, page: "answers", client: true, deal: sale ?? active[0] ?? deals?.[0] ?? null, showings: sale ? shown : null }) : null;
 
   return (
     <AnswersView

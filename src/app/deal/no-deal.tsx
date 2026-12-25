@@ -22,7 +22,7 @@ export const NO_DEAL_LINES: Record<PageKind, string> = {
   sphere: "Your real estate home base.",
 };
 
-export async function NoDealHome({ sb, kind, intent, readOnly, spot = null }: { sb: SB; kind: PageKind; intent: Intent; readOnly?: boolean; spot?: React.ReactNode }) {
+export async function NoDealHome({ sb, kind, intent, readOnly }: { sb: SB; kind: PageKind; intent: Intent; readOnly?: boolean }) {
   const sideKind = intent === "buy" ? "buy" : "sell";
   const first = intent ? stageNames(sideKind, null)[0] : null;
   const title = intent === "sell" ? "Your home sale" : intent === "buy" ? "Your next home" : "Your next move";
@@ -89,7 +89,6 @@ export async function NoDealHome({ sb, kind, intent, readOnly, spot = null }: { 
 
   return (<>
     {kind !== "past" && plan}
-    {spot}
     {kind === "prospect" ? (<>
       {teasers}
       {intent !== "buy" && value}

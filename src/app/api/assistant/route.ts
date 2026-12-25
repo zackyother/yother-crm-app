@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   const settings = await loadSettings(sb);
   if (!settings?.enabled) return NextResponse.json({ error: "The assistant is off." }, { status: 404 });
 
-  const body = (await req.json().catch(() => null)) as { message?: unknown; history?: unknown; query?: unknown; shown?: unknown; page?: unknown; home?: unknown; deal?: unknown; total?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { message?: unknown; history?: unknown; query?: unknown; shown?: unknown; page?: unknown; home?: unknown; deal?: unknown; as?: unknown; total?: unknown } | null;
   const message = typeof body?.message === "string" ? body.message.trim() : "";
   if (!message) return NextResponse.json({ error: "Type a message first." }, { status: 400 });
   if (message.length > MAX_MESSAGE) return NextResponse.json({ error: WORDS.tooLong }, { status: 400 });
@@ -43,8 +43,15 @@ export async function POST(req: Request) {
     sb.from("listings").select("listing_key", { count: "exact", head: true }),
     rememberAssistant(sb, user, "used"),
   ]);
-  // The agent's own sign-in can read every client, so the assistant gives it home search only.
+  // The agent's own sign-in can read every client, so it's held to the one page on screen: the
+  // client they're viewing as, or the one deal they opened. Anything else is home search only.
   const contactId = profile?.role === "client" ? ((profile.contact_id as string | null) ?? null) : null;
+  const isId = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
+  const as = profile?.role === "agent" && isId(body?.as) ? body.as : undefined;
+  const dealIds = profile?.role === "client" ? undefined
+    : profile?.role !== "agent" ? []
+      : as ? ((await sb.from("deal_clients").select("deal_id").eq("contact_id", as)).data ?? []).map((l) => l.deal_id as string)
+        : isId(body?.deal) ? [body.deal] : [];
   const key = (v: unknown) => (typeof v === "string" ? v.slice(0, 80) : "");
   const shownKeys = (Array.isArray(body?.shown) ? body.shown : []).map(key).filter(Boolean).slice(0, 6);
   const homeKey = key(body?.home);
@@ -56,7 +63,7 @@ export async function POST(req: Request) {
   const line = (k: string) => { const h = cards.find((x) => x.listing_key === k); return h && (h.source === "sample" || settings.share_listings) ? { id: k, home: shownAddress(h) } : null; };
 
   const ctx: Ctx = {
-    db: sb, settings, contactId, homesOpen: !!inventory, sources: [], known: [], papers: [], search: null, draft: null, used: [], home: homeKey || undefined, deal: key(body?.deal) || undefined,
+    db: sb, settings, contactId, dealIds, as, homesOpen: !!inventory, sources: [], known: [], papers: [], search: null, draft: null, used: [], home: homeKey || undefined, deal: key(body?.deal) || undefined,
     current: criteriaFrom(Object.fromEntries(new URLSearchParams(typeof body?.query === "string" ? body.query.slice(0, 1000) : "").entries())),
     hide: (passed ?? []).map((p) => p.listing_key),
   };
@@ -77,7 +84,7 @@ export async function POST(req: Request) {
         r = await answer({
           model, settings, ctx, history, message, signal: req.signal,
           situation: {
-            page: PAGES[String(body?.page)] ?? "their page", total: typeof body?.total === "number" ? body.total : null, homesOpen: ctx.homesOpen, canSeePage: !!contactId,
+            page: PAGES[String(body?.page)] ?? "their page", total: typeof body?.total === "number" ? body.total : null, homesOpen: ctx.homesOpen, canSeePage: !!contactId || !!dealIds?.length,
             shown: shownKeys.map(line).filter((x): x is { id: string; home: string } => !!x).map((x, i) => ({ n: i + 1, ...x })), home: homeKey ? line(homeKey) : null,
           },
         }, emit);
