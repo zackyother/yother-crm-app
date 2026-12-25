@@ -3,6 +3,7 @@ import { criteriaFrom, LISTING_CARD_COLUMNS, shownAddress, type ListingCard } fr
 import { claude, costOf } from "@/lib/assistant/model";
 import { practice } from "@/lib/assistant/practice";
 import { answer, MAX_MESSAGE, type ChatTurn, type Event } from "@/lib/assistant/run";
+import { rememberAssistant } from "@/lib/assistant/info";
 import { fill, loadSettings, practiceMode } from "@/lib/assistant/settings";
 import type { Ctx } from "@/lib/assistant/tools";
 import { WORDS } from "@/lib/assistant/wording";
@@ -24,7 +25,7 @@ export async function POST(req: Request) {
   const settings = await loadSettings(sb);
   if (!settings?.enabled) return NextResponse.json({ error: "The assistant is off." }, { status: 404 });
 
-  const body = (await req.json().catch(() => null)) as { message?: unknown; history?: unknown; query?: unknown; shown?: unknown; page?: unknown; home?: unknown; total?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { message?: unknown; history?: unknown; query?: unknown; shown?: unknown; page?: unknown; home?: unknown; deal?: unknown; total?: unknown } | null;
   const message = typeof body?.message === "string" ? body.message.trim() : "";
   if (!message) return NextResponse.json({ error: "Type a message first." }, { status: 400 });
   if (message.length > MAX_MESSAGE) return NextResponse.json({ error: WORDS.tooLong }, { status: 400 });
@@ -40,6 +41,7 @@ export async function POST(req: Request) {
   const [{ data: profile }, { count: inventory }] = await Promise.all([
     sb.from("profiles").select("contact_id, role").eq("id", user.id).maybeSingle(),
     sb.from("listings").select("listing_key", { count: "exact", head: true }),
+    rememberAssistant(sb, user, "used"),
   ]);
   // The agent's own sign-in can read every client, so the assistant gives it home search only.
   const contactId = profile?.role === "client" ? ((profile.contact_id as string | null) ?? null) : null;
@@ -54,7 +56,7 @@ export async function POST(req: Request) {
   const line = (k: string) => { const h = cards.find((x) => x.listing_key === k); return h && (h.source === "sample" || settings.share_listings) ? { id: k, home: shownAddress(h) } : null; };
 
   const ctx: Ctx = {
-    db: sb, settings, contactId, homesOpen: !!inventory, sources: [], known: [], papers: [], search: null, draft: null, used: [], home: homeKey || undefined,
+    db: sb, settings, contactId, homesOpen: !!inventory, sources: [], known: [], papers: [], search: null, draft: null, used: [], home: homeKey || undefined, deal: key(body?.deal) || undefined,
     current: criteriaFrom(Object.fromEntries(new URLSearchParams(typeof body?.query === "string" ? body.query.slice(0, 1000) : "").entries())),
     hide: (passed ?? []).map((p) => p.listing_key),
   };

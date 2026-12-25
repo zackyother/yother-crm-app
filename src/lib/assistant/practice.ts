@@ -41,14 +41,17 @@ const results = (messages: Msg[]) => messages.flatMap((m) => (m.role === "user" 
 let k = 0;
 const call = (name: string, input: unknown): Block => ({ type: "tool_use", id: `practice_${++k}`, name, input } as Block);
 
+const ABOUT_SHOWINGS = /\bshowings\b|next showing|(?:buyers?|people|anyone|they) (?:say|said|think)|feedback/;
+
 function decide(q: string, note: string, done: Record<string, never>[]): Block | string {
   const t = q.toLowerCase();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const r = (done[done.length - 1] ?? null) as any;
   if (!r) {
     if (/\b(?:should i|good (?:deal|price|offer)|worth it|too (?:much|low|high)|back out|cancel|legal(?:ly)?|lawyer|sue|obligated|have to|am i allowed|commission|your fee|negotiat|what (?:is|'s) (?:my|this|the) (?:home|house) worth|counter)\b/.test(t)) return call("write_to_agent", { kind: "question", message: q });
+    if (ABOUT_SHOWINGS.test(t) || /\b(?:my|the) (?:sale|purchase|list|accepted) price|my (?:home|house) sell for|(?:offers|when did i close)\b/.test(t) && !/compare|several|what's a/.test(t)) return call("my_page", {});
     if (/\b(?:tour|see it|showing|visit)\b/.test(t) && /\b(?:this|it|home|house|tour)\b/.test(t)) return call("write_to_agent", { kind: "tour", message: q, home_id: note.match(/looking at this home:.*\(id ([^)]+)\)/)?.[1] ?? "" });
-    if (/\b(?:document|documents|paper|papers|contract|report|appraisal|statement|disclosure|file|files)\b/.test(t)) return call("my_documents", {});
+    if (/\b(?:document|documents|paper|papers|contract|report|appraisal|statement|disclosure|files)\b/.test(t)) return call("my_documents", {});
     if (/\b(?:next|closing (?:date|day)|when|deadline|step|checklist|update|my (?:sale|purchase|offer|offers|page|inspection)|do i have)\b/.test(t) && !/what does|what is|what are/.test(t)) return call("my_page", {});
     if (/(?:this|that|first|second) (?:home|house|one)|does it have|tell me (?:more )?about/.test(t)) { const id = note.match(/looking at this home:.*?\(id ([^)]+)\)/)?.[1] ?? note.match(/1\. [^;]*?\(id ([^)]+)\)/)?.[1]; if (id) return call("home_details", { id }); }
     const terms = t.replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 3 && !["what", "does", "mean", "with", "this", "that", "have", "home", "homes", "find", "about"].includes(w));
@@ -76,9 +79,24 @@ function decide(q: string, note: string, done: Record<string, never>[]): Block |
     return best ? `${r.name}, page ${best.page}, says "${best.x.slice(0, 220)}" [[${r.source}]]` : `I didn't find that in ${r.name}. [[${r.source}]]`;
   }
   if (r.deals) {
-    const d = r.deals.find((x: { status: string }) => x.status === "active") ?? r.deals[0];
+    const d = r.deals.find((x: { on_screen_now?: boolean }) => x.on_screen_now) ?? r.deals.find((x: { status: string }) => x.status === "active") ?? r.deals[0];
     if (!d) return "There's no sale or purchase on your page yet.";
-    if (/clos/.test(t)) return d.closing ? `Closing on ${d.what.replace(/^.* of /, "")} is ${d.closing}. [[${d.source}]]` : `There's no closing date on your page yet for ${d.what.replace(/^.* of /, "")}. Want to ask Zack? [[${d.source}]]`;
+    const home = d.what.replace(/^.* of /, ""), s = d.showings;
+    if (ABOUT_SHOWINGS.test(t)) {
+      if (!s) return `There are no showings on your page for ${home}. [[${d.source}]]`;
+      const f = s.buyer_feedback_on_the_page;
+      if (/say|said|think|feedback/.test(t)) return typeof f === "string" ? `There's no buyer feedback on your page right now. Want to ask Zack about it? [[${s.source}]]` : `Here's the buyer feedback on your page${f.on_price ? `. On price, ${f.on_price}` : ""}:\n${f.comments_information_only.map((c: { shown_on: string; comment: string }) => `- ${c.shown_on}: "${c.comment}"`).join("\n")}\n[[${s.source}]]`;
+      if (/next|coming|upcoming/.test(t)) return s.coming_up[0] ? `The next showing is ${s.coming_up[0]}. [[${s.source}]]` : `No showings are coming up on your page right now. [[${s.source}]]`;
+      return `${home} has had ${s.so_far} ${s.so_far === 1 ? "showing" : "showings"}${s.since ? ` since ${s.since}` : ""}.${s.coming_up[0] ? ` The next one is ${s.coming_up[0]}.` : ""} [[${s.source}]]`;
+    }
+    if (/price|sell for/.test(t)) {
+      const [say, v] = d.purchase_price ? ["Your purchase price is", d.purchase_price] : d.accepted_offer_price ? ["The offer you accepted is", d.accepted_offer_price] : d.sold_for ? ["Your home sold for", d.sold_for] : d.list_price ? ["Your list price is", d.list_price] : ["", ""];
+      return v ? `For ${home}, ${say[0].toLowerCase()}${say.slice(1)} ${v}. [[${d.source}]]` : `There's no price on your page yet for ${home}. [[${d.source}]]`;
+    }
+    if (/inspection/.test(t)) { const x = d.checklist.find((c: { step: string }) => /inspection/i.test(c.step)); return x?.date && x.date !== "not set yet" ? `The inspection for ${home} is ${x.date}. [[${d.source}]]` : `There's no inspection date on your page yet for ${home}. Want to ask Zack? [[${d.source}]]`; }
+    if (/offers/.test(t)) return d.offers ? `You have ${d.offers.list.length} ${d.offers.list.length === 1 ? "offer" : "offers"} on your page:\n${d.offers.list.map((o: { offer: string; price: string; financing: string }) => `- ${[o.offer, o.price, o.financing].filter(Boolean).join(", ")}`).join("\n")}\n[[${d.offers.source}]]` : `There are no offers on your page yet. [[${d.source}]]`;
+    if (/clos/.test(t)) return d.closing && d.status === "closed" ? `You closed on ${home} ${d.closing}. [[${d.source}]]` : d.closing ? `Closing on ${d.what.replace(/^.* of /, "")} is ${d.closing}. [[${d.source}]]` : `There's no closing date on your page yet for ${d.what.replace(/^.* of /, "")}. Want to ask Zack? [[${d.source}]]`;
+    if (d.status === "closed") return `${d.what} is closed, so there are no steps left. [[${d.source}]]`;
     const next = d.checklist.find((c: { done: boolean }) => !c.done);
     return `${d.what} is on ${d.current_step}. ${next ? `Next is ${next.step}${next.date && next.date !== "not set yet" ? `, ${next.date}` : ", with no date set yet"}.` : ""} [[${d.source}]]`;
   }

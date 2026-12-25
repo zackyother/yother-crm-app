@@ -22,7 +22,7 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
   if (!user) redirect(`/login?next=${encodeURIComponent("/answers")}`);
 
   const [{ data: deals }, { data: firstName }, { data: me }] = await Promise.all([
-    sb.from("deals").select("id,kind,status,stage,mls_number").in("status", ["active", "closed"]).limit(5),
+    sb.from("deals").select("id,kind,status,stage,mls_number,price,closing_on,next_deadline_at,next_deadline_label").in("status", ["active", "closed"]).limit(5),
     sb.rpc("my_first_name"),
     sb.from("profiles").select("role").eq("id", user.id).maybeSingle(),
   ]);
@@ -30,7 +30,8 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
   const selling = active.some((d) => d.kind === "sell");
   const buying = active.some((d) => d.kind === "buy");
   const sale = active.find((d) => d.kind === "sell");
-  const showings = !!sale && showingsInBar(sale, await sellerShowings(sb, sale.id));
+  const shown = sale ? await sellerShowings(sb, sale.id) : null;
+  const showings = !!sale && showingsInBar(sale, shown);
   const closedOnly = !!deals?.length && !active.length;
 
   // Their own situation first: a seller sees Selling and Offers on top, a past client sees
@@ -41,7 +42,7 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
   const topic = TOPICS.some((t) => t.key === sp.topic) ? (sp.topic as TopicKey) : null;
   const theme = sp.theme === "dark" || sp.theme === "light" ? sp.theme : undefined;
 
-  const helper = me?.role === "client" ? await assistantInfo(sb, { userId: user.id, page: "answers", client: true, mood: selling ? "sell" : buying ? "buy" : "none" }) : null;
+  const helper = me?.role === "client" ? await assistantInfo(sb, { user, page: "answers", client: true, deal: sale ?? active[0] ?? deals?.[0] ?? null, showings: sale ? shown : null }) : null;
 
   return (
     <AnswersView
