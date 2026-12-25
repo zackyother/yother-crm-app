@@ -1,14 +1,16 @@
 "use client";
 import { useEffect } from "react";
-import { supabaseBrowser } from "@/lib/supabase-browser";
+
+// Goes through /api/track, which writes as the signed-in person. `keepalive` lets it finish when the
+// tap also leaves the page. A failed call never gets in the client's way.
+const tell = (body: object) => void fetch("/api/track", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => undefined);
 
 // Tells Zack's Client activity view that a client opened something on their page. The database
-// decides who it was from their sign-in, skips Zack, and drops repeats within 5 minutes. A failed
-// call never gets in the client's way.
-export function track(action: string, ref?: string | null, deal?: string | null) {
-  void supabaseBrowser().rpc("log_client_activity", { p_action: action, p_ref: ref ?? null, p_deal: deal ?? null })
-    .then(() => undefined, () => undefined);
-}
+// decides who it was from their sign-in, skips Zack, and drops repeats within 5 minutes.
+export const track = (action: string, ref?: string | null, deal?: string | null) => tell({ action, ref, deal });
+
+// A tap on a vendor's call, text or email button, so Zack can see which vendors clients contact.
+export const trackVendor = (vendor: string, action: string, deal: string) => tell({ vendor, action, deal });
 
 const AWAY = 30 * 60000;   // coming back after half an hour is a new visit
 
