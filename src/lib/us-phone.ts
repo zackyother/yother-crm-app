@@ -12,7 +12,10 @@ const NOT_US = new Set([
   "242", "246", "264", "268", "284", "345", "441", "473", "649", "658", "664", "721", "758", "767", "784",
   "809", "829", "849", "868", "869", "876",
   // Not real numbers for people
-  "500", "533", "544", "566", "577", "588", "900", "976", "555",
+  "456", "500", "521", "522", "523", "524", "525", "526", "527", "528", "529", "533", "544", "566", "577", "588", "555",
+  "700", "710", "900", "976",
+  // Toll-free: nobody's cell
+  "800", "822", "833", "844", "855", "866", "877", "888",
 ]);
 
 // True for a well-formed US mobile-style number in +1XXXXXXXXXX form.
@@ -22,6 +25,7 @@ export function isUsNumber(e164: string | null | undefined): boolean {
   const [, area, exchange] = m;
   if (NOT_US.has(area)) return false;
   if (area[1] === "1" && area[2] === "1") return false;  // N11 codes (211, 311, 911...)
+  if (area[1] === "9" || /^(37|96)/.test(area)) return false;  // never handed out
   if (exchange === "555") return false;
   return true;
 }

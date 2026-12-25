@@ -1,15 +1,14 @@
-import { createHash } from "node:crypto";
 import { NextResponse, after } from "next/server";
 import { supabaseAdmin, supabaseServer } from "@/lib/supabase-server";
 import { toE164 } from "@/lib/texting";
 import { isUsNumber } from "@/lib/us-phone";
 import { signupOpen } from "@/lib/staging";
+import { logSendFailure, mayStart } from "@/lib/code-gate";
 import { resendReady, sendSignInEmail } from "@/lib/sign-in-email";
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const INTERESTS = ["buying", "selling", "other"];
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const hash = (s: string) => createHash("sha256").update(`${s}|yother-signup`).digest("hex").slice(0, 40);
 
 // Starts a new account for anyone who finds the client page: emails (or texts) a 6-digit code.
 // The account itself is made only after the code is typed, by claim_self_signup (see /welcome),
@@ -48,14 +47,8 @@ export async function POST(req: Request) {
   const openedAt = Number(body.openedAt);
   if (body.website || !Number.isFinite(openedAt) || Date.now() - openedAt < 2500) return finish();
 
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || req.headers.get("x-real-ip") || "";
   const sb = await supabaseServer();
-  const { data: allowed } = await sb.rpc("signup_gate", {
-    p_channel: e164 ? "phone" : "email",
-    p_who_hash: hash(e164 ?? email),
-    p_source_hash: ip ? hash(`ip:${ip}`) : null,
-  });
-  if (allowed !== true) {
+  if (!(await mayStart(req, e164 ? "phone" : "email", e164 ?? email))) {
     await sleep(Math.max(0, 900 - (Date.now() - started)));
     return NextResponse.json({ error: "Too many codes for now. Please wait a little while, then try again." }, { status: 429 });
   }
@@ -64,7 +57,8 @@ export async function POST(req: Request) {
   const meta = { name, interest };
   try {
     if (e164) {
-      await sb.auth.signInWithOtp({ phone: e164, options: { shouldCreateUser: true, data: meta } });
+      const { error } = await sb.auth.signInWithOtp({ phone: e164, options: { shouldCreateUser: true, data: meta } });
+      if (error) logSendFailure("A sign-up text", error);
     } else if (resendReady()) {
       // Branded email through Resend: make the (unconfirmed) login first, then send the usual code email.
       after(async () => {
@@ -74,13 +68,14 @@ export async function POST(req: Request) {
         await sendSignInEmail(origin, email, "/welcome");
       });
     } else {
-      await sb.auth.signInWithOtp({
+      const { error } = await sb.auth.signInWithOtp({
         email,
         options: { shouldCreateUser: true, data: meta, emailRedirectTo: `${origin}/auth/confirm?next=/welcome` },
       });
+      if (error) logSendFailure("A sign-up email", error);
     }
-  } catch {
-    // Same answer either way.
+  } catch (e) {
+    logSendFailure("A sign-up code", e);  // same answer either way
   }
   return finish();
 }
