@@ -77,7 +77,7 @@ end $$;
 revoke all on function public.assistant_begin() from public, anon;
 grant execute on function public.assistant_begin() to authenticated;
 
--- Fills in one message's row, once, by the same sign-in that started it.
+-- Fills in one message's row, once.
 create or replace function public.assistant_finish(p_id uuid, p_model text, p_input int, p_output int, p_cost numeric, p_tools text[] default '{}', p_flags text[] default '{}')
 returns void language plpgsql security definer set search_path = public as $$
 begin
@@ -85,7 +85,8 @@ begin
     input_tokens = least(greatest(coalesce(p_input, 0), 0), 2000000), output_tokens = least(greatest(coalesce(p_output, 0), 0), 200000),
     cost_usd = least(greatest(coalesce(p_cost, 0), 0), 0.75),
     tools = (select coalesce(array_agg(left(x, 40)), '{}') from unnest(p_tools[1:12]) x), flags = (select coalesce(array_agg(left(x, 40)), '{}') from unnest(p_flags[1:12]) x)
-  where id = p_id and user_id = (select auth.uid()) and finished_at is null and at > now() - interval '10 minutes';
+  where id = p_id and finished_at is null and at > now() - interval '10 minutes';
 end $$;
-revoke all on function public.assistant_finish(uuid, text, int, int, numeric, text[], text[]) from public, anon;
-grant execute on function public.assistant_finish(uuid, text, int, int, numeric, text[], text[]) to authenticated;
+-- The site's server only (0037): a signed-in client could call it with a made-up cost and use up the month's limit.
+revoke all on function public.assistant_finish(uuid, text, int, int, numeric, text[], text[]) from public, anon, authenticated;
+grant execute on function public.assistant_finish(uuid, text, int, int, numeric, text[], text[]) to service_role;

@@ -32,20 +32,25 @@ export async function server({ base, db, out }) {
   check("removing a client cancels only their own waiting page text", q.q1 === "canceled" && q.q2 === "scheduled" && q.q3 === "scheduled", JSON.stringify(q));
   await db.query("delete from messages where body in ('q1','q2','q3')");
 
+  const there = async (t) => (await rows("select to_regclass($1) t", [`public.${t}`]))[0].t !== null;   // the live code has fewer features
   // The assistant's cost can't be made up from a browser.
+  if (await there("assistant_usage")) {
   await db.query("update assistant_settings set enabled = true where id = 1");
   const begun = (await as(db, { id: BEN_SIGN_IN, role: "authenticated" }, (t) => t.query("select assistant_begin() r"))).rows[0].r;
   const finish = (who) => as(db, who, (t) => t.query("select assistant_finish($1, 'm', 1, 1, 0.75)", [begun.id])).then(() => true, () => false);
   check("a client can't fill in what a message cost", begun.ok && !(await finish({ id: BEN_SIGN_IN, role: "authenticated" })), JSON.stringify(begun));
   check("the site's server can", await finish({ role: "service_role" }) && Number((await rows("select cost_usd c from assistant_usage where id = $1", [begun.id]))[0].c) === 0.75);
 
+  }
   // Suggested replies: only ever to the newest text.
+  if (await there("reply_drafts")) {
   const [older, newer] = (await rows("insert into messages (contact_id, direction, body, status, created_at) values ($1, 'in', 'older question', 'received', now() + interval '1 minute'), ($1, 'in', 'newer question', 'received', now() + interval '2 minutes') returning id", [ANN])).map((r) => r.id);
   const waiting = async () => (await (await fetch(`${base}/api/replies`, { headers: { authorization: "Bearer verify-cron" } })).json()).waiting.filter((w) => w.contactId === ANN).map((w) => w.messageId);
   const first = await waiting(); check("a reply is suggested for the newest text only", String(first) === newer, `${first}, not ${newer}`);
   await db.query("insert into reply_drafts (message_id, contact_id, body) values ($1, $2, 'draft')", [newer, ANN]);
   const then = await waiting(); check("once that has a draft, an older text doesn't get one", !then.length, `${then} (older is ${older})`);
 
+  }
   // More people than Supabase hands over at once.
   await db.query("update contacts set type = 'Buyer', tier = 'C', household = 'House ' || right(name, 3) where name like 'Sample: Person %'");
   await db.query("insert into contacts (name, type, phone) select 'Sample: Lender ' || lpad(g::text, 4, '0'), 'Lender', '256-555-0100' from generate_series(1, 1050) g");

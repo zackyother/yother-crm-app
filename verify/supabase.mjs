@@ -254,5 +254,5 @@ export async function startSupabase(db, { port = 54399, delay = 0 } = {}) {
     });
   });
   await new Promise((r) => server.listen(port, "127.0.0.1", r));
-  return Object.assign(state, { url: `http://127.0.0.1:${port}`, log, gaps, codes, refresh: async () => { cat = await catalog(db); }, close: () => server.close() });
+  return Object.assign(state, { url: `http://127.0.0.1:${port}`, log, gaps, codes, has: (t) => !!cat.tables[t], refresh: async () => { cat = await catalog(db); }, close: () => server.close() });
 }

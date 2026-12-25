@@ -29,3 +29,4 @@ When something goes wrong, ask what you were missing, and add one line here so t
 - Anyone can open an account at Dotloop, or here, under any name. A name on a message proves nothing.
 - supabase-js in a client component adds about 70 kB to that page. Read on the server.
 - `supabaseAdmin()` skips every access rule. Check who is asking first, in the same function.
+- A check that vanishes looks like a pass. If `verify` counts fewer checks than last time and no screen was removed, find out why first.

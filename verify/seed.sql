@@ -75,8 +75,11 @@ insert into saved_searches (contact_id, name, criteria) values ('10000000-0000-4
 insert into home_search_state (contact_id, criteria) values ('10000000-0000-4000-8000-00000000000b','{"area":"Madison"}');
 insert into listing_reactions (contact_id, listing_key, reaction, note) values ('10000000-0000-4000-8000-00000000000b','SAMPLE-1003','like','ZQ-BEN heart'),('10000000-0000-4000-8000-00000000000b','SAMPLE-WITHHELD','like','ZQ-BEN heart two'),('10000000-0000-4000-8000-00000000000a','SAMPLE-1004','like','ZQ-ANN heart');
 insert into client_forms (deal_id, kind, answers) values ('20000000-0000-4000-8000-00000000000a','sell','{"other":"ZQ-ANN roof leak"}'),('20000000-0000-4000-8000-0000000000c2','buy','{"other":"ZQ-CAM wish"}');
+-- Only where this copy of the code has pictures (0034).
+do $$ begin if to_regclass('public.home_pictures') is not null then
 insert into home_pictures (contact_id, listing_key, storage_path) values ('10000000-0000-4000-8000-00000000000b','SAMPLE-1003','10000000-0000-4000-8000-00000000000b/50000000-0000-4000-8000-00000000000b.jpg');
 insert into storage.objects (bucket_id, name) values ('home-pictures','10000000-0000-4000-8000-00000000000b/50000000-0000-4000-8000-00000000000b.jpg');
+end if; end $$;
 insert into messages (contact_id, direction, body, status) values ('10000000-0000-4000-8000-00000000000a','in','ZQ-ANN text','received'),('10000000-0000-4000-8000-00000000000b','out','ZQ-BEN text','test');
 insert into touches (contact_id, happened_on, kind, note) values ('10000000-0000-4000-8000-00000000000a',current_date,'note','ZQ-ANN touch');
 insert into recommended_vendors (contact_id, category, blurb) values ('10000000-0000-4000-8000-0000000000f1','Lender','Quick answers.');

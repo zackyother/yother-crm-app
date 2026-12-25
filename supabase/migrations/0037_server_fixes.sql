@@ -66,6 +66,8 @@ end $$;
 
 -- 4. The page assistant's cost for a message is filled in by the site's server only. A signed-in client
 --    could call this with a made-up cost and use up the month's limit for everyone.
+-- (Only where the assistant is set up, 0033. That file now carries the same lock for a database that gets it later.)
+do $do$ begin if to_regclass('public.assistant_usage') is not null then
 create or replace function public.assistant_finish(p_id uuid, p_model text, p_input int, p_output int, p_cost numeric, p_tools text[] default '{}', p_flags text[] default '{}')
 returns void language plpgsql security definer set search_path = public as $$
 begin
@@ -77,3 +79,4 @@ begin
 end $$;
 revoke all on function public.assistant_finish(uuid, text, int, int, numeric, text[], text[]) from public, anon, authenticated;
 grant execute on function public.assistant_finish(uuid, text, int, int, numeric, text[], text[]) to service_role;
+end if; end $do$;
