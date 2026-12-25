@@ -113,7 +113,9 @@ export default function SearchMap({ pins, liked, selected, hot, fitKey, onSelect
     group.addLayers(layers);
     if (st.current.lastFit !== fitKey) {
       st.current.lastFit = fitKey;
-      if (pins.length) map.fitBounds(L.latLngBounds(pins.map((p) => [p.a, p.o] as [number, number])), { padding: [40, 40], maxZoom: 14 });
+      // The assistant's panel sits over the left of the map on a computer: keep the pins clear of it.
+      const panel = window.matchMedia("(min-width:900px)").matches ? document.querySelector<HTMLElement>(".as-panel.as-homes") : null;
+      if (pins.length) map.fitBounds(L.latLngBounds(pins.map((p) => [p.a, p.o] as [number, number])), { paddingTopLeft: [(panel ? panel.offsetWidth + 16 : 0) + 40, 40], paddingBottomRight: [40, 40], maxZoom: 14 });
       else map.setView(HUNTSVILLE, 10);
     }
   }

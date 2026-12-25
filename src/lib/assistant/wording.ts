@@ -1,14 +1,14 @@
 // Every fixed line a client can read from the page assistant, in one place, so the agent can review
 // the wording. {agent}, {phone} and the rest are filled from settings (see fill()).
 export const WORDS = {
-  title: "Ask about homes or your page",
-  who: "AI assistant, not {agent}. It can get things wrong.",
+  title: "Ask a question",
+  who: "AI, not {agent}. It can be wrong.",
   hello: "Tell me what you're looking for in your own words, or ask about your page. You can still use the search and filters yourself anytime.",
   helloNoHomes: "Ask me about your page: what's next, a date, a document, or how something works.",
   placeholder: "Ask or describe a home",
   privacy: "What you ask, and what it looks up to answer you, goes to Claude, an AI service made by Anthropic. This site doesn't save the chat, and it clears when you close the tab. {agent} only sees a note if you send one. Please don't type card, bank or Social Security numbers.",
   practice: "Practice replies. The real AI isn't connected on this test site yet.",
-  chip: "Describe your home",
+  chip: "Describe what you want",
   pill: "Ask",
   detail: "Ask about this home",
   detailSub: "Get a quick answer from the AI assistant, or ask {agent}.",

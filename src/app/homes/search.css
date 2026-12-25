@@ -146,7 +146,7 @@ button.hs-del:hover:not(:disabled) { background:none; color:#B42318; }
 .hs-empty { text-align:center; padding:28px 16px; display:flex; flex-direction:column; gap:10px; align-items:center; }
 .hs-empty h2 { margin:0; font-family:var(--font-display), sans-serif; font-size:19px; }
 .hs-empty p { margin:0; color:var(--muted); font-size:14px; line-height:1.5; max-width:360px; }
-.hs-empty .p-btn, .hs-empty .p-btn2 { flex:none; width:auto; padding:0 18px; }
+.p-card.hs-empty .p-actions { flex-wrap:wrap; justify-content:center; } .p-card.hs-empty .p-actions button { flex:none; width:auto; padding:0 18px; }
 .hs-sample { font-size:12px; color:#6B5400; background:#FFF3C4; border-radius:10px; padding:8px 12px; line-height:1.4; }
 .hs-foot-idx { padding:0 12px 120px; }
 

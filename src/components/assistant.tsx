@@ -72,7 +72,15 @@ export function AssistantPanel({ info, open, onClose, query, total, onSearch, ho
     if (phone) document.body.style.overflow = "hidden";
     return () => { window.removeEventListener("keydown", k); if (phone) document.body.style.overflow = ""; back.current?.focus?.(); };
   }, [open, onClose]);
-  useEffect(() => { if (open) log.current?.scrollTo({ top: log.current.scrollHeight }); }, [turns, doing, open]);
+  // Keeps the newest question at the top with its answer below, so nobody lands at the end of an answer.
+  const settled = useRef(false);
+  useEffect(() => {
+    if (!open) { settled.current = false; return; }
+    if (settled.current && !busy) return;
+    settled.current = ready;
+    const l = log.current, asked = l?.querySelectorAll(".as-you"), q = asked?.[asked.length - 1];
+    if (l && q) l.scrollTop += q.getBoundingClientRect().top - l.getBoundingClientRect().top - 12;
+  }, [turns, doing, open, busy, ready]);
   useEffect(() => { const b = box.current; if (b) { b.style.height = "auto"; b.style.height = `${Math.min(b.scrollHeight, 132)}px`; } }, [text, open]);
 
   const patch = useCallback((f: (t: Turn) => Turn) => setTurns((all) => all.map((t, i) => (i === all.length - 1 ? f(t) : t))), []);
