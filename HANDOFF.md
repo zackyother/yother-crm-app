@@ -245,3 +245,15 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Privacy page: two new lines (what's collected, why) + date. They go live with the rest.
 - Dec 24, 18:58 UTC LIVE (Zack: "Put it live"): 0031 on the real database, merged to main, pinned CRM page updated. Counting starts from then; sign-ins, vendor taps and questions before it still show because they were already kept.
 - Staging sample rows: supabase/seed/staging_client_activity_sample.sql.
+
+## Dec 24: showings and feedback for sellers (staging only)
+- Zack: "Our seller pages need some tab or something showing feedback they've received on their showings... we should be able to see how many times it's been shown and the feedback that was submitted if you were linked to ShowingTime." Homes for now: 2315 Gallatin, 112 Fawn Forest, 106 Birch Falls. 2207 La Salle stays off on his word.
+- ShowingTime has no link an outside site can switch on, so this reads its emails. They can sign a person in to his account, so nothing keeps the email text or its links: only the appointment, the agent's name and office, and the answers are saved.
+- Migration 0032_showings.sql (STAGING ONLY): listing_showings, showing_feedback, showing_mail (read log), deals.show_showings, vault_mail_settings.showing_sender (null = off). record_showing_event() is the only way in, one row per ShowingTime appointment number, so repeats and late emails change nothing. seller_showings() is all a seller can read: days, times and shared feedback, never the agent or the original comment.
+- src/lib/showing-rules.ts reads the emails, src/lib/showing-mail.ts runs inside the 15-minute vault inbox check. A home is matched by MLS number, then address, to an active sell deal. No match = nothing kept but the address and MLS number, and nothing is created.
+- Counted = confirmed, not cancelled, not marked "Didn't happen". A changed piece of feedback goes back to waiting.
+- Every comment waits for Zack: Today, the deal, or the CRM page in Claude (showings.js, showings.css). A comment that may hold something private starts with an empty box.
+- Client side: Showings tab takes the Homes place in the bottom bar while a home is Listed; Homes stays reachable from Home. Once under contract, the Home card leads to it.
+- No update text goes out for a showing or feedback.
+- Checks: node scripts/check-showing-mail.mjs and supabase/tests/showings_rls.sql (rolls back). Sample rows: supabase/seed/staging_showings_sample.sql.
+- To go live, on Zack's yes: 0032 on the real database, merge this branch to main, put live-next-showings.html on the pinned page, load past showings through record_showing_event (feedback lands unread), then set showing_sender once ShowingTime also emails the vault inbox.
