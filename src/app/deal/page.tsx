@@ -464,7 +464,7 @@ function Home({ rows, deal, deals, steps, docs, firstName, keep, viewAs, withAs,
 
     {!!docCount && (
       <section className="p-card c-docs" aria-labelledby="docs-h">
-        <div className="p-row"><h2 id="docs-h">{closed ? "Your home file" : "Documents"}</h2><Link className="c-more" href={keep("/deal?tab=docs")}>See all {docCount}</Link></div>
+        <div className="p-row"><h2 id="docs-h">{closed ? `Your ${deal.is_land ? "land" : "home"} file` : "Documents"}</h2><Link className="c-more" href={keep("/deal?tab=docs")}>See all {docCount}</Link></div>
         {docs.slice(0, 3).map((d) => (
           <a key={d.id} className="c-doc" href={`/api/documents/${d.id}`} target="_blank" rel="noopener noreferrer">
             <span className={`c-doc-ic c-cat-${d.category.toLowerCase().replace(/\W+/g, "")}`}><Icon d={ICON.file} /></span>

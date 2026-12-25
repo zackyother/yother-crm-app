@@ -1,16 +1,14 @@
 "use server";
 import { redirect } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase-server";
+import { signedIn } from "@/lib/supabase-server";
 import { criteriaFrom, criteriaFromSaved, criteriaToQuery, describeCriteria, type Criteria } from "@/lib/mls";
 
 // The signed-in client's own contact card. Hearts, passes, searches and questions hang off it,
 // and the database only lets a client touch their own. Nothing here ever expires on its own.
 async function me() {
-  const sb = await supabaseServer();
-  const { data: { user } } = await sb.auth.getUser();
+  const { sb, user, me: row } = await signedIn();
   if (!user) redirect("/login?next=/homes");
-  const { data } = await sb.from("profiles").select("contact_id").eq("id", user.id).single();
-  return { sb, contactId: data?.contact_id as string | null };
+  return { sb, contactId: row?.contact_id ?? null };
 }
 
 // Heart, pass, or null for neither. The screen says what it should be rather than "the other one", so a
