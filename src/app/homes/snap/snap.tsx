@@ -9,7 +9,7 @@ import { ListingCredit, StatusBadge } from "@/components/idx";
 import { track } from "@/components/track";
 import { money, openLabel } from "../format";
 import { Photo } from "../home-card";
-import { AskSheet } from "../search";
+import { AskSheet } from "../ask-sheet";
 import { CheckSheet, OfferSheet } from "../offer-sheet";
 import { homesAround, homesByAddress, snapFacts, type SnapFacts } from "./actions";
 import type { Pretend } from "./practice";

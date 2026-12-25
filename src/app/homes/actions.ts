@@ -1,5 +1,4 @@
 "use server";
-import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase-server";
 import { criteriaFrom, criteriaFromSaved, criteriaToQuery, describeCriteria, type Criteria } from "@/lib/mls";
@@ -14,26 +13,15 @@ async function me() {
   return { sb, contactId: data?.contact_id as string | null };
 }
 
-const back = (form: FormData) => String(form.get("back") ?? "/homes");
-
-// Heart or pass. Tapping the same choice again clears it. Returns the new choice.
-export async function setReaction(listingKey: string, reaction: "like" | "pass"): Promise<"like" | "pass" | null> {
+// Heart, pass, or null for neither. The screen says what it should be rather than "the other one", so a
+// second tap, or a screen that's behind, can't undo what they chose.
+export async function setReaction(listingKey: string, reaction: "like" | "pass" | null): Promise<void> {
   const { sb, contactId } = await me();
-  if (!contactId || !listingKey || !["like", "pass"].includes(reaction)) return null;
-  const { data: cur } = await sb.from("listing_reactions").select("reaction").eq("contact_id", contactId).eq("listing_key", listingKey).maybeSingle();
-  if (cur?.reaction === reaction) {
-    await sb.from("listing_reactions").delete().eq("contact_id", contactId).eq("listing_key", listingKey);
-    return null;
-  }
-  await sb.from("listing_reactions").upsert({ contact_id: contactId, listing_key: listingKey, reaction });
-  return reaction;
-}
-
-// Form version (works before the page's scripts load).
-export async function react(form: FormData) {
-  await setReaction(String(form.get("listing_key") ?? ""), String(form.get("reaction") ?? "") as "like" | "pass");
-  revalidatePath("/homes");
-  redirect(back(form));
+  if (!contactId || !listingKey || !["like", "pass", null].includes(reaction)) return;
+  const { error } = reaction
+    ? await sb.from("listing_reactions").upsert({ contact_id: contactId, listing_key: listingKey, reaction })
+    : await sb.from("listing_reactions").delete().eq("contact_id", contactId).eq("listing_key", listingKey);
+  if (error) throw new Error(error.message);
 }
 
 export type SavedSearch = { id: string; name: string; query: string; isNew: number };

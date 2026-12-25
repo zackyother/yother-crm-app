@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { supabaseServer } from "@/lib/supabase-server";
-import { getMlsSettings } from "@/lib/mls";
+import { signedIn, signInCookie, supabaseServer } from "@/lib/supabase-server";
+import { getMlsSettings, homesLoaded } from "@/lib/mls";
 import { isStaging } from "@/lib/staging";
 import { offerDeals } from "@/lib/snap-context";
 import { SNAP, who } from "@/lib/snap-wording";
@@ -16,21 +16,21 @@ export const metadata = { title: `${SNAP.title} · Zack Yother` };
 // offer. Opened from the camera in the Homes search box and from a buyer's home page.
 export default async function SnapPage({ searchParams }: { searchParams: Promise<{ theme?: string }> }) {
   const { theme } = await searchParams;
+  if (!(await signInCookie())) redirect("/login?next=/homes/snap");
   const sb = await supabaseServer();
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) redirect("/login?next=/homes/snap");
-  const [{ data: profile }, settings, { count: inventory }] = await Promise.all([
-    sb.from("profiles").select("contact_id, role").eq("id", user.id).maybeSingle(),
+  const [{ user, me: profile }, settings, inventory, { count: samples }, { data: all }] = await Promise.all([
+    signedIn(),
     getMlsSettings(sb),
-    sb.from("listings").select("listing_key", { count: "exact", head: true }),
+    homesLoaded(sb),
+    sb.from("listings").select("listing_key", { count: "exact", head: true }).eq("source", "sample"),
+    sb.from("deals").select("kind,status").in("status", ["active", "closed"]).limit(5),
   ]);
+  if (!user) redirect("/login?next=/homes/snap");
   if (!inventory) redirect("/homes");          // no homes in the search yet (live site before the feed)
   const isAgent = profile?.role === "agent";
   const contactId = isAgent ? null : ((profile?.contact_id as string | null) ?? null);
-  const [deals, { count: samples }, { data: all }, { data: pictures }] = await Promise.all([
+  const [deals, { data: pictures }] = await Promise.all([
     offerDeals(sb, contactId),
-    sb.from("listings").select("listing_key", { count: "exact", head: true }).eq("source", "sample"),
-    sb.from("deals").select("kind,status").in("status", ["active", "closed"]).limit(5),
     contactId ? sb.from("home_pictures").select("id,listing_key,address").eq("contact_id", contactId).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
   ]);
   return (
