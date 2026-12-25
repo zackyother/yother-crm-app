@@ -9,7 +9,7 @@ import { askTopic, dealStarters, type DealFacts } from "./starters";
 import { STARTERS, WORDS } from "./wording";
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
-type PageDeal = { id: string; kind: string; status: string; stage: number; price: number | null; closing_on: string | null; next_deadline_at: string | null; next_deadline_label: string | null };
+type PageDeal = { id: string; kind: string; status: string; stage: number; price: number | null; closing_on: string | null; is_land?: boolean | null; next_deadline_at: string | null; next_deadline_label: string | null };
 type User = { id: string; user_metadata?: Record<string, unknown>; last_sign_in_at?: string };
 
 // What the page on screen has already read about the deal, so it isn't asked for twice.
@@ -31,7 +31,7 @@ async function factsOf(sb: SB, d: PageDeal, showings?: Shown, onPage?: OnPage): 
   const dated = (word: RegExp) => ahead((steps ?? []).find((s) => !s.done && s.due_at && word.test(s.label))?.due_at) ?? (word.test(d.next_deadline_label ?? "") ? ahead(d.next_deadline_at) : null);
   const taken = (offers ?? []).filter((o) => o.status === "approved");
   return {
-    id: d.id, kind: d.kind, closed, underContract,
+    id: d.id, kind: d.kind, closed, land: !!d.is_land, underContract,
     price: sell && !closed ? (taken.length === 1 ? taken[0].price : null) : d.price,
     closing: closed ? d.closing_on : ahead(d.closing_on) ?? dated(CLOSING_STEP), inspection: dated(/inspection/i),
     offers: sell ? (offers ?? []).length : 0, papers: papers ?? 0,

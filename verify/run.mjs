@@ -21,7 +21,7 @@ const root = fileURLToPath(new URL("..", import.meta.url)), flags = process.argv
 const has = (f) => flags.includes(f), quick = has("--quick"), PORT = Number(process.env.VERIFY_PORT ?? 3111), DB_PORT = PORT + 50000;
 mkdirSync(OUT, { recursive: true });
 const env = { ...process.env, NEXT_TELEMETRY_DISABLED: "1", NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${DB_PORT}`, NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon", SUPABASE_SERVICE_ROLE_KEY: SERVICE, NEXT_PUBLIC_STAGING: "1", STAGING_OWNER_PASSWORD: "owner-pass", STAGING_CLIENT_PASSWORD: "client-pass", CRON_SECRET: "verify-cron", TWILIO_AUTH_TOKEN: "verify-only", APP_URL: `http://127.0.0.1:${PORT}` };
-const all = [];
+const all = []; let sizes = [];
 const add = (part, list) => { const bad = list.filter((c) => !c.ok); all.push({ part, total: list.length, bad }); console.log(`${bad.length ? "FAIL" : "ok  "} ${part}: ${list.length - bad.length} of ${list.length}`); for (const b of bad) console.log(`       ${b.name}${b.detail ? `\n         ${b.detail}` : ""}`); };
 // A text the way Twilio posts it, signed with the made-up token above: the whole path, not just the database rule.
 async function textsIn(base, db) {
@@ -37,7 +37,7 @@ async function textsIn(base, db) {
   a = await text("yes", "SM-v2"); b = await ben(); check("YES opts them back in", a === 200 && !b.out && b.n === 2, [a, b]);
   return out;
 }
-const cmd = (name, c, args) => { const r = spawnSync(c, args, { cwd: root, env, encoding: "utf8", maxBuffer: 5e7 }); return { name, ok: r.status === 0, detail: r.status === 0 ? "" : `${r.stdout}\n${r.stderr}`.split("\n").filter((l) => /error|fail|assert|✖/i.test(l)).slice(0, 8).join("\n         ") }; };
+const cmd = (name, c, args) => { const r = spawnSync(c, args, { cwd: root, env, encoding: "utf8", maxBuffer: 5e7 }); if (name === "build") sizes = r.stdout.split("\n").filter((l) => /^[├└┌+].*kB/.test(l)).map((l) => l.replace(/^[├└┌+]\s*/, "").trim().split(/\s{2,}/)).map((c) => ({ page: c[0].replace(/^[ƒ○●]\s*/, ""), kB: parseFloat(c.at(-1)) })); return { name, ok: r.status === 0, detail: r.status === 0 ? "" : `${r.stdout}\n${r.stderr}`.split("\n").filter((l) => /error|fail|assert|✖/i.test(l)).slice(0, 8).join("\n         ") }; };
 
 add("Rules and types", [cmd("code rules (eslint)", "npx", ["eslint"]), ...(has("--no-build") ? [] : [cmd("build", "npx", ["next", "build"])]), cmd("types (tsc)", "npx", ["tsc", "--noEmit"])]);
 add("Small checks", readdirSync(join(root, "scripts")).filter((f) => /^check-.*\.mjs$/.test(f)).map((f) => cmd(f, "node", [`scripts/${f}`])));
@@ -77,6 +77,7 @@ if (existsSync(join(root, ".next/BUILD_ID"))) {
       writeFileSync(join(OUT, "speed.json"), JSON.stringify(t, null, 1));
       console.log("\nSlowest pages (25 ms per database question, opened one at a time):");
       for (const x of t.sort((a, b) => b.ms - a.ms).slice(0, 12)) console.log(`  ${String(x.ms).padStart(5)} ms  ${String(x.calls).padStart(3)} questions  ${String(x.steps).padStart(2)} waits in a row  ${x.who} ${x.path}`);
+      if (sizes.length) console.log(`Heaviest pages (code a phone downloads): ${sizes.sort((a, b) => b.kB - a.kB).slice(0, 8).map((x) => `${x.page} ${x.kB} kB`).join(", ")}`);
       await slow.close();
     }
   } catch (e) { add("The run itself", [{ name: "stopped early", ok: false, detail: e.stack }]); } finally { app.kill(); }

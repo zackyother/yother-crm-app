@@ -25,7 +25,7 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
 
   const [{ user, me }, dealRows, { data: firstName }] = await Promise.all([
     signedIn(),
-    sb.from("deals").select("id,kind,status,stage,mls_number,price,closing_on,next_deadline_at,next_deadline_label").in("status", ["active", "closed"]).limit(5),
+    sb.from("deals").select("id,kind,status,stage,mls_number,price,closing_on,is_land,next_deadline_at,next_deadline_label").in("status", ["active", "closed"]).limit(5),
     sb.rpc("my_first_name"),
     loadSettings(sb), canWork() ? homesLoaded(sb) : null,
   ]);

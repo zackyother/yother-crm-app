@@ -195,7 +195,7 @@ for (const [who, [d, more, s]] of Object.entries(CASES)) {
   for (const q of info.starters) { a = await ask(q, [], { model: practice, ctx: { ...ctx(), deal: SELL } }); ok(!DUD.test(a.text) && !a.c.draft && a.text.length > 15, `${who}: ${q} -> ${a.text}`); for (const [w, r] of RIGHT) if (new RegExp(w, "i").test(q) && !/why/i.test(q)) ok(r.test(a.text), `${q} -> ${a.text}`); if (process.argv.includes("--show")) console.log(`${who} | ${q}\n   ${a.text.replace(/\n/g, " ")}`); }
 }
 ok(!offered["seller, listed, nothing shared (Ask about your sale)"].includes("What did buyers say?"));
-is(askTopic(null), null); ok(dealStarters({ kind: "sell", showings: null }).length);
+is(askTopic(null), null); ok(!dealStarters({ kind: "buy", closed: true, land: true }).some((q) => /homestead/i.test(q)) && dealStarters({ kind: "buy", closed: true }).some((q) => /homestead/i.test(q)), "land has no homestead question"); ok(dealStarters({ kind: "sell", showings: null }).length);
 { const base = db();
   const see = async (m, page = "homes") => { const i = await assistantInfo(base, { user: { id: "u", user_metadata: m }, page, client: true, homesOpen: true, deal: null }); return [i.tip, i.sparkle]; };
   is([await see({}), await see({ assistant_tip_homes: true }), await see({ assistant_used: true }), await see({ assistant_tip_homes: true }, "deal"), await see({ assistant_tip_deal: true }, "deal"), await see({}, "answers")], [[true, true], [false, true], [false, false], [true, true], [false, true], [false, true]], "each page's note once, sparkle until used");

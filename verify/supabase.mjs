@@ -157,6 +157,13 @@ export async function startSupabase(db, { port = 54399, delay = 0 } = {}) {
           [b.email ?? null, b.phone?.replace("+", "") ?? null, !!b.email_confirm, !!b.phone_confirm, JSON.stringify(b.app_metadata ?? {}), JSON.stringify(b.user_metadata ?? {})])).rows[0];
         return ok(userJson(await userRow(u.id)));
       }
+      const one1 = /^\/admin\/users\/([0-9a-f-]{36})$/.exec(p);
+      if (one1 && ["GET", "PUT"].includes(req.method)) { // the server reading or moving a client's login
+        if (claims?.role !== "service_role") return bad(403, "not_admin", "User not allowed");
+        if (!await userRow(one1[1])) return bad(404, "user_not_found", "User not found");
+        if (req.method === "PUT") for (const k of ["email", "phone"]) if (b[k] !== undefined) await db.query(`update auth.users set ${k} = $2 where id = $1`, [one1[1], k === "phone" ? b.phone.replace("+", "") : b.email]);
+        return ok(userJson(await userRow(one1[1])));
+      }
       if (p === "/otp") {
         const key = b.email ?? String(b.phone).replace("+", ""); let u = (await db.query("select id from auth.users where email = $1 or phone = $1", [key])).rows[0];
         if (!u && b.create_user) u = (await db.query(`insert into auth.users (${b.email ? "email" : "phone"}, raw_user_meta_data) values ($1, $2) returning id`, [key, JSON.stringify(b.data ?? {})])).rows[0];

@@ -3,7 +3,7 @@
 // never offered showings, and a date is only offered once it's set.
 
 export type DealFacts = {
-  id: string; kind: string; closed: boolean;
+  id: string; kind: string; closed: boolean; land?: boolean;
   underContract: boolean;
   price: number | null;                 // purchase price, or what the home sold for
   closing: string | null;               // still to come (or the day it closed)
@@ -15,7 +15,7 @@ export type DealFacts = {
 export function dealStarters(d: DealFacts): string[] {
   const sell = d.kind === "sell", s = sell && !d.closed ? d.showings : null;
   const list: (string | false | null | 0 | undefined)[] = d.closed
-    ? [d.price && (sell ? "What did my home sell for?" : "What was my purchase price?"), d.closing && "When did I close?", d.papers && "What documents do I have?", !sell && "Do I need to file for a homestead exemption?"]
+    ? [d.price && (sell ? "What did my home sell for?" : "What was my purchase price?"), d.closing && "When did I close?", d.papers && "What documents do I have?", !sell && !d.land && "Do I need to file for a homestead exemption?"]
     : sell
       ? d.underContract
         ? [d.price && "What's my sale price?", d.inspection && "When is the inspection?", d.closing && "When is closing?", s?.past && "How many showings did I have?", "What happens next?", d.papers && "What documents do I have?"]
