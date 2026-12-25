@@ -48,7 +48,7 @@ export async function vault({ base, db, supabase, out }) {
     const browser = await chromium.launch({ executablePath: await chromiumBin.executablePath(), args: chromiumBin.args, headless: true });
     const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
     await page.goto(`${base}/login`); await page.getByRole("button", { name: /open my crm/i }).click(); await page.waitForURL(/console/);
-    const shots = async (name) => { for (const [s, w, h] of [["phone", 390, 844], ["web", 1280, 800]]) { await page.setViewportSize({ width: w, height: h }); await page.screenshot({ path: join(out, `vault-${name}-${s}.png`) });
+    const shots = async (name, at) => { for (const [s, w, h] of [["phone", 390, 844], ["web", 1280, 800]]) { await page.setViewportSize({ width: w, height: h }); if (at) await page.locator(at).first().evaluate((e) => e.scrollIntoView({ block: "center" })); await page.screenshot({ path: join(out, `vault-${name}-${s}.png`) });
       check(`${name}, ${s}: nothing runs off the side`, await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)); } };
     const tap = async (name) => { await page.getByRole("button", { name, exact: typeof name === "string" }).first().click(); await page.waitForLoadState("networkidle"); await page.reload(); };
     await shots("asking");
@@ -62,7 +62,7 @@ export async function vault({ base, db, supabase, out }) {
     const had = await annSees(), bens = async () => (await db.query("select label from deal_documents where deal_id = '20000000-0000-4000-8000-00000000000b'")).rows.map((r) => r.label);
     share("m2b", 111, ["Appraisal Report.pdf"]); run = await runVaultCheck(sb);
     check("a paper that could be either side's waits", run.filed === 0 && run.waiting === 1, JSON.stringify(run));
-    await page.reload(); await page.locator(".side-pick").first().scrollIntoViewIfNeeded(); await shots("whose-paper");
+    await page.reload(); await shots("whose-paper", ".side-pick");
     await tap("Buyer"); check("Today shows the side he picked", await page.locator('.side-pick [aria-pressed="true"]').innerText() === "Buyer");
     run = await runVaultCheck(sb);
     check("then it files to that side only", run.filed === 1 && (await bens()).includes("Appraisal Report") && String(await annSees()) === String(had), JSON.stringify(run));

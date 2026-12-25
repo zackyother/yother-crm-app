@@ -1,5 +1,5 @@
 // Zack's side of the portal and the jobs behind it: long lists, who lands on a new deal, texts waiting
-// to go out, suggested replies. Runs last, since it adds people to the made-up database.
+// to go out, suggested replies. Adds people to the made-up database, and takes them out again.
 import { join } from "node:path";
 import chromiumBin from "@sparticuz/chromium";
 import { chromium } from "playwright-core";
@@ -76,6 +76,10 @@ export async function server({ base, db, out }) {
     await page.getByText("No net shown").first().waitFor({ timeout: 10000 }).catch(() => undefined);
     const [o] = await rows("select est_costs, net_to_seller from offers where label = 'Blank costs'");
     check("blank selling costs stay blank and give no net", o && o.est_costs === null && o.net_to_seller === null, JSON.stringify(o));
-  } catch (e) { check("ran to the end", false, e.stack); } finally { await browser.close(); }
+  } catch (e) { check("ran to the end", false, e.stack); } finally {
+    await browser.close();
+    // Back to the usual crowd, so the speed list that follows isn't about these.
+    await db.query("delete from contacts where name like 'Sample: Lender %'"); await db.query("update contacts set type = 'Sphere', household = null where name like 'Sample: Person %'");
+  }
   return res;
 }
