@@ -5,7 +5,10 @@ import { ContractLine } from "../contract-line";
 // When an offer is accepted, the home goes Under contract and a buying deal starts; the buyer stays here.
 export default async function Buyers() {
   const { sb } = await requireAgent();
-  const { data } = await sb.from("contacts").select("id,name,stage,criteria,buyer_homes(id,address,price,status,sent_on,deals(id,status))").eq("type", "Buyer").order("name");
+  const { data } = await sb.from("contacts").select("id,name,stage,criteria,buyer_homes(id,address,price,status,sent_on,listing_key,deals(id,status))").eq("type", "Buyer").order("name");
+  // Pictures clients took in front of a home and chose to keep.
+  const { data: pics } = await sb.from("home_pictures").select("id,contact_id,listing_key");
+  const pic = new Map((pics ?? []).map((x) => [`${x.contact_id}|${x.listing_key}`, x.id as string]));
   return (
     <>
       <h1>Buyers</h1>
@@ -19,7 +22,7 @@ export default async function Buyers() {
               const deal = (h.deals ?? []).find((d) => d.status === "active") ?? (h.deals ?? []).find((d) => d.status === "closed");
               return (
                 <li key={h.id}>
-                  <span>{h.address}</span><span className="tag">{h.status}</span><span className="muted">{h.sent_on}</span>
+                  <span>{h.address}</span><span className="tag">{h.status}</span><span className="muted">{h.sent_on}</span>{pic.has(`${b.id}|${h.listing_key}`) && <a href={`/api/homes/picture/${pic.get(`${b.id}|${h.listing_key}`)}`} target="_blank" rel="noopener">Their picture</a>}
                   <ContractLine kind="home" id={h.id} status={h.status} dealId={deal?.id} dealOpen={deal?.status === "active"} canStart={["Toured", "Offer", "Liked", "Under contract"].includes(h.status ?? "")} />
                 </li>
               );

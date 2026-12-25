@@ -18,7 +18,7 @@ export const NOUN: Record<string, string> = {
   home: "Their dashboard", offers: "Offers", showings: "Showings", docs: "Documents list", document: "Opened a document", market: "Market", vendors: "People Zack trusts",
   homes: "Home search", listing: "Viewed a home", answers: "Ask Zack anything", answer: "Read an answer", form: "Questionnaire", form_sent: "Sent a questionnaire",
   text_zack: "Text Zack", call_zack: "Call Zack", vendor_call: "Called a vendor", vendor_text: "Texted a vendor", vendor_email: "Emailed a vendor",
-  liked: "Saved a home", passed: "Passed on a home", saved_search: "Saved a search", tour: "Asked for a tour", asked: "Asked a question",
+  liked: "Saved a home", passed: "Passed on a home", saved_search: "Saved a search", tour: "Asked for a tour", offer: "Asked to start an offer", snap: "Opened the home camera", asked: "Asked a question",
 };
 
 // One line in a client's history, in plain words.
@@ -48,6 +48,8 @@ export function said(e: ActEvent): string {
     case "passed": return `Passed on ${l || "a home"}`;
     case "saved_search": return `Saved a search: ${l}`;
     case "tour": return `Asked for a tour: “${l}”`;
+    case "offer": return `Asked to start an offer: “${l}”`;
+    case "snap": return "Opened the camera for a home they were in front of";
     case "asked": return `Asked: “${l}”`;
     default: return "Used their page";
   }

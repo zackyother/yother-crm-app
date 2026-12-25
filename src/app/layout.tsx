@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import "./homes/search.css";
+import "./homes/snap/snap.css";
 import "./answers/answers.css";
 import "./deal/hub.css";
 import "./deal/near.css";

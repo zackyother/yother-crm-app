@@ -68,12 +68,12 @@ export async function rememberSearch(query: string, view: "list" | "map") {
 }
 
 // "Ask Zack about this home": lands on Zack's Today list in the CRM.
-export async function askZack(listingKey: string | null, kind: "question" | "tour", body: string): Promise<{ ok: true } | { error: string }> {
+export async function askZack(listingKey: string | null, kind: "question" | "tour" | "offer", body: string): Promise<{ ok: true } | { error: string }> {
   const { sb, contactId } = await me();
   if (!contactId) return { error: "Only signed-in clients can send this. Text Zack at 256-783-5077." };
   const text = body.trim().slice(0, 1000);
   if (!text) return { error: "Add a few words first." };
-  const { error } = await sb.from("home_questions").insert({ contact_id: contactId, listing_key: listingKey, kind: kind === "tour" ? "tour" : "question", body: text });
+  const { error } = await sb.from("home_questions").insert({ contact_id: contactId, listing_key: listingKey, kind: kind === "tour" || kind === "offer" ? kind : "question", body: text });
   if (error) return { error: error.message.includes("Too many") ? "You've sent a lot today. Text Zack at 256-783-5077 instead." : "That didn't go through. Try again, or text Zack at 256-783-5077." };
   return { ok: true };
 }
