@@ -60,7 +60,7 @@ export function Showings({ s, street }: { s: SellerShowings; street: string }) {
         <a className="p-btn2" href={ask(`Question about the showings at ${street}: `)}>Talk it over with Zack</a>
       </section>
     )}
-    <p className="p-note"><Icon d={ICON.chat} size={16} /> <span>Buyers&rsquo; agents choose whether to leave feedback. When one does, Zack reads it first, then shares it here. Showings are counted when they&rsquo;re booked and not cancelled.</span></p>
+    <p className="p-note"><Icon d={ICON.chat} size={16} /> <span>Buyers&rsquo; agents choose whether to leave feedback. When one does, Zack reads it before it’s shared here. Showings are counted when they&rsquo;re booked and not cancelled.</span></p>
   </>);
 }
 
