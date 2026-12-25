@@ -1,4 +1,6 @@
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getMlsSettings } from "@/lib/mls";
 import { isStaging } from "@/lib/staging";
 
 // Who the page assistant works for, how it sounds and what it's allowed to do. Everything an agent
@@ -41,19 +43,21 @@ export const DEFAULTS: AssistantSettings = {
 export const hasKey = () => !!process.env.ANTHROPIC_API_KEY;
 export const practiceMode = () => !hasKey() && isStaging();
 
-export async function loadSettings(db: SupabaseClient): Promise<AssistantSettings | null> {
-  if (!hasKey() && !practiceMode()) return null;
-  const [{ data: a, error }, { data: m }] = await Promise.all([
+export const canWork = () => hasKey() || practiceMode();
+
+export const loadSettings = cache(async (db: SupabaseClient): Promise<AssistantSettings | null> => {
+  if (!canWork()) return null;
+  const [{ data: a, error }, { agent_name, agent_phone, brokerage_name, mls_name }] = await Promise.all([
     db.from("assistant_settings").select("*").eq("id", 1).maybeSingle(),
-    db.from("mls_settings").select("agent_name, agent_phone, brokerage_name, mls_name").eq("id", 1).maybeSingle(),
+    getMlsSettings(db),
   ]);
   if (error || !a) return null;                      // table not set up on this site yet
   const clean = (o: Record<string, unknown> | null) => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v != null && v !== ""));
-  const s = { ...DEFAULTS, ...clean(m), ...clean(a) } as AssistantSettings;
+  const s = { ...DEFAULTS, ...clean({ agent_name, agent_phone, brokerage_name, mls_name }), ...clean(a) } as AssistantSettings;
   s.monthly_cost_usd = Number(s.monthly_cost_usd);
   if (!a.agent_first) s.agent_first = s.agent_name.split(/\s+/)[0];
   return s;
-}
+});
 
 // Fills {agent}, {agent_name}, {phone}, {brokerage}, {market} and {mls} into a line of wording.
 export function fill(line: string, s: AssistantSettings): string {

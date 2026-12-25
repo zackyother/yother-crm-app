@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // MLS feed plumbing. Built for a RESO Web API feed (ValleyMLS through SourceRE), but nothing
@@ -36,10 +37,14 @@ export const DEFAULT_SETTINGS: MlsSettings = {
   show_sold: false, refresh_hours: 12, last_sync_at: null, last_sync_status: null, last_sync_count: null,
 };
 
-export async function getMlsSettings(db: SupabaseClient): Promise<MlsSettings> {
+// Asked once per page, however many parts of it need the settings.
+export const getMlsSettings = cache(async (db: SupabaseClient): Promise<MlsSettings> => {
   const { data } = await db.from("mls_settings").select("*").eq("id", 1).maybeSingle();
   return { ...DEFAULT_SETTINGS, ...(data ?? {}) };
-}
+});
+
+// How many homes are in the search. None means the feed isn't connected yet.
+export const homesLoaded = cache(async (db: SupabaseClient): Promise<number> => (await db.from("listings").select("listing_key", { count: "exact", head: true })).count ?? 0);
 
 export function hasCredentials() {
   return !!process.env.MLS_API_TOKEN || (!!process.env.MLS_TOKEN_URL && !!process.env.MLS_CLIENT_ID && !!process.env.MLS_CLIENT_SECRET);
@@ -348,6 +353,14 @@ async function openKeys(db: SupabaseClient, c: Criteria) {
   return [...new Set((data ?? []).map((o) => o.listing_key as string))];
 }
 
+// What someone typed, as places to look for: "Madison or Harvest" is both (a buyer's wish list can name
+// several areas), and "Huntsville, AL" or "7 Oak St, Huntsville, AL 35801" is the part before the comma,
+// since a listing keeps its street, town and state apart.
+export function placesIn(area: string): string[] {
+  return area.split(/\s+or\s+/i).map((x) => x.split(",").map((y) => y.trim()).filter(Boolean)[0] ?? "")
+    .map((x) => x.replace(/[%()*\\.:"']/g, " ").trim().replace(/\s+(?:AL|Alabama)(?:\s+\d{5}(?:-\d{4})?)?$/i, "").trim()).filter(Boolean).slice(0, 12);
+}
+
 // Filters only. Shared by the page of results and the map pins, so both always agree.
 // (Not async on purpose: awaiting a query builder runs it.)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -360,8 +373,7 @@ function filtered(db: SupabaseClient, c: Criteria, columns: string, count?: "exa
   else if (c.status) q = q.eq("standard_status", c.status);
   else q = q.in("standard_status", ["Active", "Coming Soon"]);
   if (c.area) {
-    // "Madison or Harvest" looks in both (a buyer's wish list can name several areas).
-    const places = c.area.split(/\s+or\s+/i).map((x) => x.replace(/[%,()*\\.:"']/g, " ").trim()).filter(Boolean).slice(0, 12);
+    const places = placesIn(c.area);
     const match = (a: string) => (/^\d{5}$/.test(a) ? `postal_code.eq.${a}` : `city.ilike.%${a}%,subdivision_name.ilike.%${a}%,unparsed_address.ilike.%${a}%,postal_code.eq.${a.slice(0, 5)}`);
     if (places.length) q = q.or(places.map(match).join(","));
   }
@@ -386,25 +398,58 @@ function filtered(db: SupabaseClient, c: Criteria, columns: string, count?: "exa
   return q;
 }
 
+// Every order ends on the listing's own key. Homes that tie (same price, same day) would otherwise come
+// back in any order, and the next page could skip one or show it twice.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function sorted(q: any, sort?: string) {
-  if (sort === "price_asc") return q.order("list_price", { ascending: true, nullsFirst: false });
-  if (sort === "price_desc") return q.order("list_price", { ascending: false, nullsFirst: false });
-  if (sort === "beds") return q.order("bedrooms_total", { ascending: false, nullsFirst: false }).order("list_price", { ascending: true });
-  if (sort === "sqft") return q.order("living_area", { ascending: false, nullsFirst: false });
-  if (sort === "lot") return q.order("lot_size_acres", { ascending: false, nullsFirst: false });
-  return q.order("on_market_date", { ascending: false, nullsFirst: false }).order("listing_key", { ascending: true });
+  const by = (col: string, up = false) => { q = q.order(col, { ascending: up, nullsFirst: false }); };
+  if (sort === "price_asc") by("list_price", true);
+  else if (sort === "price_desc") by("list_price");
+  else if (sort === "beds") { by("bedrooms_total"); by("list_price", true); }
+  else if (sort === "sqft") by("living_area");
+  else if (sort === "lot") by("lot_size_acres");
+  else by("on_market_date");
+  return q.order("listing_key", { ascending: true });
 }
 
 export const PAGE_SIZE = 24;
 
-// One page of results plus the total that match.
-export async function searchPage(db: SupabaseClient, c: Criteria, page = 0, size = PAGE_SIZE) {
-  const q = sorted(filtered(db, c, LISTING_CARD_COLUMNS, "exact", await openKeys(db, c)), c.sort);
-  const { data, count } = await q.range(page * size, page * size + size - 1);
-  const homes = (data ?? []) as unknown as ListingCard[];
-  await addOpenHouses(db, homes);
-  return { homes, total: count ?? homes.length };
+// A home's next open house, asked for along with the home itself.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const withNextOpen = (q: any) => q.gte("open_houses.end_at", new Date().toISOString()).order("start_at", { referencedTable: "open_houses" }).limit(1, { referencedTable: "open_houses" });
+const CARD_AND_OPEN = `${LISTING_CARD_COLUMNS},open_houses(start_at,end_at)`;
+type Opens = { open_houses?: NonNullable<ListingCard["open_house"]>[] };
+const cards = (rows: unknown) => ((rows ?? []) as (ListingCard & Opens)[]).map(({ open_houses, ...h }): ListingCard => ({ ...h, open_house: open_houses?.[0] ?? null }));
+
+// Up to `size` results from the `from`th on, plus the total that match.
+export async function searchPage(db: SupabaseClient, c: Criteria, from = 0, size = PAGE_SIZE) {
+  const { data, count, error } = await withNextOpen(sorted(filtered(db, c, CARD_AND_OPEN, "exact", await openKeys(db, c)), c.sort)).range(from, from + size - 1);
+  if (error && error.code !== "PGRST103") throw new Error(`Home search: ${error.message}`);   // PGRST103: past the last home
+  const homes = cards(data);
+  return { homes, total: (count as number | null) ?? from + homes.length };
+}
+
+// One home, or the ones like it, as cards.
+export async function listingCards(db: SupabaseClient, pick: (q: any) => any): Promise<ListingCard[]> {   // eslint-disable-line @typescript-eslint/no-explicit-any
+  return cards((await pick(withNextOpen(db.from("listings").select(CARD_AND_OPEN)))).data);
+}
+
+// Town and neighborhood names for the search box's suggestions. They hardly change, so a list is kept
+// for an hour rather than read out of every listing each time someone opens Homes.
+let places: { at: number; names: string[] } | null = null;
+export async function homePlaces(db: SupabaseClient): Promise<string[]> {
+  if (places && Date.now() - places.at < 3_600_000) return places.names;
+  const seen = new Set<string>();
+  for (let n = 0; n < 5; n++) {   // the database hands over 1,000 rows at most
+    const { data, error } = await db.from("listings").select("city,subdivision_name").eq("internet_entire_listing_display_yn", true).in("standard_status", OPEN_STATUSES)
+      .order("listing_key").range(n * 1000, n * 1000 + 999);
+    if (error) break;
+    for (const r of data) for (const x of [r.city, r.subdivision_name]) if (x) seen.add(x);
+    if (data.length < 1000) break;
+  }
+  const names = [...seen].sort().slice(0, 300);
+  if (names.length) places = { at: Date.now(), names };
+  return names;
 }
 
 // Every match as a light pin for the map (price, spot, status), up to 2,000.

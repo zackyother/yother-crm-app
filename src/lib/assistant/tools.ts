@@ -4,7 +4,7 @@ import { ALL_ANSWERS, findAnswer, forAgent } from "@/lib/answers";
 import { DOC_BUCKET } from "@/lib/documents";
 import { addOpenHouses, countHomes, criteriaFrom, criteriaToQuery, describeCriteria, FEATURES, HOME_TYPES, LISTING_CARD_COLUMNS, searchPage, shownAddress, type Criteria, type ListingCard } from "@/lib/mls";
 import { average, sellerShowings, tally, type SellerShowings } from "@/lib/showings";
-import { stageHelp, stageNames } from "@/lib/stages";
+import { CLOSING_STEP, stageHelp, stageNames } from "@/lib/stages";
 import { TZ } from "@/lib/time";
 import { cleanRemarks, redact } from "./rules";
 import type { AssistantSettings } from "./settings";
@@ -233,7 +233,7 @@ async function myPage(ctx: Ctx) {
       const see = (tours ?? []).filter((t) => t.deal_id === d.id);
       const taken = offs.filter((o) => o.status === "approved"), closed = d.status === "closed", show = shows[i];
       const priced = d.kind === "buy" ? (closed || d.stage >= 3 ? "purchase_price" : "price_on_page") : closed ? "sold_for" : d.stage >= 3 ? "price_on_page" : "list_price";
-      const closing = d.closing_on ?? mine.find((s) => /closing/i.test(s.label) && s.due_at)?.due_at;
+      const closing = d.closing_on ?? mine.find((s) => CLOSING_STEP.test(s.label) && s.due_at)?.due_at;
       return {
         source: source(ctx, `Your page: ${dealName(d)}`, at()),
         what: `${d.kind === "sell" ? "Sale" : "Purchase"} of ${dealName(d)}`, status: d.status, ...(d.id === ctx.deal ? { on_screen_now: true } : {}),

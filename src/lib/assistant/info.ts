@@ -2,6 +2,8 @@ import type { AssistantInfo } from "@/components/assistant";
 import { sellerShowings, type SellerShowings } from "@/lib/showings";
 import { isStaging } from "@/lib/staging";
 import type { supabaseServer } from "@/lib/supabase-server";
+import { homesLoaded } from "@/lib/mls";
+import { CLOSING_STEP } from "@/lib/stages";
 import { fill, loadSettings, practiceMode } from "./settings";
 import { askTopic, dealStarters, type DealFacts } from "./starters";
 import { STARTERS, WORDS } from "./wording";
@@ -10,13 +12,19 @@ type SB = Awaited<ReturnType<typeof supabaseServer>>;
 type PageDeal = { id: string; kind: string; status: string; stage: number; price: number | null; closing_on: string | null; next_deadline_at: string | null; next_deadline_label: string | null };
 type User = { id: string; user_metadata?: Record<string, unknown>; last_sign_in_at?: string };
 
+// What the page on screen has already read about the deal, so it isn't asked for twice.
+export type OnPage = { steps: { label: string; due_at: string | null; done: boolean }[]; offers: { price: number | null; status: string }[]; papers: number };
+type Shown = SellerShowings | null | Promise<SellerShowings | null>;
+
 // What's really on this deal's page, for choosing which questions to offer.
-async function factsOf(sb: SB, d: PageDeal, showings?: SellerShowings | null): Promise<DealFacts> {
+async function factsOf(sb: SB, d: PageDeal, showings?: Shown, onPage?: OnPage): Promise<DealFacts> {
   const sell = d.kind === "sell", closed = d.status === "closed", underContract = !closed && d.stage >= 3;
-  const [{ data: steps }, { data: offers }, { count: papers }, shown] = await Promise.all([
-    sb.from("deal_steps").select("label,due_at,done").eq("deal_id", d.id),
-    sb.from("offers").select("price,status").eq("deal_id", d.id).neq("status", "declined"),
-    sb.from("deal_documents").select("id", { count: "exact", head: true }).eq("deal_id", d.id).eq("visible_to_client", true).eq("status", "ready"),
+  const [{ steps, offers, papers }, shown] = await Promise.all([
+    onPage ?? Promise.all([
+      sb.from("deal_steps").select("label,due_at,done").eq("deal_id", d.id),
+      sb.from("offers").select("price,status").eq("deal_id", d.id).neq("status", "declined"),
+      sb.from("deal_documents").select("id", { count: "exact", head: true }).eq("deal_id", d.id).eq("visible_to_client", true).eq("status", "ready"),
+    ]).then(([s, o, p]) => ({ steps: s.data, offers: o.data, papers: p.count })),
     showings !== undefined ? showings : sell && !closed ? sellerShowings(sb, d.id) : null,
   ]);
   const ahead = (at: string | null | undefined) => (at && new Date(at).getTime() > Date.now() - 864e5 ? at : null);
@@ -25,7 +33,7 @@ async function factsOf(sb: SB, d: PageDeal, showings?: SellerShowings | null): P
   return {
     id: d.id, kind: d.kind, closed, underContract,
     price: sell && !closed ? (taken.length === 1 ? taken[0].price : null) : d.price,
-    closing: closed ? d.closing_on : ahead(d.closing_on) ?? dated(/closing/i), inspection: dated(/inspection/i),
+    closing: closed ? d.closing_on : ahead(d.closing_on) ?? dated(CLOSING_STEP), inspection: dated(/inspection/i),
     offers: sell ? (offers ?? []).length : 0, papers: papers ?? 0,
     showings: shown ? { past: shown.past.length, next: shown.next.length, shared: shown.shared.length } : null,
   };
@@ -34,12 +42,12 @@ async function factsOf(sb: SB, d: PageDeal, showings?: SellerShowings | null): P
 // What a screen needs to show the assistant, or null when it's off (then nothing appears at all).
 // deal: the sale or purchase on screen, or null for a client without one.
 // preview: the agent looking at a client's page (as: which client). It always looks new to them.
-export async function assistantInfo(sb: SB, o: { user: User; page: AssistantInfo["page"]; client: boolean; homesOpen?: boolean; deal?: PageDeal | null; showings?: SellerShowings | null; replay?: boolean; preview?: boolean; as?: string }): Promise<AssistantInfo | null> {
+export async function assistantInfo(sb: SB, o: { user: User; page: AssistantInfo["page"]; client: boolean; homesOpen?: boolean; deal?: PageDeal | null; showings?: Shown; onPage?: OnPage; replay?: boolean; preview?: boolean; as?: string }): Promise<AssistantInfo | null> {
   const s = await loadSettings(sb);
   if (!s?.enabled) return null;
   const [homesOpen, facts] = await Promise.all([
-    o.homesOpen ?? sb.from("listings").select("listing_key", { count: "exact", head: true }).then((r) => !!r.count),
-    o.deal ? factsOf(sb, o.deal, o.showings) : null,
+    o.homesOpen ?? homesLoaded(sb).then((n) => n > 0),
+    o.deal ? factsOf(sb, o.deal, o.showings, o.onPage) : null,
   ]);
   // Before listings are connected, the assistant sticks to questions about their page.
   const starters = (o.page === "homes" ? STARTERS.homes : o.page === "listing" ? STARTERS.home : facts ? dealStarters(facts) : STARTERS.none).filter((x) => homesOpen || !/^find\b/i.test(x));

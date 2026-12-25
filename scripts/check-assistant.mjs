@@ -65,7 +65,7 @@ function db() {                       // returns only this client's rows, like t
     const cond = (s) => { const [c, op, ...v] = s.split("."); return (r) => (op === "eq" ? String(r[c]) === v.join(".") : like(r[c], v.join("."))); };
     const api = {
       select: () => api, order: () => api, limit: () => api, range: (a, b) => { range = [a, b]; return api; }, maybeSingle: () => { one = true; return api; },
-      eq: (c, v) => f((r) => r[c] === v), neq: (c, v) => f((r) => r[c] !== v), in: (c, v) => f((r) => v.includes(r[c])), gte: (c, v) => f((r) => r[c] >= v), lte: (c, v) => f((r) => r[c] <= v), gt: (c, v) => f((r) => r[c] > v),
+      eq: (c, v) => f((r) => r[c] === v), neq: (c, v) => f((r) => r[c] !== v), in: (c, v) => f((r) => v.includes(r[c])), gte: (c, v) => (c.includes(".") ? api : f((r) => r[c] >= v)), lte: (c, v) => f((r) => r[c] <= v), gt: (c, v) => f((r) => r[c] > v),
       or: (s) => { const cs = s.split(",").map(cond); return f((r) => cs.some((x) => x(r))); }, not: (c, op, v) => f((r) => !v.includes(`"${r[c]}"`)),
       then: (res) => res({ data: one ? rows[0] ?? null : range ? rows.slice(range[0], range[1] + 1) : rows, count: rows.length, error: null }),
     };
@@ -76,6 +76,12 @@ function db() {                       // returns only this client's rows, like t
 const PAPER = "Closing shall occur on or before January 15, 2027. Seller SSN 123-45-6789. Earnest money of $4,000 is held by Sample Title.";
 const ctx = (o = {}) => ({ db: db(), settings: { ...DEFAULTS, enabled: true, read_documents: true, ...o.settings }, contactId: "contactId" in o ? o.contactId : "me", current: o.current ?? {}, hide: o.hide ?? [], homesOpen: true, sources: [], known: [], papers: [], search: null, draft: null, used: [], pages: async () => [PAPER] });
 const tool = async (name, input, c = ctx()) => { const r = await runTool(name, input, c); return { r: r.is_error ? r : JSON.parse(r.content), raw: r.content, c }; };
+
+// Places as people type them, and which checklist step is the closing itself
+const { placesIn } = await import("../src/lib/mls.ts"); const { CLOSING_STEP } = await import("../src/lib/stages.ts");
+is(["Huntsville, AL", "huntsville al", "Huntsville, Alabama 35801", "7 Oak St, Huntsville, AL 35801", "35801", "Madison, AL or Harvest", "Hampton Cove"].map((x) => placesIn(x).join("|")), ["Huntsville", "huntsville", "Huntsville", "7 Oak St", "35801", "Madison|Harvest", "Hampton Cove"]);
+for (const x of ["Closing", "closing", "Closing day", "Closing at Sample Title", "Closing (9 AM)", "Final closing"]) ok(CLOSING_STEP.test(x), x);
+for (const x of ["Final inspection before closing", "Closing costs estimate", "Closing disclosure", "Review closing documents", "Enclosing the porch"]) ok(!CLOSING_STEP.test(x), x);
 
 // Search: real homes only, in step with the filters
 let t = await tool("search_homes", { area: "Madison", max_price: 400000, beds: 3 });

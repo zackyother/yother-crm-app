@@ -43,3 +43,7 @@ export function stageNeed(kind: string, name: string | undefined): string | null
   if (!name) return null;
   return (kind === "buy" ? BUY_NEED : SELL_NEED)[name.trim().toLowerCase()] ?? null;
 }
+
+// A step that is the closing itself, not one that only mentions it ("Final inspection before closing",
+// "Closing costs estimate", "Review the closing disclosure").
+export const CLOSING_STEP = /^(?:(?:the|your|final)\s+)?closing(?:\s+(?:day|date|time|appointment|at|with|on|by)\b.*|\s*[(,:\u2013-].*)?[.!\s]*$/i;
