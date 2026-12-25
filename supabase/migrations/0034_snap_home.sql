@@ -25,9 +25,15 @@ alter table public.home_pictures enable row level security;
 drop policy if exists agent_all on public.home_pictures;
 create policy agent_all on public.home_pictures for all to authenticated
   using ((select public.is_agent())) with check ((select public.is_agent()));
-drop policy if exists client_own on public.home_pictures;
-create policy client_own on public.home_pictures for all to authenticated
-  using (contact_id = (select contact_id from public.profiles where id = (select auth.uid())))
+-- A client can see, add and delete their own; nobody but the agent can change one.
+drop policy if exists client_read on public.home_pictures;
+create policy client_read on public.home_pictures for select to authenticated
+  using (contact_id = (select contact_id from public.profiles where id = (select auth.uid())));
+drop policy if exists client_delete on public.home_pictures;
+create policy client_delete on public.home_pictures for delete to authenticated
+  using (contact_id = (select contact_id from public.profiles where id = (select auth.uid())));
+drop policy if exists client_add on public.home_pictures;
+create policy client_add on public.home_pictures for insert to authenticated
   with check (contact_id = (select contact_id from public.profiles where id = (select auth.uid()))
     and exists (select 1 from public.listings l where l.listing_key = home_pictures.listing_key));
 revoke all on public.home_pictures from anon;
