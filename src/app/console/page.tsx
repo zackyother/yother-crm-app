@@ -81,10 +81,10 @@ export default async function Today() {
       {!!papers?.length && (<>
         <h2>Papers not filed yet <span className="tag">{papers.length}</span></h2>
         <ul className="rows">{papers.map((p) => (
-          <li key={p.id}>
+          <li key={p.id} className="paper-row">
             <span>{p.attachment_name}<br /><span className="muted">{p.note}{p.subject ? <> · &ldquo;{p.subject}&rdquo;</> : ""}</span>
               {p.note === SIDE_NOTE && (
-                <span className="side-pick">{p.side ? "Files within 15 minutes to:" : "Who should see it?"}{([["sell", "Seller"], ["buy", "Buyer"], ["both", "Both"]] as const).map(([side, label]) => (
+                <span className="side-pick"><span>{p.side ? "Files within 15 minutes to:" : "Who should see it?"}</span>{([["sell", "Seller"], ["buy", "Buyer"], ["both", "Both"]] as const).map(([side, label]) => (
                   <form action={pickPaperSide} key={side}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="side" value={side} /><button aria-pressed={p.side === side}>{label}</button></form>
                 ))}</span>
               )}</span>

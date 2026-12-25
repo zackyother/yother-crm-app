@@ -737,4 +737,5 @@ a.legal-save { display:flex; align-items:center; justify-content:center; border-
 .dl-wait .dl-care { background:var(--warn); border-radius:10px; padding:.55rem .75rem; }
 .dl-answer { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; margin-top:.75rem; } .dl-answer form, .dl-no form { margin:0; } .dl-answer button, .dl-no button { min-height:44px; }
 .dl-no { display:flex; gap:.75rem; align-items:center; } .dl-no > span { flex:1; }
+@media (max-width:760px) { .rows li.paper-row > :first-child { flex:1 1 100%; } .rows li.paper-row > .muted { flex:1; } .side-pick > span { flex:1 1 100%; } }
 .side-pick { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-top:.4rem; } .side-pick button { min-height:44px; background:transparent; color:var(--accent); border:1px solid var(--line); } .side-pick button[aria-pressed="true"] { background:var(--accent); color:#fff; border-color:var(--accent); }
