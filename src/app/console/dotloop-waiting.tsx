@@ -1,11 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { showCentral } from "@/lib/time";
 import { ANSWERED } from "@/lib/vault-mail";
-import { addressKey, matchDeals, type DealLite } from "@/lib/vault-rules";
+import { addressKey, matchLoop, type DealLite } from "@/lib/vault-rules";
 import { answerDotloopDeal } from "./connect-actions";
 
 type Item = { item_key: string; attachment_name: string; subject: string | null; loop_address: string | null; status: string; note: string | null; received_at: string | null; updated_at: string };
-type Loop = Item & { papers: string[]; goesTo: string[]; another: boolean };
+type Loop = Item & { papers: string[]; goesTo: string[]; why?: string; another: boolean };
 type Waiting = { waiting: Loop[]; answered: Item[]; failed: boolean };
 
 // Dotloop deals the vault hasn't seen before, with the papers held for each and the deals they'd go to.
@@ -20,12 +20,15 @@ export async function loopsWaiting(sb: SupabaseClient): Promise<Waiting> {
   const all = (loops.data ?? []) as Item[];
   const okayed = new Set(all.filter((l) => l.status === "filed").map((l) => addressKey(l.loop_address)));
   const weekAgo = Date.now() - 7 * 86400000;
-  const waiting = all.filter((l) => l.status === "no_deal").map((l) => ({
+  const waiting = all.filter((l) => l.status === "no_deal").map((l) => {
+    const m = matchLoop(l.loop_address ?? "", (deals.data ?? []) as DealLite[]);
+    return {
     ...l,
     papers: ((held.data ?? []) as Item[]).filter((p) => p.item_key.endsWith(`|${l.item_key}`)).map((p) => p.attachment_name),
-    goesTo: matchDeals(l.loop_address ?? "", (deals.data ?? []) as DealLite[]).map((d) => `${d.address} (${d.kind === "buy" ? "buying" : "selling"})`),
+    goesTo: m.deals.map((d) => `${d.address} (${d.kind === "buy" ? "buying" : "selling"})`), why: m.why,
     another: !!addressKey(l.loop_address) && okayed.has(addressKey(l.loop_address)),
-  }));
+    };
+  });
   const answered = all.filter((l) => l.status === "skipped" ? new Date(l.updated_at).getTime() > weekAgo : l.status === "filed" && l.note === ANSWERED && new Date(l.updated_at).getTime() > weekAgo);
   return { waiting, answered, failed: !!(loops.error || held.error || deals.error) };
 }
@@ -48,7 +51,7 @@ export function DotloopWaiting({ waiting, answered, failed }: Waiting) {
           <h3>{l.loop_address ?? l.subject ?? "Dotloop deal with no address"}</h3>
           <p>Did you share {one ? "this paper" : "these papers"} from Dotloop? {l.received_at && <span className="muted">Arrived {showCentral(l.received_at)}.</span>}</p>
           <ul>{l.papers.map((p, i) => <li key={i}>{p}</li>)}</ul>
-          <p>{l.goesTo.length ? <>{one ? "It goes" : "They go"} to <b>{l.goesTo.join(" and ")}</b>.</> : "No deal at this address yet, so they'd wait until you add it."}</p>
+          <p>{l.goesTo.length ? <>{one ? "It goes" : "They go"} to <b>{l.goesTo.join(" and ")}</b>{l.goesTo.length > 1 ? ". Each paper goes only to the side it belongs to, and one that doesn\u2019t say waits for you here" : ""}.</> : `${l.why}. Until then ${one ? "it waits" : "they wait"} here.`}</p>
           {l.another && <p className="dl-care"><b>Look twice.</b> You&rsquo;ve already okayed a different Dotloop deal at this address.</p>}
           <p className="muted">Clients can&rsquo;t see {one ? "it" : "them"} yet. Say yes and {one ? "it posts" : "they post"} within 15 minutes, and later papers from this Dotloop deal post by themselves.</p>
           <div className="dl-answer"><Answer k={l.item_key} answer="yes">Yes, I shared {one ? "it" : "them"}</Answer><Answer k={l.item_key} answer="no" link>Not mine</Answer></div>

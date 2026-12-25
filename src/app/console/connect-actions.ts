@@ -1,7 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireAgent, supabaseAdmin } from "@/lib/supabase-server";
-import { ANSWERED, HOLD_NOTE } from "@/lib/vault-mail";
+import { ANSWERED, CLEARED, HOLD_NOTE } from "@/lib/vault-mail";
+import { isSide, SIDE_NOTE } from "@/lib/vault-rules";
 
 // Clears a "Let's connect" request from Today once Zack has reached out.
 export async function markConnectHandled(form: FormData) {
@@ -23,8 +24,21 @@ export async function markQuestionHandled(form: FormData) {
 export async function dismissVaultItem(form: FormData) {
   const { agent } = await requireAgent();
   if (!agent) throw new Error("Not allowed");
-  await supabaseAdmin().from("vault_mail_items").update({ status: "skipped", note: "Cleared from Today", updated_at: new Date().toISOString() })
+  await supabaseAdmin().from("vault_mail_items").update({ status: "skipped", note: CLEARED, updated_at: new Date().toISOString() })
     .eq("id", String(form.get("id") ?? "")).in("status", ["no_deal", "failed"]).not("item_key", "like", "loop:%");
+  revalidatePath("/console");
+}
+
+// Whose paper it is, when Zack has the buyer and the seller at one address and the name doesn't say. It
+// files on the next check (within 15 minutes); until then he can change his answer.
+export async function pickPaperSide(form: FormData) {
+  const { agent } = await requireAgent();
+  if (!agent) throw new Error("Not allowed");
+  const side = String(form.get("side") ?? "");
+  if (!isSide(side)) throw new Error("Pick the buyer, the seller or both");
+  const { error } = await supabaseAdmin().from("vault_mail_items").update({ side, updated_at: new Date().toISOString() })
+    .eq("id", String(form.get("id") ?? "")).eq("status", "no_deal").eq("note", SIDE_NOTE);
+  if (error) throw new Error("That didn't save. Try again.");
   revalidatePath("/console");
 }
 
