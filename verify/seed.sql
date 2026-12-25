@@ -26,11 +26,14 @@ insert into profiles (id, role, contact_id) values
   ('00000000-0000-4000-8000-00000000000b','client','10000000-0000-4000-8000-00000000000b'),
   ('00000000-0000-4000-8000-00000000000c','client','10000000-0000-4000-8000-00000000000c'),
   ('00000000-0000-4000-8000-00000000000d','client','10000000-0000-4000-8000-00000000000d');
+-- Tying a login to a client clears its password (0036). Ann's sample one is set again afterwards, as on the test site.
+update auth.users set encrypted_password = 'client-pass' where email = 'client@staging.invalid';
 
 insert into listings (listing_key, listing_id, source, standard_status, property_type, list_price, unparsed_address, city, state_or_province, postal_code, latitude, longitude, bedrooms_total, bathrooms_total_integer, living_area, year_built, public_remarks, list_office_name, on_market_date, raw) values
-  ('SAMPLE-WITHHELD','9900001','sample','Active','Residential',415000,'44 Secret Withheld Way','Huntsville','AL','35801',34.7311,-86.5822,3,2,1900,1999,'Kept off the internet by its seller.','Sample Realty',current_date - 2,'{"PrivateRemarks":"ZQ-MLS lockbox 4471","ShowingInstructions":"ZQ-MLS call first"}');
+  ('SAMPLE-WITHHELD','9900001','sample','Active','Residential',415000,'44 Secret Withheld Way','Huntsville','AL','35801',34.7311,-86.5822,3,2,1900,1999,'Kept off the internet by its seller. Welcome to 44 Secret Withheld Way!','Sample Realty',current_date - 2,'{"PrivateRemarks":"ZQ-MLS lockbox 4471","ShowingInstructions":"ZQ-MLS call first"}');
 update listings set internet_address_display_yn = false where listing_key = 'SAMPLE-WITHHELD';
 update listings set photos_count = 0 where listing_key = 'SAMPLE-WITHHELD';
+insert into open_houses (open_house_key, listing_key, start_at, end_at, remarks) values ('OH-WITHHELD','SAMPLE-WITHHELD',now() + interval '1 day',now() + interval '26 hours','Park at 44 Secret Withheld Way');
 
 insert into deals (id, kind, address, price, stage, status, latest_update, latest_update_at, closing_on, market_area, next_deadline_at, next_deadline_label, listing_key) values
   ('20000000-0000-4000-8000-00000000000a','sell','7 Cotton Test Ct, Huntsville, AL 35801',420000,2,'active','ZQ-ANN update: two offers are in.',now(),current_date + 40,'Huntsville',now() + interval '2 days','Answer the offers','SAMPLE-1000'),
@@ -67,10 +70,10 @@ insert into showing_feedback (showing_id, interest, rating, comment, received_at
 insert into listing_stats (deal_id, address, stat_date, source, views, saves) select '20000000-0000-4000-8000-00000000000a','7 Cotton Test Ct', current_date - g, 'Zillow', 30 + g, 3 from generate_series(1, 20) g;
 insert into deal_homes (deal_id, address, note, listing_key) values ('20000000-0000-4000-8000-0000000000c2','1 Tour Sample Rd','ZQ-CAM tour note','SAMPLE-1002'),
   ('20000000-0000-4000-8000-00000000000b','2 Tour Sample Rd','ZQ-BEN tour note',null);
-insert into home_questions (contact_id, kind, body) values ('10000000-0000-4000-8000-00000000000a','question','ZQ-ANN question'),('10000000-0000-4000-8000-00000000000b','question','ZQ-BEN question');
+insert into home_questions (contact_id, kind, body, listing_key) values ('10000000-0000-4000-8000-00000000000a','question','ZQ-ANN question',null),('10000000-0000-4000-8000-00000000000b','question','ZQ-BEN question','SAMPLE-WITHHELD');
 insert into saved_searches (contact_id, name, criteria) values ('10000000-0000-4000-8000-00000000000b','ZQ-BEN search','{"area":"Madison"}'),('10000000-0000-4000-8000-00000000000a','ZQ-ANN search','{"area":"Harvest"}');
 insert into home_search_state (contact_id, criteria) values ('10000000-0000-4000-8000-00000000000b','{"area":"Madison"}');
-insert into listing_reactions (contact_id, listing_key, reaction, note) values ('10000000-0000-4000-8000-00000000000b','SAMPLE-1003','like','ZQ-BEN heart'),('10000000-0000-4000-8000-00000000000a','SAMPLE-1004','like','ZQ-ANN heart');
+insert into listing_reactions (contact_id, listing_key, reaction, note) values ('10000000-0000-4000-8000-00000000000b','SAMPLE-1003','like','ZQ-BEN heart'),('10000000-0000-4000-8000-00000000000b','SAMPLE-WITHHELD','like','ZQ-BEN heart two'),('10000000-0000-4000-8000-00000000000a','SAMPLE-1004','like','ZQ-ANN heart');
 insert into client_forms (deal_id, kind, answers) values ('20000000-0000-4000-8000-00000000000a','sell','{"other":"ZQ-ANN roof leak"}'),('20000000-0000-4000-8000-0000000000c2','buy','{"other":"ZQ-CAM wish"}');
 insert into home_pictures (contact_id, listing_key, storage_path) values ('10000000-0000-4000-8000-00000000000b','SAMPLE-1003','10000000-0000-4000-8000-00000000000b/50000000-0000-4000-8000-00000000000b.jpg');
 insert into storage.objects (bucket_id, name) values ('home-pictures','10000000-0000-4000-8000-00000000000b/50000000-0000-4000-8000-00000000000b.jpg');
