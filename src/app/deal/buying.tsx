@@ -87,8 +87,9 @@ function TourHome({ t, w, tag, time }: { t: Tour; w: Who; tag?: string; time?: s
       {facts && <span className="p-sub">{facts}</span>}
       {time && <span className="p-sub">{time}</span>}
       {l?.standard_status && l.standard_status !== "Active" && <span><StatusBadge status={l.standard_status} /></span>}
+      {tag && <span className="by-tag">{tag}</span>}
     </span>
-    {tag ? <span className="by-tag">{tag}</span> : l ? <Icon d={ICON.chevron} /> : null}
+    {l && <Icon d={ICON.chevron} />}
   </>);
   return (<>
     {l ? <Link className="by-home" href={`/homes/${encodeURIComponent(l.listing_key)}`}>{body}</Link> : <div className="by-home">{body}</div>}
@@ -134,8 +135,8 @@ function OfferCard({ o, w, home, list, homeHref }: { o: MyOffer; w: Who; home: s
   ].filter((x) => !!x);
   const body = (<>
     <ListingPhoto url={l?.primary_photo_url ?? null} alt={street} className="by-photo" />
-    <span className="by-text"><b>{street}</b>{town && <span className="p-sub">{town}</span>}</span>
-    <span className={`by-tag is-${state.tone}`}>{state.word}</span>
+    <span className="by-text"><b>{street}</b>{town && <span className="p-sub">{town}</span>}<span className={`by-tag is-${state.tone}`}>{state.word}</span></span>
+    {l && <Icon d={ICON.chevron} />}
   </>);
   return (
     <section className={`p-card c-offer${o.status === "declined" ? " by-off" : ""}`} aria-label={home ? `Your offer on ${street}` : OFFERS.yours}>

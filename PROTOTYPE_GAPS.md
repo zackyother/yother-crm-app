@@ -59,11 +59,11 @@ AI chat box: on the test site since Dec 24 (HANDOFF, "Page assistant"). Separate
 
 - 2026-12-26: Buyers' Tours (prototype btours) and Your offers (prototype bodash): /deal?tab=tours and
   /deal?tab=offers on an active purchase, opened from the Showings and Offers tiles and from "Homes to
-  see". Tours: coming up (soonest first), no time yet, earlier, with the note {agent} typed for the client.
+  see". Tours: coming up (soonest first), no time yet, earlier, with the note Zack typed for the client.
   Offers: where each one stands, its terms, and the ones that didn't work out under "Earlier offers".
   Console > Deals: a purchase now has "Their offers" (before, only a sale did). No migration.
   Changed from the prototype on purpose: "Scheduled" and not "Confirmed" (we only know a time was typed);
-  a counter says {agent} will go over the terms, since a counter's numbers aren't kept; no Accept, Counter
+  a counter says Zack will go over the terms, since a counter's numbers aren't kept; no Accept, Counter
   or Walk away buttons (that's a decision for a call and Dotloop); no Tours or Offers in the bottom bar yet.
   Sample: Jordan's "Next home" (supabase/seed/staging_buying_sample.sql).
 
