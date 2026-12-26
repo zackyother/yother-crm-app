@@ -57,11 +57,22 @@ AI chat box: on the test site since Dec 24 (HANDOFF, "Page assistant"). Separate
   purpose: the last button says "Approve my listing" (Zack's launch-plan wording) and works only after Zack
   asks. Sample: 88 Sample Prep Way (supabase/seed/staging_listing_copy_sample.sql).
 
+- 2026-12-26: Buyers' Tours (prototype btours) and Your offers (prototype bodash): /deal?tab=tours and
+  /deal?tab=offers on an active purchase, opened from the Showings and Offers tiles and from "Homes to
+  see". Tours: coming up (soonest first), no time yet, earlier, with the note {agent} typed for the client.
+  Offers: where each one stands, its terms, and the ones that didn't work out under "Earlier offers".
+  Console > Deals: a purchase now has "Their offers" (before, only a sale did). No migration.
+  Changed from the prototype on purpose: "Scheduled" and not "Confirmed" (we only know a time was typed);
+  a counter says {agent} will go over the terms, since a counter's numbers aren't kept; no Accept, Counter
+  or Walk away buttons (that's a decision for a call and Dotloop); no Tours or Offers in the bottom bar yet.
+  Sample: Jordan's "Next home" (supabase/seed/staging_buying_sample.sql).
+
 ## Next up (no decision needed)
 1. Price report screen from Zack's range plus sales he enters (prototype pricing).
-2. Tours list for buyers (prototype btours); today only "Homes to see" on Home.
-3. My offers list for buyers (prototype bodash). The offer builder itself (boffer) overlaps "Start an
-   offer" from Snap a home, which leaves price out on purpose: settle that with Zack first.
+2. Tours in a buyer's bottom bar while they're looking (prototype has Home, Search, Tours, Offers). The bar
+   is shared with the Homes screens, so they'd need to know about tours too.
+3. The offer builder (boffer) overlaps "Start an offer" from Snap a home, which leaves price out on
+   purpose: settle that with Zack first.
 4. Seller live-listing tiles (online views, saves, showings, offers) and "What buyers are saying":
    views/saves need a data source (listing reach import covers part of it).
 

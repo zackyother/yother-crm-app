@@ -124,7 +124,7 @@ export async function MyOffers({ sb, offers, tours, dealAddress, homeHref }: { s
 }
 
 function OfferCard({ o, w, home, list, homeHref }: { o: MyOffer; w: Who; home: string | null; list: Tour[]; homeHref: string }) {
-  const state = OFFER_STATE[o.status] ?? OFFER_STATE.open, l = sameHome(home, list)?.listings ?? null;
+  const state = OFFER_STATE[o.status] ?? OFFER_STATE.open, l = sameHome(home, list, (t) => [t.address, t.listings?.internet_address_display_yn ? shownAddress(t.listings) : null])?.listings ?? null;
   const [street, town] = home ? splitAddress(home) : [OFFERS.noHome, ""];
   const terms = [
     o.earnest_money != null && { tip: TERM_TIPS.earnest, value: money(Number(o.earnest_money)) },

@@ -13,15 +13,17 @@ assert.equal(homeOnOffer("Sample family, strong", "7 Cotton Test Ct, Huntsville"
 for (const note of ["Sample family", "Offer 2", "1st try", "2 of 3?", "2 offers so far", "", null]) assert.equal(homeOnOffer(note, "Home search"), null, String(note));
 
 // A photo goes on only when it's exactly that home.
-const list = [{ address: "106 Birch Falls Dr, Huntsville" }, { address: "106 Birch Hollow Dr, Huntsville" }, { address: "9 Oak St, Madison" }, { address: "9 Oak St, Athens" }, { address: null }, { address: "5 Elm St" }];
-assert.equal(sameHome("106 birch falls dr.,  Huntsville", list), list[0]);
-assert.equal(sameHome("106 Birch Falls Dr", list), list[0]);
-assert.equal(sameHome("106 Birch", list), null);
-assert.equal(sameHome("9 Oak St", list), null);
-assert.equal(sameHome("9 Oak St, Athens", list), list[3]);
-assert.equal(sameHome("9 Oak St, Harvest", list), null);
-assert.equal(sameHome("5 Elm St, Madison", list), list[5]);
-assert.equal(sameHome(null, list), null);
+const list = [{ address: "106 Birch Falls Dr, Huntsville" }, { address: "106 Birch Hollow Dr, Huntsville" }, { address: "9 Oak St, Madison" }, { address: "9 Oak St, Athens" }, { address: null }, { address: "5 Elm St" }, { address: null, listed: "8 Ash Ct, Madison" }];
+const names = (t) => [t.address, t.listed];
+assert.equal(sameHome("106 birch falls dr.,  Huntsville", list, names), list[0]);
+assert.equal(sameHome("106 Birch Falls Dr", list, names), list[0]);
+assert.equal(sameHome("106 Birch", list, names), null);
+assert.equal(sameHome("9 Oak St", list, names), null);
+assert.equal(sameHome("9 Oak St, Athens", list, names), list[3]);
+assert.equal(sameHome("9 Oak St, Harvest", list, names), null);
+assert.equal(sameHome("5 Elm St, Madison", list, names), list[5]);
+assert.equal(sameHome("8 Ash Ct, Madison", list, names), list[6]);
+assert.equal(sameHome(null, list, names), null);
 
 // Soonest first, then no time yet, then the latest one behind them. Nothing is lost.
 const at = (d) => new Date(Date.UTC(2027, 0, d)).toISOString(), now = Date.UTC(2027, 0, 10);

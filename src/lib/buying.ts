@@ -11,14 +11,16 @@ export const homeOnOffer = (label: string | null, dealAddress: string | null): s
   [label, dealAddress].find((x): x is string => !!x && STREET.test(x))?.trim() ?? null;
 
 // The home on their list with exactly that address, for its photo. The whole street line has to match
-// (106 Birch Falls and 106 Birch Hollow are two homes), and two matches count as none.
-export function sameHome<T extends { address: string | null }>(home: string | null, list: T[]): T | null {
+// (106 Birch Falls and 106 Birch Hollow are two homes), and two matches count as none. A home can go by
+// two spellings: the one the agent typed and the one on the listing.
+export function sameHome<T>(home: string | null, list: T[], namesOf: (t: T) => (string | null | undefined)[]): T | null {
   if (!home) return null;
   const want = tidy(home), street = want.split(",")[0];
-  const full = list.filter((t) => t.address && tidy(t.address) === want);
+  const find = (ok: (name: string) => boolean) => list.filter((t) => namesOf(t).some((n) => !!n && ok(tidy(n))));
+  const full = find((n) => n === want);
   if (full.length) return full.length === 1 ? full[0] : null;
   // One of the two was typed without its town.
-  const near = list.filter((t) => t.address && tidy(t.address).split(",")[0] === street && (!want.includes(",") || !tidy(t.address).includes(",")));
+  const near = find((n) => n.split(",")[0] === street && (!want.includes(",") || !n.includes(",")));
   return near.length === 1 ? near[0] : null;
 }
 

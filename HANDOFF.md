@@ -303,6 +303,15 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Checks: node --experimental-strip-types scripts/check-listing-copy.mjs, supabase/tests/listing_copy_rls.sql (rolls back).
 - Going live, only on Zack's yes: 0035 on the real database, then merge.
 
+## Dec 26 nightly catch-up: buyers' Tours and Your offers (test site only)
+- Screens: `?tab=tours` and `?tab=offers` on an active purchase (src/app/deal/buying.tsx, buying.css). Words in src/lib/buying-wording.ts, rules in src/lib/buying.ts. No migration.
+- A buyer's offer uses the same `offers` rows as a seller's. On a purchase the label is the home's address. A label that doesn't read like an address is taken as the agent's own note and isn't shown (homeOnOffer), though the client's sign-in could still read it, as before.
+- A home's photo goes on an offer only when the address matches exactly (sameHome).
+- `deal_homes.note` ("Note for the client" in the console) was collected but never shown. Tours shows it. **Before going live, look through the notes already on the real database**, since clients will start seeing them.
+- Client activity counts Tours as opening the dashboard: a new action name means changing that table's check.
+- Checks: node --experimental-strip-types scripts/check-buying.mjs. verify/walk.mjs and seed.sql cover both screens, but `verify/run.mjs` was NOT run (installs aren't allowed in unattended runs) and nobody has looked at these screens in a browser yet. Do both before going live.
+- Going live, only on Zack's yes: read the notes, then merge. Nothing to run on the database.
+
 ## Dec 24: vault inbox, two locks (LIVE, Zack: "Put the fix live")
 - Problem on the live site: anyone with a Dotloop account who knew the vault address and a property address could share a paper to the vault, and that client saw it within 15 minutes. No sign that anyone did: all 28 Dotloop emails so far carried Zack's name and matched his deals.
 - Lock 1 (dotloopProblem): only Google's own newest result proves Dotloop sent it, it's addressed to the vault, and Zack's name is on the share. Lock 2 (loopKey): papers from a Dotloop deal the vault hasn't seen wait on Today for his OK, once per Dotloop deal. Undo stays for a week.
