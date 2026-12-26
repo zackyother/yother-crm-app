@@ -5,6 +5,8 @@ import { Icon, ICON, tileParts, ZACK_SMS } from "./card-bits";
 import type { FormState } from "./form-card";
 import { COPY, listingApproved, listingReady, type ListingCopy } from "@/lib/listing-copy";
 import { say, type Who } from "@/lib/snap-wording";
+import { sortOffers } from "@/lib/buying";
+import { OFFER_STATE } from "@/lib/buying-wording";
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
 const ask = (text: string) => `${ZACK_SMS}?&body=${encodeURIComponent(text)}`;
@@ -15,7 +17,7 @@ const when = (iso: string) => { const t = tileParts(iso); return [t.weekday, `${
 // own: their saved searches, their hearts, the homes Zack lined up on this deal, offers on this deal.
 // While there are no homes in the search (live site before the MLS feed), the two search tiles
 // would always read 0, so the card waits unless Zack has added showings or offers.
-export async function BuyerGlance({ sb, contactId, tours: seeing, offers: made }: { sb: SB; contactId: string | null; tours: Promise<{ tour_at: string | null }[]>; offers: Promise<{ status: string }[]> }) {
+export async function BuyerGlance({ sb, contactId, tours: seeing, offers: made, keep }: { sb: SB; contactId: string | null; tours: Promise<{ tour_at: string | null }[]>; offers: Promise<{ status: string }[]>; keep: (q: string) => string }) {
   const [inventory, { data: searches }, { count: likes }, toSee, offers] = await Promise.all([
     homesLoaded(sb),
     contactId ? sb.from("saved_searches").select("id,criteria,last_seen_at").eq("contact_id", contactId).order("created_at", { ascending: false }) : Promise.resolve({ data: [] as { id: string; criteria: unknown; last_seen_at: string | null }[] }),
@@ -41,7 +43,6 @@ export async function BuyerGlance({ sb, contactId, tours: seeing, offers: made }
     fresh = news.reduce((a, b) => a + b, 0);
   }
 
-  const offerWord: Record<string, string> = { open: "Sent to the seller", countered: "Seller countered", approved: "Accepted" };
   const tiles = [
     ...(hasHomes ? [
       {
@@ -53,13 +54,13 @@ export async function BuyerGlance({ sb, contactId, tours: seeing, offers: made }
     ] : []),
     {
       label: "Showings", value: tours.length,
-      href: tours.length ? "#tours-h" : ask("Hi Zack, I'd like to see a home: "),
-      sub: tours.length ? `Next: ${when(tours[0])}` : "None scheduled yet", tone: "",
+      href: toSee.length ? keep("/deal?tab=tours") : ask("Hi Zack, I'd like to see a home: "),
+      sub: tours.length ? `Next: ${when(tours[0])}` : toSee.length ? `${toSee.length} on your list` : "None scheduled yet", tone: "",
     },
     {
       label: "Offers", value: live.length,
-      href: ask(live.length ? "Hi Zack, about my offer: " : "Hi Zack, I have a question about making an offer: "),
-      sub: live.length ? (offerWord[live[0].status] ?? "With Zack") : "Ask Zack anytime", tone: live.length ? "" : "go",
+      href: live.length ? keep("/deal?tab=offers") : ask("Hi Zack, I have a question about making an offer: "),
+      sub: live.length ? OFFER_STATE[sortOffers(live).live[0].status]?.word ?? "With Zack" : "Ask Zack anytime", tone: live.length ? "" : "go",
     },
   ];
 

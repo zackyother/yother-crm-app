@@ -55,6 +55,10 @@ insert into offers (deal_id, label, price, financing, concessions, est_costs, ne
   ('20000000-0000-4000-8000-00000000000a','ZQ-ANN offer one',420000,'Conventional',4000,26000,390000,'open'),
   ('20000000-0000-4000-8000-00000000000a','ZQ-ANN offer two',415000,'Cash',0,25000,390000,'open'),
   ('20000000-0000-4000-8000-00000000000b','ZQ-BEN offer',420000,'Conventional',4000,0,0,'approved');
+insert into offers (deal_id, label, price, financing, concessions, status, earnest_money, inspection_days, close_on) values
+  ('20000000-0000-4000-8000-0000000000c2','1 Tour Sample Rd, Madison, AL 35758',298000,'FHA',6000,'countered',3000,10,current_date + 45),
+  ('20000000-0000-4000-8000-0000000000c2','4417 Southeast Long Sample Orchard Crossing Boulevard, Owens Cross Roads, AL 35763',305000,'Conventional',0,'open',null,null,null),
+  ('20000000-0000-4000-8000-0000000000c2','ZQ-CAM first try',290000,null,0,'declined',null,null,null);
 insert into deal_documents (id, deal_id, category, label, file_name, content_type, size_bytes, storage_path, visible_to_client, status) values
   ('30000000-0000-4000-8000-00000000000a','20000000-0000-4000-8000-00000000000a','Contract','ZQ-ANN listing agreement','a.pdf','application/pdf',1200,'20000000-0000-4000-8000-00000000000a/a/a.pdf',true,'ready'),
   ('30000000-0000-4000-8000-0000000000a2','20000000-0000-4000-8000-00000000000a','Other','ZQ-ZACK hidden from Ann','h.pdf','application/pdf',1200,'20000000-0000-4000-8000-00000000000a/h/h.pdf',false,'ready'),
@@ -70,6 +74,8 @@ insert into showing_feedback (showing_id, interest, rating, comment, received_at
 insert into listing_stats (deal_id, address, stat_date, source, views, saves) select '20000000-0000-4000-8000-00000000000a','7 Cotton Test Ct', current_date - g, 'Zillow', 30 + g, 3 from generate_series(1, 20) g;
 insert into deal_homes (deal_id, address, note, listing_key) values ('20000000-0000-4000-8000-0000000000c2','1 Tour Sample Rd','ZQ-CAM tour note','SAMPLE-1002'),
   ('20000000-0000-4000-8000-00000000000b','2 Tour Sample Rd','ZQ-BEN tour note',null);
+insert into deal_homes (deal_id, address, mls_number, note, tour_at, sort) values ('20000000-0000-4000-8000-0000000000c2','4417 Southeast Long Sample Orchard Crossing Boulevard, Owens Cross Roads, AL 35763',null,'ZQ-CAM park on the street',now() + interval '2 days',1),
+  ('20000000-0000-4000-8000-0000000000c2','6 Tour Sample Rd, Madison',null,null,now() - interval '4 days',2),('20000000-0000-4000-8000-0000000000c2',null,'S99999',null,null,3);
 insert into home_questions (contact_id, kind, body, listing_key) values ('10000000-0000-4000-8000-00000000000a','question','ZQ-ANN question',null),('10000000-0000-4000-8000-00000000000b','question','ZQ-BEN question','SAMPLE-WITHHELD');
 insert into saved_searches (contact_id, name, criteria) values ('10000000-0000-4000-8000-00000000000b','ZQ-BEN search','{"area":"Madison"}'),('10000000-0000-4000-8000-00000000000a','ZQ-ANN search','{"area":"Harvest"}');
 insert into home_search_state (contact_id, criteria) values ('10000000-0000-4000-8000-00000000000b','{"area":"Madison"}');

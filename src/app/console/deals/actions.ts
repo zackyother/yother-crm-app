@@ -122,7 +122,7 @@ export async function deleteStep(form: FormData) {
   done();
 }
 
-// Offers on a sale. Net to seller is the price less concessions and estimated costs. With no estimate
+// Offers on a sale, and a buyer's own offers (there the label is the home's address). Net to seller is the price less concessions and estimated costs. With no estimate
 // of the costs there's no net either: a net without them would look too good.
 export async function addOffer(form: FormData) {
   const sb = await agentOnly();

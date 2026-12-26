@@ -325,6 +325,38 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
 
             <DealDocuments dealId={d.id} docs={d.deal_documents ?? []} address={d.address ?? "this deal"} clients={d.deal_clients.map((c) => c.contacts?.name).filter((n): n is string => !!n)} />
 
+            {d.kind === "buy" && (<>
+              <h3>Their offers <span className="muted">· shown on the client&rsquo;s page</span></h3>
+              <ul className="rows">
+                {d.offers.map((o) => (
+                  <li key={o.id}>
+                    <span><b>{fmt(o.price)}</b> {o.label} <span className="muted">{o.financing}</span></span>
+                    <form action={setOfferStatus} className="inline">
+                      <input type="hidden" name="id" value={o.id} />
+                      <select name="status" defaultValue={o.status} aria-label="Where this offer stands"><option value="open">With the seller</option><option value="countered">Seller countered</option><option value="approved">Accepted</option><option value="declined">Didn&rsquo;t work out</option></select>
+                      <button className="link">Save</button>
+                    </form>
+                    <form action={deleteOffer}><input type="hidden" name="id" value={o.id} /><button className="link">Delete</button></form>
+                  </li>
+                ))}
+                <li>
+                  <form action={addOffer} className="inline wrap-row">
+                    <input type="hidden" name="deal_id" value={d.id} />
+                    <input name="label" placeholder="Home address, like 12 Main St" list={`homes-${d.id}`} required />
+                    <datalist id={`homes-${d.id}`}>{(d.deal_homes ?? []).filter((h) => h.address).map((h) => <option key={h.id} value={h.address!} />)}</datalist>
+                    <input name="price" placeholder="Price" inputMode="numeric" required />
+                    <input name="financing" placeholder="Conventional, FHA, cash" />
+                    <input name="concessions" placeholder="Seller pays toward costs" inputMode="numeric" />
+                    <input name="earnest_money" placeholder="Earnest money" inputMode="numeric" />
+                    <input name="inspection_days" placeholder="Inspection days" inputMode="numeric" />
+                    <label className="mini">Closing date<input name="close_on" type="date" /></label>
+                    <button>Add offer</button>
+                  </form>
+                </li>
+              </ul>
+              <p className="muted">Add an offer once it has gone to the seller. The client sees it right away under Your offers, with where it stands. Pick a home from their list to show its photo.</p>
+            </>)}
+
             {d.kind === "sell" && (<>
               <h3>Offers</h3>
               <ul className="rows">

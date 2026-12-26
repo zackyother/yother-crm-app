@@ -17,10 +17,12 @@ import { contactCardOn } from "@/lib/staging";
 import { NearYou, ownListing } from "./near-you";
 import { Showings, ShowingsCard } from "./showings";
 import { sellerShowings, showingsInBar, type SellerShowings } from "@/lib/showings";
+import { MyOffers, TOUR_FIELDS, Tours, type Tour } from "./buying";
+import { OFFERS, TOURS } from "@/lib/buying-wording";
 import { BuyerGlance, CopyCard, LaunchPlan, TOLD_ZACK } from "./stage-cards";
 import { listingCopy } from "./listing-copy-data";
 import { getMlsSettings, homesLoaded, shownAddress } from "@/lib/mls";
-import { who } from "@/lib/snap-wording";
+import { say, who } from "@/lib/snap-wording";
 import { FormCard, formState } from "./form-card";
 import { clientVendors, Vendors } from "./vendors";
 import { InfoTip } from "./info-tip";
@@ -52,10 +54,6 @@ type Offer = {
   id: string; label: string | null; status: string; price: number | null; financing: string | null; concessions: number | null; est_costs: number | null; net_to_seller: number | null;
   earnest_money: number | null; inspection_days: number | null; close_on: string | null; accepted_on: string | null; closing_agent: string | null;
   earnest_held_by: string | null; inspection_working_days: boolean | null; contingencies: string[] | null;
-};
-type Tour = {
-  id: string; address: string | null; tour_at: string | null;
-  listings: { listing_key: string; list_price: number | null; primary_photo_url: string | null; bedrooms_total: number | null; bathrooms_total_integer: number | null; standard_status: string | null; unparsed_address: string | null; city: string | null; internet_address_display_yn: boolean } | null;
 };
 
 // What a client sees after opening the link in a text: their own deal(s) only (enforced by the
@@ -143,22 +141,31 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
 
   // What this deal's screen needs, all asked for at once: the rows several parts share (checklist,
   // offers, papers, showings), and the tab being opened.
-  const plain = ["market", "docs", "vendors", ...(selling && !closed ? ["offers"] : [])].includes(tab) ? tab : null;
+  const buying = deal.kind === "buy" && !closed;
+  const plain = ["market", "docs", "vendors", ...(selling && !closed ? ["offers"] : []), ...(buying ? ["offers", "tours"] : [])].includes(tab) ? tab : null;
   const forAsk = canWork();   // the assistant picks its questions from the same rows
   const rowsIf = <T,>(yes: boolean, q: PromiseLike<{ data: unknown; error: { message: string } | null }>) => (yes ? need(q).then((r) => (r ?? []) as T[]) : Promise.resolve<T[]>([]));
   const steps = rowsIf<Step>(!plain || forAsk, sb.from("deal_steps").select("label,due_at,done,done_at").eq("deal_id", deal.id).order("sort"));
-  const offers = rowsIf<Offer>(plain === "offers" || (!plain && !selling) || forAsk, sb.from("offers")
+  const everyOffer = sb.from("offers")
     .select("id,label,price,financing,concessions,est_costs,net_to_seller,status,earnest_money,inspection_days,close_on,accepted_on,closing_agent,earnest_held_by,inspection_working_days,contingencies")
-    .eq("deal_id", deal.id).neq("status", "declined").order("price", { ascending: false }));
+    .eq("deal_id", deal.id);
+  // A buyer's own offers tab keeps the ones that didn't work out. Nowhere else shows a declined offer.
+  const myOffers = plain === "offers" && buying;
+  const allOffers = rowsIf<Offer>(plain === "offers" || (!plain && !selling) || forAsk, (myOffers ? everyOffer : everyOffer.neq("status", "declined")).order("price", { ascending: false }));
+  const offers = myOffers ? allOffers.then((rows) => rows.filter((o) => o.status !== "declined")) : allOffers;
+  // Homes to see belong to a search that's still on, not to a home they own.
+  const tours = rowsIf<Tour>(!closed && (!plain || plain === "tours" || myOffers), sb.from("deal_homes").select(TOUR_FIELDS).eq("deal_id", deal.id).order("sort"));
   const docs = rowsIf<Doc>(!plain || forAsk, sb.from("deal_documents").select("id,label,category,uploaded_at").eq("deal_id", deal.id).eq("visible_to_client", true).eq("status", "ready").order("uploaded_at", { ascending: false }));
   // Showings (Zack, Dec 24). The tab has a place in the bar while the home is on the market; after
   // that a card on Home still leads to it.
   const shown = selling && !closed ? sellerShowings(sb, deal.id) : Promise.resolve(null);
-  const home = () => homeRows({ sb, deal, steps, offers, contactId: viewAs ? viewAs.id : me?.contact_id ?? null, keep });
-  const [stepRows, offerRows, docRows, showings, homeFirst, tabBody] = await Promise.all([
-    steps, offers, docs, shown,
+  const home = () => homeRows({ sb, deal, steps, offers, tours, contactId: viewAs ? viewAs.id : me?.contact_id ?? null, keep });
+  const [stepRows, offerRows, docRows, showings, , homeFirst, tabBody] = await Promise.all([
+    steps, offers, docs, shown, tours,
     !plain && tab !== "showings" ? home() : null,
     plain === "docs" ? Documents({ sb, first: deal.id, onlyDeals: viewAs ? deals.map((d) => d.id) : undefined })
+      : plain === "tours" ? Tours({ sb, tours })
+      : myOffers ? MyOffers({ sb, offers: allOffers, tours, dealAddress: deal.address, homeHref: keep("/deal") })
       : plain === "market" ? Market({ sb, area: deal.market_area, selling })
       : plain === "vendors" ? Vendors({ sb, dealId: deal.id, bare: true, focus: closed ? null : stageNeed(deal.kind, stageNames(deal.kind, deal.stage_names)[Math.min(Math.max(deal.stage, 1), deal.stage_names?.length || 6) - 1]) })
       : null,
@@ -170,9 +177,10 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
     me ? assistantInfo(sb, { ...forHelper, deal, showings, onPage: { steps: stepRows, offers: offerRows, papers: docRows.length } }) : null,
     current === "home" ? homeFirst ?? home() : null,
   ]);
-  const title = { offers: "Offers", showings: "Showings", docs: "Your documents", market: "Your market", vendors: "People Zack trusts" }[current];
+  const title = { offers: buying ? OFFERS.title : "Offers", tours: TOURS.title, showings: "Showings", docs: "Your documents", market: "Your market", vendors: "People Zack trusts" }[current];
   const sub = {
-    offers: "Presented by Zack Yother",
+    offers: buying ? OFFERS.sub : "Presented by Zack Yother",
+    tours: current === "tours" ? say(TOURS.sub, who(await getMlsSettings(sb))) : "",
     showings: splitAddress(deal.address)[0],
     docs: "Kept here for good, even after closing",
     market: deal.market_area && !/^huntsville$/i.test(deal.market_area.trim()) ? `${deal.market_area} and around Huntsville` : "Huntsville and around",
@@ -182,7 +190,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   return (
     <div className="p-shell" data-theme={themeAttr}>
       {banner}
-      {!viewAs && <TrackView action={current} deal={deal.id} />}
+      {!viewAs && <TrackView action={current === "tours" ? "home" : current} deal={deal.id} />}
       {current !== "home" && (
         <header className="p-head">
           <div><span className="c-kicker">{dashboardName(firstName)}</span><h1>{title}</h1><span className="p-sub">{sub}</span></div>
@@ -191,13 +199,13 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
       )}
       <main className={`p-main${current === "home" ? " c-main" : ""}`}>
         {rows && <Home {...{ rows, deal, deals, firstName, keep, withAs, showings }} steps={stepRows} docs={docRows} viewAs={!!viewAs} top={helper && <AssistantTop key={helper.deal} info={helper} />} />}
-        {current === "offers" && <Offers offers={offerRows} picked={pickedOffer} keep={keep} underContract={deal.stage >= 3} />}
+        {current === "offers" && !buying && <Offers offers={offerRows} picked={pickedOffer} keep={keep} underContract={deal.stage >= 3} />}
         {current === "showings" && showings && <Showings s={showings} street={splitAddress(deal.address)[0]} />}
         {tabBody}
         {current === "vendors" && !tabBody && <section className="p-card c-empty-sm"><span className="c-empty-ic"><Icon d={ICON.phone} size={22} /></span><h2>Coming soon</h2><p className="p-sub">Zack&rsquo;s go-to lenders, inspectors and movers will show up here.</p></section>}
       </main>
       {helper && current !== "home" && <Assistant info={helper} />}
-      <PortalTabs current={current === "showings" && !showingsTab ? "home" : current} selling={selling && !closed} showings={showingsTab} dealParam={deal.id !== deals[0]?.id ? deal.id : undefined} extraParam={asQ || undefined} />
+      <PortalTabs current={(current === "showings" && !showingsTab) || current === "tours" || myOffers ? "home" : current} selling={selling && !closed} showings={showingsTab} dealParam={deal.id !== deals[0]?.id ? deal.id : undefined} extraParam={asQ || undefined} />
     </div>
   );
 }
@@ -230,12 +238,9 @@ function placeOf(deal: Deal) {
 }
 
 // What only the Home tab needs. One round of questions, asked together.
-async function homeRows({ sb, deal, steps, offers, contactId, keep }: { sb: SB; deal: Deal; steps: Promise<Step[]>; offers: Promise<Offer[]>; contactId: string | null; keep: (q: string) => string }) {
+async function homeRows({ sb, deal, steps, offers, tours, contactId, keep }: { sb: SB; deal: Deal; steps: Promise<Step[]>; offers: Promise<Offer[]>; tours: Promise<Tour[]>; contactId: string | null; keep: (q: string) => string }) {
   const { closed, selling, stage, stageIdx, prepping, searching } = placeOf(deal);
   const formKind = selling ? "sell" as const : "buy" as const;
-  // Homes to see and the buyer's search belong to a search that's still on, not to a home they own.
-  const tours = closed ? Promise.resolve([]) : need(sb.from("deal_homes")
-    .select("id,address,tour_at,note,listing_key,listings(listing_key,list_price,primary_photo_url,bedrooms_total,bathrooms_total_integer,standard_status,unparsed_address,city,internet_address_display_yn)").eq("deal_id", deal.id).order("sort")).then((r) => (r ?? []) as unknown as Tour[]);
   const [tourRows, listing, near, form, copy, settings, glance, reach, vendors, vendorList, market] = await Promise.all([
     tours,
     deal.listing_key ? ownListing(sb, deal.listing_key) : null,
@@ -249,7 +254,7 @@ async function homeRows({ sb, deal, steps, offers, contactId, keep }: { sb: SB; 
     // doesn't have them yet, and then nothing new shows.
     prepping ? listingCopy(sb, deal.id) : null,
     prepping ? getMlsSettings(sb) : null,
-    !selling && !closed && stageIdx < 2 ? BuyerGlance({ sb, contactId, tours, offers }) : null,
+    !selling && !closed && stageIdx < 2 ? BuyerGlance({ sb, contactId, tours, offers, keep }) : null,
     !closed && selling ? ListingReach({ sb, dealId: deal.id }) : null,
     clientVendors(sb, deal.id),
     Vendors({ sb, dealId: deal.id, limit: 4, moreHref: keep("/deal?tab=vendors"), focus: closed ? null : stageNeed(deal.kind, stage) }),
@@ -477,14 +482,14 @@ function Home({ rows, deal, deals, steps, docs, firstName, keep, viewAs, withAs,
 
     {!!tours.length && (
       <section className="p-card c-tours" aria-labelledby="tours-h">
-        <div className="p-row"><h2 id="tours-h">Homes to see</h2><span className="p-sub">{tours.length} on your list</span></div>
+        <div className="p-row"><h2 id="tours-h">Homes to see</h2>{selling ? <span className="p-sub">{tours.length} on your list</span> : <Link className="c-more" href={keep("/deal?tab=tours")}>{tours.length > 1 ? `See all ${tours.length}` : "See the details"}</Link>}</div>
         <div className="c-tour-row">
           {tours.map((t) => {
             const l = t.listings;
             const inner = (<>
               <ListingPhoto url={l?.primary_photo_url ?? null} alt={t.address ?? "Home"} className="c-tour-img" />
               <span className="c-tour-text">
-                <b>{l?.list_price ? fmt(l.list_price) : (l ? shownAddress(l) : t.address)}</b>
+                <b>{l?.list_price ? fmt(l.list_price) : (l ? shownAddress(l) : t.address ?? (t.mls_number ? `MLS number ${t.mls_number}` : "A home on your list"))}</b>
                 <span className="p-sub">{[l && shownAddress(l), l?.bedrooms_total && `${l.bedrooms_total} bd`, l?.bathrooms_total_integer && `${l.bathrooms_total_integer} ba`].filter(Boolean).join(" · ")}</span>
                 {t.tour_at && <span className="c-tour-when">Tour {showCentral(t.tour_at)}</span>}
               </span>

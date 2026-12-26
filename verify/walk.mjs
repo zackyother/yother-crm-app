@@ -16,8 +16,8 @@ const DOC = (x) => `30000000-0000-4000-8000-0000000000${x}`;
 // Every screen, by who opens it. Add new screens here; the run fails if a page folder isn't covered.
 const CLIENT = {
   Ann: ["/deal", "/deal?tab=offers", "/deal?tab=showings", "/deal?tab=docs", "/deal?tab=market", "/deal?tab=vendors", `/deal/questionnaire?deal=${D("0a")}`, `/deal/description?deal=${D("0a")}`, `/deal/approve?deal=${D("0a")}`, "/homes", "/homes/SAMPLE-1002", "/homes/SAMPLE-WITHHELD", "/answers"],
-  Ben: ["/deal", "/deal?tab=docs", "/homes", "/homes/snap"],
-  Cam: ["/deal", `/deal?deal=${D("c2")}`, `/deal/questionnaire?deal=${D("c2")}`],
+  Ben: ["/deal", "/deal?tab=docs", "/deal?tab=tours", "/deal?tab=offers", "/homes", "/homes/snap"],
+  Cam: ["/deal", `/deal?deal=${D("c2")}`, `/deal?tab=tours&deal=${D("c2")}`, `/deal?tab=offers&deal=${D("c2")}`, `/deal/questionnaire?deal=${D("c2")}`],
   Dee: ["/deal", "/deal?tab=market", "/homes", "/answers", "/welcome"],
 };
 const AGENT = ["/console", "/console/activity", "/console/assistant", "/console/backups", "/console/buyers", "/console/contacts", "/console/contacts?q=ann", "/console/deals", `/console/deals?open=${D("0a")}`, "/console/listings", "/console/market", "/console/messages", "/console/mls", "/console/reports", "/console/vendors", "/deal?as=10000000-0000-4000-8000-00000000000a", "/homes"];
