@@ -4,9 +4,9 @@ import { TrackView } from "@/components/track";
 import type { CopyPage } from "./listing-copy-data";
 import { COPY } from "@/lib/listing-copy";
 
-// The shell both listing screens share: back arrow, whose page it is, title, and the agent's
+// The shell the listing screens and the price report share: back arrow, whose page it is, title, and the agent's
 // "read only" strip. Same look as the questionnaire pages.
-export function CopyShell({ p, theme, title, sub, children }: { p: CopyPage; theme?: string; title: string; sub: string; children: React.ReactNode }) {
+export function CopyShell({ p, theme, title, sub, children }: { p: Pick<CopyPage, "agent" | "as" | "back" | "firstName"> & { deal: { id: string } }; theme?: string; title: string; sub: string; children: React.ReactNode }) {
   return (
     <div className="p-shell q-shell" data-theme={theme === "dark" || theme === "light" ? theme : undefined}>
       {!p.agent && <TrackView action="home" deal={p.deal.id} />}

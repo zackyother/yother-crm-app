@@ -16,6 +16,7 @@ const DOC = (x) => `30000000-0000-4000-8000-0000000000${x}`;
 // Every screen, by who opens it. Add new screens here; the run fails if a page folder isn't covered.
 const CLIENT = {
   Ann: ["/deal", "/deal?tab=offers", "/deal?tab=showings", "/deal?tab=docs", "/deal?tab=market", "/deal?tab=vendors", `/deal/questionnaire?deal=${D("0a")}`, `/deal/description?deal=${D("0a")}`, `/deal/approve?deal=${D("0a")}`, "/homes", "/homes/SAMPLE-1002", "/homes/SAMPLE-WITHHELD", "/answers"],
+  Al: [`/deal?deal=${D("0e")}`, `/deal/price?deal=${D("0e")}`, `/deal/description?deal=${D("0e")}`, `/deal/approve?deal=${D("0e")}`],   // a sale that isn't listed yet
   Ben: ["/deal", "/deal?tab=docs", "/deal?tab=tours", "/deal?tab=offers", "/homes", "/homes/snap"],
   Cam: ["/deal", `/deal?deal=${D("c2")}`, `/deal?tab=tours&deal=${D("c2")}`, `/deal?tab=offers&deal=${D("c2")}`, `/deal/questionnaire?deal=${D("c2")}`],
   Dee: ["/deal", "/deal?tab=market", "/homes", "/answers", "/welcome"],
@@ -101,7 +102,8 @@ export async function walk({ base, supabase, quick = false, workers = 3 }) {
     for (const [name, paths] of Object.entries(CLIENT)) jobs.push(async () => {
       const ctx = await person(size); try { await signIn(ctx, name); check(`${name}, ${size}: can sign in`, true); } catch (e) { check(`${name}, ${size}: can sign in`, false, e.message); await ctx.close(); return; }
       for (const p of paths) await look(ctx, name, size, p, PEOPLE[name].may);
-      if (size === "phone") later.push(async () => { await pry(ctx, name); await ctx.close(); }); else await ctx.close();
+      // Al shares Ann's deal, so what she may open isn't someone else's to him.
+      if (size === "phone" && name !== "Al") later.push(async () => { await pry(ctx, name); await ctx.close(); }); else await ctx.close();
     });
     jobs.push(async () => { const ctx = await person(size); await signIn(ctx, "Zack"); for (const p of AGENT) await look(ctx, "Zack", size, p, null); await ctx.close(); });
     jobs.push(async () => { const ctx = await person(size); for (const p of VISITOR) await look(ctx, "Visitor", size, p, []); if (size === "phone") later.push(async () => { await pry(ctx, "Visitor"); await ctx.close(); }); else await ctx.close(); });

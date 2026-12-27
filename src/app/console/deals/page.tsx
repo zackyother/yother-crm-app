@@ -5,6 +5,8 @@ import { DealDocuments, type DealDoc } from "./deal-documents";
 import { FormAnswers, type FormRow } from "./form-answers";
 import { InviteButton } from "./invite-button";
 import { ListingCopyPanel } from "./listing-copy-panel";
+import { PriceReportPanel, type RecentSale } from "./price-report-panel";
+import { readPriceReport } from "@/lib/price-report";
 import { cleanAnswers } from "@/lib/forms";
 import { readCopy, starterFrom } from "@/lib/listing-copy";
 import { SignupLink } from "./signup-link";
@@ -29,7 +31,7 @@ type Deal = {
   deal_homes: { id: string; address: string | null; mls_number: string | null; listing_key: string | null; tour_at: string | null; note: string | null; sort: number }[];
   deal_clients: { contact_id: string; contacts: { name: string; household: string | null; phone: string | null } | null }[];
   deal_steps: Step[]; offers: Offer[]; deal_documents: DealDoc[];
-  listing_copy?: unknown; show_showings?: boolean; show_reach?: boolean; listing_stats?: ReachRow[]; deal_vendors?: { vendor_id: string }[]; deal_vendor_hides?: { vendor_id: string }[];
+  listing_copy?: unknown; price_report?: unknown; show_showings?: boolean; show_reach?: boolean; listing_stats?: ReachRow[]; deal_vendors?: { vendor_id: string }[]; deal_vendor_hides?: { vendor_id: string }[];
 };
 
 const x0 = (m: { name: string }[]) => m[0]?.name ?? "";
@@ -66,7 +68,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
       .in("status", show === "closed" ? ["closed", "cancelled"] : ["active"])
       .order("created_at", { ascending: false }),
     everyRow<{ id: string; name: string }>(() => sb.from("contacts").select("id,name").in("type", ["Buyer", "Seller"]).order("name").order("id")),
-    everyRow<{ area: string }>(() => sb.from("area_sales").select("area").order("id")),
+    everyRow<RecentSale & { area: string }>(() => sb.from("area_sales").select("id,area,street,beds,baths,sqft,sold_price,sold_on").order("id")),
     sb.from("deal_links").select("sell_deal_id, buy_deal_id"),
     sb.from("client_invites").select("deal_id, contact_id, status, created_at, detail").order("created_at", { ascending: false }).limit(500),
     sb.from("deals").select("id, kind, address, stage, stage_names, status, deal_clients(contacts(name)), deal_steps(label, due_at), closing_on"),
@@ -201,6 +203,14 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
             {d.status !== "cancelled" && <InviteButton dealId={d.id} count={d.deal_clients.length} last={lastInvites(d)} />}
 
             {!noForms && (formOf(d) || formOpen(d)) && <FormAnswers dealId={d.id} kind={d.kind === "buy" ? "buy" : "sell"} row={formOf(d)} />}
+
+            {/* Only once this database has it (migration 0038): while a sale is getting ready, and after as a record of what they picked. */}
+            {d.kind === "sell" && d.price_report !== undefined && (() => {
+              const report = readPriceReport(d.price_report);
+              // The newest sales in this deal's area, to add with one tap.
+              const recent = saleAreas.filter((s) => s.area === d.market_area).sort((a, b) => (b.sold_on ?? "").localeCompare(a.sold_on ?? "")).slice(0, 20);
+              return (formOpen(d) || !!report.report) && <PriceReportPanel key={`p${report.report?.at ?? "new"}${report.pick?.at ?? ""}`} dealId={d.id} report={report} price={d.price == null ? null : Number(d.price)} sales={formOpen(d) ? recent : []} open={formOpen(d)} />;
+            })()}
 
             {/* Only once this database has it (migration 0035): while a sale is getting ready, and after as a record of what they approved. */}
             {d.kind === "sell" && d.listing_copy !== undefined && (formOpen(d) || !!readCopy(d.listing_copy).agent) && (

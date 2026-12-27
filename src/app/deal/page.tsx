@@ -19,8 +19,10 @@ import { Showings, ShowingsCard } from "./showings";
 import { sellerShowings, showingsInBar, type SellerShowings } from "@/lib/showings";
 import { MyOffers, TOUR_FIELDS, Tours, type Tour } from "./buying";
 import { OFFERS, TOURS } from "@/lib/buying-wording";
-import { BuyerGlance, CopyCard, LaunchPlan, TOLD_ZACK } from "./stage-cards";
+import { BuyerGlance, CopyCard, LaunchPlan, PLAN_MATCH, PriceCard, TOLD_ZACK } from "./stage-cards";
 import { listingCopy } from "./listing-copy-data";
+import { priceReport } from "./price-report-data";
+import { toursInBar } from "@/lib/buying";
 import { getMlsSettings, homesLoaded, shownAddress } from "@/lib/mls";
 import { say, who } from "@/lib/snap-wording";
 import { FormCard, formState } from "./form-card";
@@ -154,13 +156,13 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   const allOffers = rowsIf<Offer>(plain === "offers" || (!plain && !selling) || forAsk, (myOffers ? everyOffer : everyOffer.neq("status", "declined")).order("price", { ascending: false }));
   const offers = myOffers ? allOffers.then((rows) => rows.filter((o) => o.status !== "declined")) : allOffers;
   // Homes to see belong to a search that's still on, not to a home they own.
-  const tours = rowsIf<Tour>(!closed && (!plain || plain === "tours" || myOffers), sb.from("deal_homes").select(TOUR_FIELDS).eq("deal_id", deal.id).order("sort"));
+  const tours = rowsIf<Tour>(!closed && (buying || !plain), sb.from("deal_homes").select(TOUR_FIELDS).eq("deal_id", deal.id).order("sort"));
   const docs = rowsIf<Doc>(!plain || forAsk, sb.from("deal_documents").select("id,label,category,uploaded_at").eq("deal_id", deal.id).eq("visible_to_client", true).eq("status", "ready").order("uploaded_at", { ascending: false }));
   // Showings (Zack, Dec 24). The tab has a place in the bar while the home is on the market; after
   // that a card on Home still leads to it.
   const shown = selling && !closed ? sellerShowings(sb, deal.id) : Promise.resolve(null);
   const home = () => homeRows({ sb, deal, steps, offers, tours, contactId: viewAs ? viewAs.id : me?.contact_id ?? null, keep });
-  const [stepRows, offerRows, docRows, showings, , homeFirst, tabBody] = await Promise.all([
+  const [stepRows, offerRows, docRows, showings, tourRows, homeFirst, tabBody] = await Promise.all([
     steps, offers, docs, shown, tours,
     !plain && tab !== "showings" ? home() : null,
     plain === "docs" ? Documents({ sb, first: deal.id, onlyDeals: viewAs ? deals.map((d) => d.id) : undefined })
@@ -171,6 +173,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
       : null,
   ]);
   const showingsTab = showingsInBar(deal, showings);
+  const toursTab = toursInBar(deal, tourRows.length);
   const hasShowings = showingsTab || (!!showings && showings.past.length + showings.next.length > 0);
   const current = plain ?? (tab === "showings" && hasShowings ? "showings" : "home");
   const [helper, rows] = await Promise.all([
@@ -205,7 +208,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
         {current === "vendors" && !tabBody && <section className="p-card c-empty-sm"><span className="c-empty-ic"><Icon d={ICON.phone} size={22} /></span><h2>Coming soon</h2><p className="p-sub">Zack&rsquo;s go-to lenders, inspectors and movers will show up here.</p></section>}
       </main>
       {helper && current !== "home" && <Assistant info={helper} />}
-      <PortalTabs current={(current === "showings" && !showingsTab) || current === "tours" || myOffers ? "home" : current} selling={selling && !closed} showings={showingsTab} dealParam={deal.id !== deals[0]?.id ? deal.id : undefined} extraParam={asQ || undefined} />
+      <PortalTabs current={(current === "showings" && !showingsTab) || (current === "tours" && !toursTab) || myOffers ? "home" : current} selling={selling && !closed} showings={showingsTab} tours={toursTab} dealParam={deal.id !== deals[0]?.id ? deal.id : undefined} extraParam={asQ || undefined} />
     </div>
   );
 }
@@ -241,7 +244,7 @@ function placeOf(deal: Deal) {
 async function homeRows({ sb, deal, steps, offers, tours, contactId, keep }: { sb: SB; deal: Deal; steps: Promise<Step[]>; offers: Promise<Offer[]>; tours: Promise<Tour[]>; contactId: string | null; keep: (q: string) => string }) {
   const { closed, selling, stage, stageIdx, prepping, searching } = placeOf(deal);
   const formKind = selling ? "sell" as const : "buy" as const;
-  const [tourRows, listing, near, form, copy, settings, glance, reach, vendors, vendorList, market] = await Promise.all([
+  const [tourRows, listing, near, form, copy, priced, settings, glance, reach, vendors, vendorList, market] = await Promise.all([
     tours,
     deal.listing_key ? ownListing(sb, deal.listing_key) : null,
     // Homes near yours (sellers mid-deal). Hidden until there are listings to show; until then the
@@ -253,6 +256,7 @@ async function homeRows({ sb, deal, steps, offers, tours, contactId, keep }: { s
     // The listing description and the final okay, while a sale is getting ready. Null where the database
     // doesn't have them yet, and then nothing new shows.
     prepping ? listingCopy(sb, deal.id) : null,
+    prepping ? priceReport(sb, deal.id) : null,
     prepping ? getMlsSettings(sb) : null,
     !selling && !closed && stageIdx < 2 ? BuyerGlance({ sb, contactId, tours, offers, keep }) : null,
     !closed && selling ? ListingReach({ sb, dealId: deal.id }) : null,
@@ -261,12 +265,12 @@ async function homeRows({ sb, deal, steps, offers, tours, contactId, keep }: { s
     closed ? MarketSnapshot({ sb, area: deal.market_area, keep }) : null,
     steps,
   ]);
-  return { tours: tourRows, listing, near, form, formKind, copy, w: settings && who(settings), glance, reach, hasVendors: vendors.length > 0, vendorList, market };
+  return { tours: tourRows, listing, near, form, formKind, copy, priced, w: settings && who(settings), glance, reach, hasVendors: vendors.length > 0, vendorList, market };
 }
 
 function Home({ rows, deal, deals, steps, docs, firstName, keep, viewAs, withAs, showings, top }: { rows: Awaited<ReturnType<typeof homeRows>>; deal: Deal; deals: Deal[]; steps: Step[]; docs: Doc[]; firstName: string | null; keep: (q: string) => string; viewAs: boolean; withAs: (q: string) => string; showings: SellerShowings | null; top: React.ReactNode }) {
   const { closed, selling, stages, stageIdx, stage, nextStage, prepping, searching } = placeOf(deal);
-  const { tours, listing, near, form, formKind, copy, w } = rows;
+  const { tours, listing, near, form, formKind, copy, priced, w } = rows;
   const docCount = docs.length;
   const photo = listing?.primary_photo_url ?? deal.photo_url;
   // Went over it with Zack in person: he ticks his own checklist step and the card goes away.
@@ -388,8 +392,9 @@ function Home({ rows, deal, deals, steps, docs, firstName, keep, viewAs, withAs,
     {rows.market}
 
     {form && !form.sentAt && !formByZack && <FormCard kind={formKind} state={form} href={formHref} />}
+    {priced && w && <PriceCard report={priced} settled={steps.some((s) => s.done && PLAN_MATCH.price.test(s.label))} who={w} href={copyHref("/deal/price")} />}
     {copy && w && <CopyCard copy={copy} price={deal.price} who={w} href={copyHref} />}
-    {prepping && <LaunchPlan steps={steps} docs={docs} form={form} formHref={formHref} copy={copy} price={deal.price} copyHref={copyHref} />}
+    {prepping && <LaunchPlan steps={steps} docs={docs} form={form} formHref={formHref} copy={copy} report={priced} price={deal.price} copyHref={copyHref} />}
     {rows.glance}
     {form?.sentAt && <FormCard kind={formKind} state={form} href={formHref} />}
 

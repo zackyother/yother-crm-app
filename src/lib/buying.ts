@@ -39,3 +39,8 @@ const RANK: Record<string, number> = { approved: 0, countered: 1, open: 2 };
 export function sortOffers<T extends { status: string }>(rows: T[]) {
   return { live: rows.filter((o) => o.status !== "declined").sort((a, b) => (RANK[a.status] ?? 3) - (RANK[b.status] ?? 3)), past: rows.filter((o) => o.status === "declined") };
 }
+
+// Tours has a place in a buyer's bottom bar while they're still looking and there's at least one home
+// on their list. Under contract the bar goes back to the usual four.
+export const toursInBar = (d: { kind: string; status: string; stage: number } | null | undefined, homes: number) =>
+  !!d && d.kind === "buy" && d.status === "active" && d.stage < 3 && homes > 0;

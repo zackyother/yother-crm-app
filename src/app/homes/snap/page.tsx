@@ -7,6 +7,7 @@ import { SNAP, who } from "@/lib/snap-wording";
 import { IdxFooter } from "@/components/idx";
 import { PortalTabs } from "@/components/portal-tabs";
 import { TrackView } from "@/components/track";
+import { toursDeal } from "@/lib/tours-tab";
 import { PRETEND } from "./practice";
 import Snap, { type KeptPicture } from "./snap";
 
@@ -18,12 +19,13 @@ export default async function SnapPage({ searchParams }: { searchParams: Promise
   const { theme } = await searchParams;
   if (!(await signInCookie())) redirect("/login?next=/homes/snap");
   const sb = await supabaseServer();
-  const [{ user, me: profile }, settings, inventory, { count: samples }, { data: all }] = await Promise.all([
+  const [{ user, me: profile }, settings, inventory, { count: samples }, { data: all }, toursFor] = await Promise.all([
     signedIn(),
     getMlsSettings(sb),
     homesLoaded(sb),
     sb.from("listings").select("listing_key", { count: "exact", head: true }).eq("source", "sample"),
     sb.from("deals").select("kind,status").in("status", ["active", "closed"]).limit(5),
+    toursDeal(sb),
   ]);
   if (!user) redirect("/login?next=/homes/snap");
   if (!inventory) redirect("/homes");          // no homes in the search yet (live site before the feed)
@@ -39,7 +41,7 @@ export default async function SnapPage({ searchParams }: { searchParams: Promise
       <Snap who={who(settings)} settings={{ agent_name: settings.agent_name, brokerage_name: settings.brokerage_name }} deals={deals} pictures={(pictures ?? []) as KeptPicture[]}
         canSend={!!contactId} isAgent={isAgent} pretend={isStaging() ? PRETEND : null}
         idxFooter={<IdxFooter settings={settings} sampleOnly={samples === inventory} />} />
-      <PortalTabs current="homes" selling={!!all?.some((d) => d.kind === "sell" && d.status === "active")} hasDeal={!!all?.length} />
+      <PortalTabs current="homes" selling={!!all?.some((d) => d.kind === "sell" && d.status === "active")} tours={!isAgent && toursFor} hasDeal={!!all?.length} />
     </div>
   );
 }

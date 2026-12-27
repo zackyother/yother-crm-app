@@ -9,6 +9,7 @@ import { IdxFooter } from "@/components/idx";
 import { dashboardName } from "@/app/deal/card-bits";
 import { PortalTabs } from "@/components/portal-tabs";
 import { TrackView } from "@/components/track";
+import { toursDeal } from "@/lib/tours-tab";
 import { assistantInfo } from "@/lib/assistant/info";
 import { loadSettings } from "@/lib/assistant/settings";
 import HomeSearch from "./search";
@@ -29,7 +30,7 @@ export default async function Homes({ searchParams }: { searchParams: Promise<SP
   // Everything the screen needs besides the homes themselves, asked for at once. A client's sign-in
   // reads only their own hearts and searches, so these don't have to wait to learn who they are. Zack's
   // reads everyone's, and his own look uses none of them.
-  const [who, settings, { data: deals }, { data: allPicks }, { data: allSearches }, { data: states }, { data: firstName }, inventory] = await Promise.all([
+  const [who, settings, { data: deals }, { data: allPicks }, { data: allSearches }, { data: states }, { data: firstName }, inventory, toursFor] = await Promise.all([
     signedIn(),
     getMlsSettings(sb),
     sb.from("deals").select("id,kind,status,market_area,address").in("status", ["active", "closed"]).order("status").limit(5),
@@ -38,6 +39,7 @@ export default async function Homes({ searchParams }: { searchParams: Promise<SP
     sb.from("home_search_state").select("criteria, view, contact_id"),
     sb.rpc("my_first_name"),
     homesLoaded(sb),
+    toursDeal(sb),
     loadSettings(sb),
   ]);
   const { user } = who;
@@ -105,7 +107,7 @@ export default async function Homes({ searchParams }: { searchParams: Promise<SP
         inventoryEmpty={!inventory}
         sampleOnly={sampleOnly}
         idxFooter={<IdxFooter settings={settings} sampleOnly={sampleOnly} />}
-        tabs={<><PortalTabs current="homes" selling={selling} hasDeal={hasDeal} />{!isAgent && <TrackView action="homes" />}</>}
+        tabs={<><PortalTabs current="homes" selling={selling} tours={!isAgent && toursFor} hasDeal={hasDeal} />{!isAgent && <TrackView action="homes" />}</>}
         theme={theme}
         assistant={assistant}
       />

@@ -3,6 +3,7 @@ import { must, signedIn, signInCookie, supabaseServer } from "@/lib/supabase-ser
 import { PortalTabs } from "@/components/portal-tabs";
 import { sellerShowings, showingsInBar } from "@/lib/showings";
 import { TrackView } from "@/components/track";
+import { toursDeal } from "@/lib/tours-tab";
 import { Assistant } from "@/components/assistant";
 import { assistantInfo } from "@/lib/assistant/info";
 import { canWork, loadSettings } from "@/lib/assistant/settings";
@@ -23,10 +24,11 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
   if (!(await signInCookie())) redirect(signInUrl);
   const sb = await supabaseServer();
 
-  const [{ user, me }, dealRows, { data: firstName }] = await Promise.all([
+  const [{ user, me }, dealRows, { data: firstName }, toursFor] = await Promise.all([
     signedIn(),
     sb.from("deals").select("id,kind,status,stage,mls_number,price,closing_on,is_land,next_deadline_at,next_deadline_label").in("status", ["active", "closed"]).limit(5),
     sb.rpc("my_first_name"),
+    toursDeal(sb),
     loadSettings(sb), canWork() ? homesLoaded(sb) : null,
   ]);
   if (!user) redirect(signInUrl);
@@ -58,7 +60,7 @@ export default async function AnswersPage({ searchParams }: { searchParams: Prom
       initialQuery={(sp.q ?? "").slice(0, 80)}
       theme={theme}
       firstName={(firstName as string | null) ?? null}
-      tabs={<><PortalTabs current="answers" selling={selling} showings={showings} hasDeal={!!deals?.length} /><TrackView action="answers" />{helper && <Assistant info={helper} />}</>}
+      tabs={<><PortalTabs current="answers" selling={selling} showings={showings} tours={me?.role !== "agent" && toursFor} hasDeal={!!deals?.length} /><TrackView action="answers" />{helper && <Assistant info={helper} />}</>}
     />
   );
 }

@@ -4,6 +4,7 @@ import { countHomes, countNewSince, criteriaFromSaved, criteriaToQuery, homesLoa
 import { Icon, ICON, tileParts, ZACK_SMS } from "./card-bits";
 import type { FormState } from "./form-card";
 import { COPY, listingApproved, listingReady, type ListingCopy } from "@/lib/listing-copy";
+import { PRICE, priceIsSet, type PriceReport } from "@/lib/price-report";
 import { say, type Who } from "@/lib/snap-wording";
 import { sortOffers } from "@/lib/buying";
 import { OFFER_STATE } from "@/lib/buying-wording";
@@ -91,7 +92,8 @@ export async function BuyerGlance({ sb, contactId, tours: seeing, offers: made, 
 // Seller's launch plan (prototype "home" before the listing is live): the steps between signing
 // and going live on ValleyMLS. A step is ticked only when Zack's own checklist on this deal shows
 // it done (or, for the agreement, when the signed listing agreement is in the client's documents,
-// for "tell Zack about your home", when they sent the questionnaire, and for the two approvals,
+// for "tell Zack about your home", when they sent the questionnaire, for the price, when they picked
+// one from their report and it's the price on the deal, and for the two approvals,
 // when they approved it on their page),
 // so nothing is ticked on a guess. "Goes live after you approve it": clients approve everything.
 export const TOLD_ZACK = /questionnaire|about (your|the) home|property info|seller('s)? disclosure/i;
@@ -105,20 +107,20 @@ const PLAN: { label: string; match: RegExp }[] = [
   { label: "You approve the listing", match: /approve.*listing|listing.*approv|final review/i },
 ];
 
-export function LaunchPlan({ steps, docs, form, formHref, copy = null, price = null, copyHref }: { steps: { label: string; due_at: string | null; done: boolean }[]; docs: { label: string | null }[]; form: FormState | null; formHref: string; copy?: ListingCopy | null; price?: number | null; copyHref: (path: string) => string }) {
+export function LaunchPlan({ steps, docs, form, formHref, copy = null, report = null, price = null, copyHref }: { steps: { label: string; due_at: string | null; done: boolean }[]; docs: { label: string | null }[]; form: FormState | null; formHref: string; copy?: ListingCopy | null; report?: PriceReport | null; price?: number | null; copyHref: (path: string) => string }) {
   const rows = PLAN.map((p, i) => {
     const step = steps.find((s) => p.match.test(s.label));
     const doc = i === 0 && docs.some((d) => p.match.test(d.label ?? ""));
     // Sending the property questionnaire is what "tell Zack about your home" means.
     const sent = i === 1 && !!form?.sentAt;
     // Approved on their own page. While that record is here it decides these two, so a change or a new price unticks them.
-    const okay = i === 4 ? !!copy?.approved : i === 5 ? copy && listingApproved(copy, price) : false;
+    const okay = i === 2 ? priceIsSet(report, price) : i === 4 ? !!copy?.approved : i === 5 ? copy && listingApproved(copy, price) : false;
     const waiting = (i === 4 && !!copy?.agent && !copy.approved) || (i === 5 && !!copy?.ask && !okay);
     return { label: p.label, done: !waiting && (!!step?.done || doc || sent || !!okay), due: !step?.done && step?.due_at ? step.due_at : null };
   });
   rows.push({ label: "Zack puts it live on ValleyMLS", done: false, due: null });
   const next = rows.findIndex((r) => !r.done);
-  const href = (i: number) => (i === 1 && form && !rows[1].done ? formHref : i === 4 && copy ? copyHref("/deal/description") : i === 5 && copy?.approved ? copyHref("/deal/approve") : null);
+  const href = (i: number) => (i === 1 && form && !rows[1].done ? formHref : i === 2 && report?.report ? copyHref("/deal/price") : i === 4 && copy ? copyHref("/deal/description") : i === 5 && copy?.approved ? copyHref("/deal/approve") : null);
 
   return (<>
     <section className="p-card lp-card" aria-labelledby="lp-h">
@@ -137,6 +139,22 @@ export function LaunchPlan({ steps, docs, form, formHref, copy = null, price = n
     </section>
     <p className="p-note lp-note"><Icon d={ICON.clock} size={16} /> <span>Your showings, online views and offers show up here once Zack puts your listing on ValleyMLS. Nothing goes live until you approve it.</span></p>
   </>);
+}
+
+// "Your next step" when a price report is in and they haven't picked a price. It goes away once they
+// pick, once they ask for an updated report (then the agent is up), or when the agent ticks the
+// pricing step on the checklist because they settled it in person. The launch plan still links to it.
+export function PriceCard({ report, settled, who, href }: { report: PriceReport; settled: boolean; who: Who; href: string }) {
+  if (!report.report || report.pick || report.ask || settled) return null;
+  return (
+    <section className="p-card fc-card" aria-labelledby="pc-h">
+      <div className="fc-top">
+        <span className="c-journey-ic"><Icon d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></span>
+        <div><span className="c-kicker">Your next step</span><h2 id="pc-h">{PRICE.card}</h2><span className="p-sub">{say(PRICE.cardSub, who)}</span></div>
+      </div>
+      <Link className="p-btn fc-go" href={href}>{PRICE.cardGo}</Link>
+    </section>
+  );
 }
 
 // "Your next step" while getting ready: a description to approve, then the whole listing. Shown only

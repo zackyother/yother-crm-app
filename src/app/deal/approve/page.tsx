@@ -4,6 +4,8 @@ import { say } from "@/lib/snap-wording";
 import { ListingPhoto } from "@/components/idx";
 import { HomeArt, Icon, ICON, LandArt, splitAddress } from "../card-bits";
 import { openCopyPage } from "../listing-copy-data";
+import { priceReport } from "../price-report-data";
+import { priceIsSet } from "@/lib/price-report";
 import { CopyShell } from "../copy-head";
 import { PLAN_MATCH } from "../stage-cards";
 import { ApproveButton } from "./approve-button";
@@ -17,7 +19,7 @@ const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZon
 export default async function Approve({ searchParams }: { searchParams: Promise<{ deal?: string; as?: string; theme?: string }> }) {
   const sp = await searchParams;
   const p = await openCopyPage(sp);
-  const { data: steps } = await p.sb.from("deal_steps").select("label,done").eq("deal_id", p.deal.id);
+  const [{ data: steps }, report] = await Promise.all([p.sb.from("deal_steps").select("label,done").eq("deal_id", p.deal.id), priceReport(p.sb, p.deal.id)]);
   const ticked = (re: RegExp) => (steps ?? []).some((s) => s.done && re.test(s.label));
   const S = (l: string, more?: Record<string, string>) => say(l, p.w, more);
   const price = p.deal.price == null ? null : Number(p.deal.price);
@@ -26,7 +28,7 @@ export default async function Approve({ searchParams }: { searchParams: Promise<
   const land = !!p.deal.is_land;
   const rows: { label: string; done: boolean; href?: string; word?: string }[] = [
     { label: "Property questionnaire", done: p.formSent || ticked(PLAN_MATCH.told), href: p.link("/deal/questionnaire") },
-    { label: "List price", done: price != null && (ready || ok || ticked(PLAN_MATCH.price)), word: price != null ? fmt(price) : undefined },
+    { label: "List price", done: price != null && (ready || ok || ticked(PLAN_MATCH.price) || priceIsSet(report, price)), href: report?.report ? p.link("/deal/price") : undefined, word: price != null ? fmt(price) : undefined },
     { label: "Photos", done: !!p.deal.photo_url || ticked(PLAN_MATCH.photos) },
     { label: "Listing description", done: !!p.copy.approved, href: p.link("/deal/description"), word: p.copy.approved ? "Approved" : p.copy.agent ? "Ready for you" : undefined },
   ];

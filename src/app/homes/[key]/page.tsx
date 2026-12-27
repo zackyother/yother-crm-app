@@ -4,6 +4,7 @@ import { getMlsSettings, LISTING_CARD_COLUMNS, listingCards, shownAddress, type 
 import { IdxFooter, ListingCredit, SampleBadge, StatusBadge } from "@/components/idx";
 import { PortalTabs } from "@/components/portal-tabs";
 import { TrackView } from "@/components/track";
+import { toursDeal } from "@/lib/tours-tab";
 import { Assistant } from "@/components/assistant";
 import { assistantInfo } from "@/lib/assistant/info";
 import { loadSettings } from "@/lib/assistant/settings";
@@ -30,7 +31,7 @@ export default async function HomeDetail({ params, searchParams }: { params: Pro
 
   // A client's sign-in reads only their own hearts and pictures, so these don't have to wait to learn
   // who they are; Zack's reads everyone's, and his own look uses none of them.
-  const [{ user, me: profile }, l, { data: media }, { data: opens }, settings, { data: deals }, { data: reactions }, { data: pictures }] = await Promise.all([
+  const [{ user, me: profile }, l, { data: media }, { data: opens }, settings, { data: deals }, { data: reactions }, { data: pictures }, toursFor] = await Promise.all([
     signedIn(),
     need(sb.from("listings").select(DETAIL_COLUMNS).eq("listing_key", key).maybeSingle()).then((r) => r as unknown as Listing | null),
     sb.from("listing_media").select("media_url, short_description").eq("listing_key", key).order("sort").limit(60),
@@ -39,6 +40,7 @@ export default async function HomeDetail({ params, searchParams }: { params: Pro
     sb.from("deals").select("kind,status").in("status", ["active", "closed"]).order("status").limit(5),
     sb.from("listing_reactions").select("listing_key, reaction, contact_id"),
     sb.from("home_pictures").select("id, contact_id").eq("listing_key", key),
+    toursDeal(sb),
     loadSettings(sb),
   ]);
   if (!user) redirect(signInUrl);
@@ -153,7 +155,7 @@ export default async function HomeDetail({ params, searchParams }: { params: Pro
           <IdxFooter settings={settings} sampleOnly={l.source === "sample"} />
         </main>
       </div>
-      <PortalTabs current="homes" selling={!!deals?.some((d) => d.kind === "sell" && d.status === "active")} hasDeal={!!deals?.length} />
+      <PortalTabs current="homes" selling={!!deals?.some((d) => d.kind === "sell" && d.status === "active")} tours={canReact && toursFor} hasDeal={!!deals?.length} />
     </div>
   );
 }

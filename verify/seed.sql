@@ -81,6 +81,17 @@ insert into saved_searches (contact_id, name, criteria) values ('10000000-0000-4
 insert into home_search_state (contact_id, criteria) values ('10000000-0000-4000-8000-00000000000b','{"area":"Madison"}');
 insert into listing_reactions (contact_id, listing_key, reaction, note) values ('10000000-0000-4000-8000-00000000000b','SAMPLE-1003','like','ZQ-BEN heart'),('10000000-0000-4000-8000-00000000000b','SAMPLE-WITHHELD','like','ZQ-BEN heart two'),('10000000-0000-4000-8000-00000000000a','SAMPLE-1004','like','ZQ-ANN heart');
 insert into client_forms (deal_id, kind, answers) values ('20000000-0000-4000-8000-00000000000a','sell','{"other":"ZQ-ANN roof leak"}'),('20000000-0000-4000-8000-0000000000c2','buy','{"other":"ZQ-CAM wish"}');
+-- Al alone has a sale that isn't listed yet, so the getting-ready screens open for real (Ann's sale is
+-- past them). Only where this copy of the code has the listing description (0035) and price report (0038).
+insert into deals (id, kind, address, price, stage, status, market_area) values ('20000000-0000-4000-8000-00000000000e','sell','31 Prep Sample Way, Madison, AL 35758',399000,1,'active','Madison');
+insert into deal_clients (deal_id, contact_id) values ('20000000-0000-4000-8000-00000000000e','10000000-0000-4000-8000-00000000001a');
+do $$ begin
+if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'deals' and column_name = 'listing_copy') then
+update deals set listing_copy = '{"agent":{"at":"2026-12-01T15:00:00+00:00","text":"ZQ-AL description","tips":[{"note":"Mention the garage","words":"Two-car garage.","swap":""}]}}' where id = '20000000-0000-4000-8000-00000000000e';
+end if;
+if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'deals' and column_name = 'price_report') then
+update deals set price_report = '{"report":{"at":"2026-12-01T15:00:00+00:00","low":1289000,"high":1409000,"note":"ZQ-AL why this range","sold":[{"place":"4417 Southeast Long Sample Orchard Crossing Boulevard","details":"4 bd · 2.5 ba · 2,380 sq ft","price":1396500,"on":"2026-11"},{"place":"0.7 miles away","details":"","price":405000,"on":""}],"options":[{"price":1289000,"costs":91000},{"price":1349000,"costs":95000},{"price":1409000,"costs":null}]}}' where id = '20000000-0000-4000-8000-00000000000e';
+end if; end $$;
 -- Only where this copy of the code has pictures (0034).
 do $$ begin if to_regclass('public.home_pictures') is not null then
 insert into home_pictures (contact_id, listing_key, storage_path) values ('10000000-0000-4000-8000-00000000000b','SAMPLE-1003','10000000-0000-4000-8000-00000000000b/50000000-0000-4000-8000-00000000000b.jpg');
