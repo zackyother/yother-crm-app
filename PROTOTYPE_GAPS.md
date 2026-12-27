@@ -64,17 +64,30 @@ AI chat box: on the test site since Dec 24 (HANDOFF, "Page assistant"). Separate
   Console > Deals: a purchase now has "Their offers" (before, only a sale did). No migration.
   Changed from the prototype on purpose: "Scheduled" and not "Confirmed" (we only know a time was typed);
   a counter says Zack will go over the terms, since a counter's numbers aren't kept; no Accept, Counter
-  or Walk away buttons (that's a decision for a call and Dotloop); no Tours or Offers in the bottom bar yet.
+  or Walk away buttons (that's a decision for a call and Dotloop).
   Sample: Jordan's "Next home" (supabase/seed/staging_buying_sample.sql).
 
+- 2026-12-27: Price report (prototype pricing): /deal/price, for a sale in its first step that isn't on the
+  MLS. Zack's range, the sales behind it, his note, and up to three prices to pick from, with an estimated
+  net where he put the costs in. They send one price, can change it, or ask for an updated report; each puts
+  a line on Today. "Your next step" card on Home until they pick, and the launch plan links to it and ticks
+  "You and Zack set the price" once their pick is the price on the deal. Console > Deals has Zack's side
+  (recent sales add with one tap, "Set the price to $X" uses their pick). Nothing is texted.
+  Migration 0038_price_report, staging only; without it nothing new shows. Changed from the prototype on
+  purpose: one total for costs in dollars, typed by Zack (the prototype shows a listing fee and 1.5%); full
+  prices and not "$389K"; a line saying it isn't an appraisal; a pick never changes the deal by itself.
+  Sample: 88 Sample Prep Way (supabase/seed/staging_price_report_sample.sql).
+- 2026-12-27: Tours in a buyer's bottom bar (prototype buyer tabs) while they're looking and have a home on
+  their list, on every client screen. Someone who's also selling keeps the seller's bar on the Homes and
+  Answers screens (six tabs wouldn't fit). Offers stays on Home, for the same reason.
+
 ## Next up (no decision needed)
-1. Price report screen from Zack's range plus sales he enters (prototype pricing).
-2. Tours in a buyer's bottom bar while they're looking (prototype has Home, Search, Tours, Offers). The bar
-   is shared with the Homes screens, so they'd need to know about tours too.
+1. Look at the four unseen screens in a browser before adding many more (description, approve, Tours and
+   offers, price report), and run verify/run.mjs.
+2. Seller live-listing tiles (showings, offers, online views) on Home: showings and offers are there now,
+   views come from the listing reach import.
 3. The offer builder (boffer) overlaps "Start an offer" from Snap a home, which leaves price out on
    purpose: settle that with Zack first.
-4. Seller live-listing tiles (online views, saves, showings, offers) and "What buyers are saying":
-   views/saves need a data source (listing reach import covers part of it).
 
 ## Needs Zack's yes (not built)
 - Property questionnaire "Condition and known issues" page: written answers about defects are kept on the

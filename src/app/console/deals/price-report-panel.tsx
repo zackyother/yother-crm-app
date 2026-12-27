@@ -49,6 +49,8 @@ export function PriceReportPanel({ dealId, report: r, price, sales, open }: { de
     new Set(prices.filter(Boolean)).size < prices.filter(Boolean).length && "Two of the prices are the same.",
     d.options.some((o, i) => o.costs.trim() && !(dollars(o.costs) && prices[i] && dollars(o.costs)! < prices[i]!)) && "Each cost needs a price beside it, and has to be a smaller number.",
     d.sold.some((s) => (s.place.trim() || s.details.trim() || s.price.trim() || s.on) && !(s.place.trim() && dollars(s.price))) && "Each sale needs a place and a sold price, or remove it.",
+    // Some computers show a plain box here in place of a month picker.
+    d.sold.some((s) => s.on.trim() && !/^20\d\d-(0[1-9]|1[0-2])$/.test(s.on.trim())) && "Type the month sold like 2026-11.",
   ].filter((x): x is string => !!x);
   const spread = threeFrom(low, high);
   const left = sales.filter((s) => s.street && s.sold_price && !d.sold.some((x) => x.place === s.street && dollars(x.price) === Math.round(Number(s.sold_price))));
@@ -103,7 +105,7 @@ export function PriceReportPanel({ dealId, report: r, price, sales, open }: { de
               <label>Which home<input value={s.place} maxLength={80} onChange={(e) => sold(i, "place", e.target.value)} placeholder="12 Main St, or 0.4 miles away" /></label>
               <label>Details<input value={s.details} maxLength={80} onChange={(e) => sold(i, "details", e.target.value)} placeholder="4 bd · 2.5 ba · 2,380 sq ft" /></label>
               <label>Sold for<input value={s.price} inputMode="numeric" maxLength={14} onChange={(e) => sold(i, "price", e.target.value)} placeholder="396,500" /></label>
-              <label>Month sold<input type="month" value={s.on} onChange={(e) => sold(i, "on", e.target.value)} /></label>
+              <label>Month sold<input type="month" placeholder="2026-11" value={s.on} onChange={(e) => sold(i, "on", e.target.value)} /></label>
               <button type="button" className="link" onClick={() => change({ sold: d.sold.filter((_, j) => j !== i) })}>Remove</button>
             </div>
           ))}

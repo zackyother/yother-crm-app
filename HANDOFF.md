@@ -312,6 +312,17 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Checks: node --experimental-strip-types scripts/check-buying.mjs. verify/walk.mjs and seed.sql cover both screens, but `verify/run.mjs` was NOT run (installs aren't allowed in unattended runs) and nobody has looked at these screens in a browser yet. Do both before going live.
 - Going live, only on Zack's yes: read the notes, then merge. Nothing to run on the database.
 
+## Dec 27 nightly catch-up: price report, and Tours in the bottom bar (test site only)
+- Price report: /deal/price (src/app/deal/price, read in price-report-data.ts). Zack's side: PriceReportPanel on Console > Deals. Rules and every client line: src/lib/price-report.ts ({agent}, {phone} from settings).
+- Migration 0038_price_report.sql: deals.price_report (one record per deal) plus save_price_report() for clients (pick one of the prices offered, or ask for an update) and send_price_report() for the agent (send, take back, use their pick). A pick has to match the newest report, and never changes deals.price: the agent sets it. Staging only. Main is safe without it (card, link and panel hide).
+- Costs are one dollar total per price, typed by Zack. No percentage is stored or shown. With no costs there's no net, only a line that he'll go over it.
+- Setting a new price after the listing was approved asks the client to approve the listing again (0035 works that way).
+- Zack's unsent numbers stay in his browser (localStorage), since clients on the deal can read the record.
+- Tours tab: toursInBar (src/lib/buying.ts) decides, toursDeal (src/lib/tours-tab.ts) finds which purchase for Homes and Answers, one more question asked alongside the others. "Before going live, read the notes" from Dec 26 matters more now, since Tours is one tap away.
+- Checks run: node --experimental-strip-types scripts/check-price-report.mjs, supabase/tests/price_report_rls.sql on staging (rolls back). Every state of the screen, card, plan, bar and panel was rendered in code with pretend data.
+- NOT done: verify/run.mjs (installs aren't allowed in unattended runs) and nobody has looked at it in a browser. verify/seed.sql has a new unlisted sale for Al so /deal/price, /deal/description and /deal/approve open for real in the walk (Ann's sale is past them and was only testing the redirect). That addition hasn't been run either.
+- Going live, only on Zack's yes: 0038 on the real database, then merge.
+
 ## Dec 24: vault inbox, two locks (LIVE, Zack: "Put the fix live")
 - Problem on the live site: anyone with a Dotloop account who knew the vault address and a property address could share a paper to the vault, and that client saw it within 15 minutes. No sign that anyone did: all 28 Dotloop emails so far carried Zack's name and matched his deals.
 - Lock 1 (dotloopProblem): only Google's own newest result proves Dotloop sent it, it's addressed to the vault, and Zack's name is on the share. Lock 2 (loopKey): papers from a Dotloop deal the vault hasn't seen wait on Today for his OK, once per Dotloop deal. Undo stays for a week.
