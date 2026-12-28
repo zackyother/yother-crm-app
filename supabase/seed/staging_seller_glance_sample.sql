@@ -1,5 +1,5 @@
 -- STAGING ONLY: numbers for the sample listing at 42 Sample Orchard Way, so "Your listing at a glance"
--- shows all four. Safe to run again: it moves the views to the last two weeks and adds nothing twice.
+-- shows all four. Safe to run again: it adds the days since the last run and nothing twice.
 insert into listing_stats (deal_id, address, stat_date, source, views, saves, origin)
 select d.id, d.address, current_date - g, s.source, s.base + (g * 7) % 13 + case when g <= 7 then s.lift else 0 end, case when s.source = 'Zillow' then 1 + g % 3 end, 'sample'
 from deals d, generate_series(1, 14) g, (values ('Zillow', 62, 14), ('Realtor.com', 31, 5), ('Homes.com', 12, 2)) s(source, base, lift)
