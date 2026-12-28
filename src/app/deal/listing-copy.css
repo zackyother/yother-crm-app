@@ -19,7 +19,7 @@
 .ld-tips li .p-sub { font-size:13px; }
 .p-shell .ld-tips button.ld-pill { flex:none; width:auto; min-height:44px; padding:0 16px; border-radius:22px; display:inline-flex; align-items:center; gap:5px; font-size:14px; border:1.5px solid var(--accent-ink); background:var(--card); color:var(--accent-ink); }
 .p-shell .ld-tips button.ld-pill:hover:not(:disabled) { background:var(--tint); }
-.p-shell .ld-tips button.ld-pill.on { opacity:1; border-color:transparent; background:rgba(30,107,69,.12); color:var(--green); }
+.p-shell .ld-tips button.ld-pill.on { opacity:1; border-color:transparent; background:color-mix(in srgb, var(--green) 14%, var(--card)); color:color-mix(in srgb, var(--green) 72%, var(--ink)); }
 .ld-ok { flex-direction:row; align-items:center; gap:14px; } .ld-ok .q-done-ic { flex:none; width:44px; height:44px; }
 .ld-ok h2 { font-size:17px; } .ld-ok .p-sub { margin:3px 0 0; font-size:13.5px; line-height:1.45; }
 .ld-read { margin:0; font-size:15px; line-height:1.55; white-space:pre-line; overflow-wrap:anywhere; }
@@ -30,7 +30,7 @@
 .ld-check li svg { color:var(--muted); } .ld-check .lp-dot svg { color:#fff; }
 .ld-check .lp-dot { margin:0; width:24px; height:24px; border-radius:12px; } .ld-check .lp-dot.is-on { background:var(--green); border-color:var(--green); }
 .ld-check-l { flex:1; min-width:0; }
-.ld-yes, .ld-todo { font-size:13.5px; font-weight:600; white-space:nowrap; } .ld-yes { color:var(--green); } .ld-todo { color:#7A400B; }
+.ld-yes, .ld-todo { font-size:13.5px; font-weight:600; white-space:nowrap; } .ld-yes { color:color-mix(in srgb, var(--green) 72%, var(--ink)); } .ld-todo { color:#7A400B; }
 .p-card.ld-preview { padding:0; gap:0; overflow:hidden; }
 .ld-photo { position:relative; aspect-ratio:16/8; background:#16324F; overflow:hidden; } .ld-img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
 .ld-preview-b { padding:14px 16px 16px; display:flex; flex-direction:column; gap:6px; }

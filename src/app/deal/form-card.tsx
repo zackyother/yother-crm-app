@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { supabaseServer } from "@/lib/supabase-server";
 import { cleanAnswers, FORM, visibleSteps, type FormKind } from "@/lib/forms";
 import { Icon, ICON } from "./card-bits";
+import { NextRow } from "./stage-cards";
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
 export type FormState = { started: boolean; sentAt: string | null; page: number; pages: number };
@@ -17,7 +18,7 @@ export async function formState(sb: SB, dealId: string, kind: FormKind): Promise
 
 // The prototype's to-do card on Home: a seller's property questionnaire while getting ready, a
 // buyer's wish list while searching. Shows how far they got, and turns into a quiet "sent" row.
-export function FormCard({ kind, state, href }: { kind: FormKind; state: FormState; href: string }) {
+export function FormCard({ kind, state, href, quiet = false }: { kind: FormKind; state: FormState; href: string; quiet?: boolean }) {
   const title = kind === "sell" ? "Tell Zack about your home" : "Tell Zack what you’re looking for";
   if (state.sentAt) {
     return (
@@ -28,6 +29,7 @@ export function FormCard({ kind, state, href }: { kind: FormKind; state: FormSta
       </Link>
     );
   }
+  if (quiet) return <NextRow icon={ICON.home} title={title} sub={state.started ? `Step ${state.page} of ${state.pages}. Your answers are saved.` : FORM[kind].sub} href={href} />;
   return (
     <section className="p-card fc-card" aria-labelledby="fc-h">
       <div className="fc-top">

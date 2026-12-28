@@ -141,15 +141,29 @@ export function LaunchPlan({ steps, docs, form, formHref, copy = null, report = 
   </>);
 }
 
+// One thing at a time: the first thing waiting on them gets the card with the button, and anything else
+// waiting is a plain row under it.
+export function NextRow({ icon, title, sub, href }: { icon: string; title: string; sub: string; href: string }) {
+  return (
+    <Link href={href} className="p-card ak-card fc-card is-also">
+      <span className="c-journey-ic"><Icon d={icon} /></span>
+      <span><b>{title}</b><span className="p-sub">{sub}</span></span>
+      <span aria-hidden="true" className="ak-card-go">›</span>
+    </Link>
+  );
+}
+const BARS = "M4 20V10M10 20V4M16 20v-7M22 20H2";
+
 // "Your next step" when a price report is in and they haven't picked a price. It goes away once they
 // pick, once they ask for an updated report (then the agent is up), or when the agent ticks the
 // pricing step on the checklist because they settled it in person. The launch plan still links to it.
-export function PriceCard({ report, settled, who, href }: { report: PriceReport; settled: boolean; who: Who; href: string }) {
-  if (!report.report || report.pick || report.ask || settled) return null;
+export const priceWaits = (report: PriceReport | null, settled: boolean) => !!report?.report && !report.pick && !report.ask && !settled;
+export function PriceCard({ who, href, quiet = false }: { who: Who; href: string; quiet?: boolean }) {
+  if (quiet) return <NextRow icon={BARS} title={PRICE.card} sub={say(PRICE.cardSub, who)} href={href} />;
   return (
     <section className="p-card fc-card" aria-labelledby="pc-h">
       <div className="fc-top">
-        <span className="c-journey-ic"><Icon d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></span>
+        <span className="c-journey-ic"><Icon d={BARS} /></span>
         <div><span className="c-kicker">Your next step</span><h2 id="pc-h">{PRICE.card}</h2><span className="p-sub">{say(PRICE.cardSub, who)}</span></div>
       </div>
       <Link className="p-btn fc-go" href={href}>{PRICE.cardGo}</Link>
@@ -159,9 +173,11 @@ export function PriceCard({ report, settled, who, href }: { report: PriceReport;
 
 // "Your next step" while getting ready: a description to approve, then the whole listing. Shown only
 // when the agent has sent something and is waiting on them.
-export function CopyCard({ copy, price, who, href }: { copy: ListingCopy; price: number | null; who: Who; href: (path: string) => string }) {
-  const go = listingReady(copy, price) && !listingApproved(copy, price);
-  if (!go && (!copy.agent || copy.approved)) return null;
+export const copyWaits = (copy: ListingCopy | null, price: number | null) =>
+  !copy ? null : listingReady(copy, price) && !listingApproved(copy, price) ? "listing" as const : copy.agent && !copy.approved ? "words" as const : null;
+export function CopyCard({ waits, who, href, quiet = false }: { waits: "listing" | "words"; who: Who; href: (path: string) => string; quiet?: boolean }) {
+  const go = waits === "listing";
+  if (quiet) return <NextRow icon={go ? ICON.home : ICON.file} title={say(go ? COPY.cardGo : COPY.cardDesc, who)} sub={say(go ? COPY.cardGoSub : COPY.cardDescSub, who)} href={href(go ? "/deal/approve" : "/deal/description")} />;
   return (
     <section className="p-card fc-card" aria-labelledby="cc-h">
       <div className="fc-top">

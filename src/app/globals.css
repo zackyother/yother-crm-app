@@ -147,7 +147,7 @@ button.chip:hover:not(:disabled) { background:#d8e2ee; }
 .h-card-link { display:block; color:var(--ink); }
 .h-photo-wrap { position:relative; }
 .h-photo { display:block; width:100%; aspect-ratio:3/2; object-fit:cover; background:#DDE3EA; }
-.h-photo-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; color:#7B8794; background:linear-gradient(135deg,#E8EEF5,#D5DEE8); font-size:12px; font-weight:600; }
+.h-photo-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; color:var(--muted); background:linear-gradient(135deg, var(--tint), color-mix(in srgb, var(--tint) 88%, var(--muted))); font-size:12px; font-weight:600; }
 .h-badges { position:absolute; left:10px; top:10px; display:flex; gap:6px; flex-wrap:wrap; }
 .h-badges-inline { position:static; }
 .h-badge { font-size:11px; font-weight:700; letter-spacing:.02em; text-transform:uppercase; padding:4px 8px; border-radius:6px; background:var(--card); color:var(--ink); box-shadow:0 1px 2px rgba(20,32,43,.15); }
@@ -221,7 +221,7 @@ a.btn-sm { background:var(--accent); color:#fff; border-radius:8px; padding:.3re
 .p-reach-big { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
 .p-reach-big b { font-family:var(--font-display), sans-serif; font-size:34px; line-height:1; }
 .p-reach-big > span { font-size:14px; }
-.p-reach-trend { margin:0; font-size:14px; color:var(--muted); } .p-reach-trend.up { color:var(--green); font-weight:600; } .p-reach-trend.down { color:#9a4a12; }
+.p-reach-trend { margin:0; font-size:14px; color:var(--muted); } .p-reach-trend.up { color:color-mix(in srgb, var(--green) 72%, var(--ink)); font-weight:600; } .p-reach-trend.down { color:color-mix(in srgb, var(--gold) 45%, var(--ink)); }
 .p-bars { display:flex; flex-direction:column; gap:8px; }
 .p-bar-row { display:grid; grid-template-columns:96px 1fr 52px; align-items:center; gap:8px; font-size:14px; }
 .p-bar { height:10px; border-radius:5px; background:var(--bg); overflow:hidden; } .p-bar > span { display:block; height:10px; border-radius:5px; background:var(--accent); }

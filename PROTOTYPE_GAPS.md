@@ -89,11 +89,9 @@ AI chat box: on the test site since Dec 24 (HANDOFF, "Page assistant"). Separate
   from last week" in words. Sample: 42 Sample Orchard Way (supabase/seed/staging_seller_glance_sample.sql).
 
 ## Next up (no decision needed)
-1. Look at the unseen screens in a browser before adding more (description, approve, Tours and offers,
-   price report, the glance), and run verify/run.mjs. Both need Zack's okay to install the checker.
-2. "Zack's updates" as a short history (prototype home): only the latest update is kept today, so this
+1. "Zack's updates" as a short history (prototype home): only the latest update is kept today, so this
    needs a small table.
-3. The offer builder (boffer) overlaps "Start an offer" from Snap a home, which leaves price out on
+2. The offer builder (boffer) overlaps "Start an offer" from Snap a home, which leaves price out on
    purpose: settle that with Zack first.
 
 ## Needs Zack's yes (not built)

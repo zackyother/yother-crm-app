@@ -327,8 +327,15 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Home, while a sale is in its second step (Listed): src/app/deal/seller-glance.tsx, numbers and words in src/lib/glance.ts. Views and saves come from listing_stats, showings from seller_showings(), offers from the same rows as the Offers tab. No migration.
 - A number we don't have is left out. Showings follow showingsInBar, so a home nobody is tracking never says it had none. With one number left, nothing shows.
 - The reach card (reach.tsx) draws the week day by day once three days are in (weekByDay in src/lib/reach.ts). A day nobody reported shows a dash, not a zero. Its rows are now read in pages: past 1,000 the newest days were the ones that went missing.
-- Checks run: node --experimental-strip-types scripts/check-glance.mjs, and every state of the card rendered in code with pretend data. verify/walk.mjs already opens it (Ann's sale is Listed), but verify/run.mjs was NOT run and nobody has seen it in a browser.
+- Checks run: node --experimental-strip-types scripts/check-glance.mjs, and every state of the card rendered in code with pretend data. verify/walk.mjs opens it (Ann's sale is Listed).
 - Going live, only on Zack's yes: merge. Sellers with a listed home would see showings and offers right away; views wait for the first site report (none on the real database as of Dec 28).
+
+## Dec 28: every screen added since Dec 24, looked at in a browser (test site only)
+- Zack: "Yes, install and check." The checker (package.json and verify/package.json) was installed on the builder's own computer and the whole check run. Looked at, phone and computer, light and dark: price report, listing description, approve your listing, Tours, Your offers, listing at a glance, page assistant (practice replies), Snap a home and Start an offer (practice location), and Zack's panels on Deals.
+- Fixed: a seller getting ready could see three "Your next step" cards with three big buttons. Now the first thing waiting has the button and the rest are rows under it (NextRow in stage-cards.tsx); the final okay comes first, then the launch plan's order. Dark mode: green and rust words, the week's bars and empty photo boxes were hard to see or too bright. An offer with one term in no longer leaves half a row empty. Centered the empty photo in Snap a home.
+- New for good: verify/ready.mjs taps through getting a home ready from both sides (pick a price, Zack sets it, approve the words, the final okay, a price that moves), Tours and offers, and the glance with numbers missing.
+- Two checks had gone stale when the samples grew on Dec 26 and 27 (a fixed row count in isolation.mjs, and Al's second sale in client.mjs, which stopped the run early). Neither was a hole in the portal.
+- Still not checked: a real iPhone, the camera and location outdoors, the real AI.
 
 ## Dec 24: vault inbox, two locks (LIVE, Zack: "Put the fix live")
 - Problem on the live site: anyone with a Dotloop account who knew the vault address and a property address could share a paper to the vault, and that client saw it within 15 minutes. No sign that anyone did: all 28 Dotloop emails so far carried Zack's name and matched his deals.

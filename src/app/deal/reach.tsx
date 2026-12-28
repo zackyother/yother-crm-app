@@ -42,7 +42,7 @@ export function ListingReach({ rows }: { rows: ReachRow[] }) {
         <ol className="rd-week" aria-label="Views each day this week">
           {days.map((d, i) => (
             <li key={d.date} className={i === 6 ? "is-last" : ""}>
-              <span className="rd-num">{d.views == null ? <><span aria-hidden="true">–</span><span className="rd-say">Not in yet</span></> : n0(d.views)}</span>
+              <span className="rd-num">{d.views == null ? <><span aria-hidden="true">–</span><span className="sr-only">Not in yet</span></> : n0(d.views)}</span>
               <span className="rd-bar" style={{ height: d.views ? Math.max(3, Math.round((d.views / high) * 56)) : 0 }} />
               <span className="rd-day">{d.label}</span>
             </li>

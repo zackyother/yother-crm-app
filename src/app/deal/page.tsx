@@ -21,7 +21,7 @@ import { Showings, ShowingsCard } from "./showings";
 import { sellerShowings, showingsInBar, type SellerShowings } from "@/lib/showings";
 import { MyOffers, TOUR_FIELDS, Tours, type Tour } from "./buying";
 import { OFFERS, TOURS } from "@/lib/buying-wording";
-import { BuyerGlance, CopyCard, LaunchPlan, PLAN_MATCH, PriceCard, TOLD_ZACK } from "./stage-cards";
+import { BuyerGlance, CopyCard, copyWaits, LaunchPlan, PLAN_MATCH, PriceCard, priceWaits, TOLD_ZACK } from "./stage-cards";
 import { listingCopy } from "./listing-copy-data";
 import { priceReport } from "./price-report-data";
 import { toursInBar } from "@/lib/buying";
@@ -280,6 +280,10 @@ function Home({ rows, deal, deals, offers, steps, docs, firstName, keep, viewAs,
   const photo = listing?.primary_photo_url ?? deal.photo_url;
   // Went over it with Zack in person: he ticks his own checklist step and the card goes away.
   const formByZack = steps.some((s) => s.done && TOLD_ZACK.test(s.label));
+  // What's waiting on them while the home gets ready. The final okay comes first, then the plan's order.
+  const formWaits = !!form && !form.sentAt && !formByZack;
+  const pricing = priceWaits(priced, steps.some((s) => s.done && PLAN_MATCH.price.test(s.label)));
+  const toDo = copyWaits(copy, deal.price);
   const formHref = withAs(`/deal/questionnaire?deal=${deal.id}`);
   const copyHref = (path: string) => withAs(`${path}?deal=${deal.id}`);
   const [street, town] = searching ? ["Your next home", "Search in progress"] : splitAddress(deal.address);
@@ -396,9 +400,10 @@ function Home({ rows, deal, deals, offers, steps, docs, firstName, keep, viewAs,
     {closed && !selling && <OwnerSections dealId={deal.id} closingOn={deal.closing_on} land={!!deal.is_land} keep={keep} hasVendors={rows.hasVendors} />}
     {rows.market}
 
-    {form && !form.sentAt && !formByZack && <FormCard kind={formKind} state={form} href={formHref} />}
-    {priced && w && <PriceCard report={priced} settled={steps.some((s) => s.done && PLAN_MATCH.price.test(s.label))} who={w} href={copyHref("/deal/price")} />}
-    {copy && w && <CopyCard copy={copy} price={deal.price} who={w} href={copyHref} />}
+    {toDo === "listing" && w && <CopyCard waits="listing" who={w} href={copyHref} />}
+    {formWaits && form && <FormCard kind={formKind} state={form} href={formHref} quiet={toDo === "listing"} />}
+    {pricing && w && <PriceCard who={w} href={copyHref("/deal/price")} quiet={formWaits || toDo === "listing"} />}
+    {toDo === "words" && w && <CopyCard waits="words" who={w} href={copyHref} quiet={formWaits || pricing} />}
     {prepping && <LaunchPlan steps={steps} docs={docs} form={form} formHref={formHref} copy={copy} report={priced} price={deal.price} copyHref={copyHref} />}
     {rows.glance}
     {glance}

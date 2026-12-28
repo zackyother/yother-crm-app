@@ -135,7 +135,7 @@ export async function isolation(db) {
 export async function selfTest() {
   const holes = {
     "a rule that lets every client read every step": ["create policy oops on deal_steps for select to authenticated using (true)", /^Ben: sees nothing of anyone else's.*deal_steps: ZQ-ANN/],
-    "a rule that lets every client change every offer": ["create policy oops on offers for update to authenticated using (true); create policy oops2 on offers for select to authenticated using (true)", /^Dee: can't change anyone else's rows.*offers: 3 rows/],
+    "a rule that lets every client change every offer": ["create policy oops on offers for update to authenticated using (true); create policy oops2 on offers for select to authenticated using (true)", /^Dee: can't change anyone else's rows.*offers: [1-9]\d* rows/],
     "a table with no access rules": ["create table oops_notes (id int primary key, body text); insert into oops_notes values (1, 'ZQ-CAM note')", /^every table has access rules.*oops_notes/],
     "a function that answers anyone": ["create function oops(p uuid) returns setof deals language sql security definer as 'select * from public.deals where id = p'", /^a visitor gets nothing of Ann's.*oops: ZQ-ANN/],
     "an address that isn't kept back": ["alter table listings disable trigger listing_keep_private; update listings set unparsed_address = '44 Secret Withheld Way' where listing_key = 'SAMPLE-WITHHELD'", /^an address a seller keeps offline.*readable/],

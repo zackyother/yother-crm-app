@@ -15,6 +15,7 @@ import { rules } from "./rules.mjs";
 import { SERVICE, startSupabase } from "./supabase.mjs";
 import { server } from "./server.mjs";
 import { vault } from "./vault.mjs";
+import { here as readyHere, ready } from "./ready.mjs";
 import { OUT, SCREENS, walk } from "./walk.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url)), flags = process.argv.slice(2);
@@ -70,9 +71,14 @@ if (existsSync(join(root, ".next/BUILD_ID"))) {
     add("The site's own log is clean", [{ name: "errors while the pages were open", ok: !errs.length, detail: [...new Set(errs)].slice(0, 10).join("\n         ") }]);
     // Last, because it breaks reads on purpose and changes the made-up rows (the speed pass gets fresh ones).
     add("What a client would notice", await client({ base, db: fresh, supabase, out: OUT }));
+    await supabase.close();
+    if (readyHere) {
+      const clean = await openDb(), again = await startSupabase(clean, { port: DB_PORT });
+      add("Getting a home ready, start to finish", await ready({ base, db: clean, out: OUT })); await again.close();
+    }
     if (!quick) {
       // One page at a time, with the wait a real database has, so the numbers mean something.
-      await supabase.close(); const slow = await startSupabase(await openDb(), { port: DB_PORT, delay: 25 });
+      const slow = await startSupabase(await openDb(), { port: DB_PORT, delay: 25 });
       const t = (await walk({ base, supabase: slow, quick: true, workers: 1 })).times;
       writeFileSync(join(OUT, "speed.json"), JSON.stringify(t, null, 1));
       console.log("\nSlowest pages (25 ms per database question, opened one at a time):");

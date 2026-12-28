@@ -13,7 +13,7 @@ a.by-home:focus-visible { outline:2px solid var(--accent-ink); outline-offset:3p
 .by-text b { font-size:15.5px; line-height:1.3; }
 .by-tag { flex:none; align-self:flex-start; font-size:12px; font-weight:700; line-height:1.3; text-align:center; padding:4px 10px; border-radius:999px; background:var(--card2); color:var(--muted); }
 .by-text .by-tag { margin-top:4px; } .c-next .by-tag { align-self:center; }
-.by-tag.is-ok { background:color-mix(in srgb, var(--green) 14%, var(--card)); color:var(--green); }
+.by-tag.is-ok { background:color-mix(in srgb, var(--green) 14%, var(--card)); color:color-mix(in srgb, var(--green) 72%, var(--ink)); }
 .by-tag.is-wait { background:color-mix(in srgb, var(--gold) 16%, var(--card)); color:color-mix(in srgb, var(--gold) 45%, var(--ink)); }
 .by-line { margin:0; font-size:13.5px; line-height:1.5; color:var(--muted); } .by-line a { display:inline-block; padding:12px 0; margin:-12px 0; font-weight:600; }
 .by-note { margin:0; padding:11px 13px; border-radius:4px 14px 14px 14px; background:var(--tint); font-size:14.5px; line-height:1.5; white-space:pre-line; overflow-wrap:anywhere; }
@@ -30,3 +30,5 @@ a.by-home:focus-visible { outline:2px solid var(--accent-ink); outline-offset:3p
 .by-steps { list-style:none; margin:0; padding:10px 0 0; border-top:1px solid var(--line2); display:flex; flex-direction:column; gap:9px; }
 .by-steps li { display:flex; align-items:flex-start; gap:10px; font-size:14px; line-height:1.45; }
 .by-steps li.is-done .lp-dot { background:var(--green); border-color:var(--green); }
+/* An offer with one or three terms in leaves no gap: the last one takes the row. */
+.c-terms > :last-child:nth-child(odd) { grid-column:1 / -1; }

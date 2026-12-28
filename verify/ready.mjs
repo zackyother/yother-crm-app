@@ -1,0 +1,103 @@
+// Getting a home ready, start to finish, by tapping: Al picks a price, Zack sets it, Al approves the
+// description, Zack asks for the final okay, Al gives it. Then a buyer's Tours and offers, and a listed
+// home's numbers with less to show. Only where this copy of the code has those screens.
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { chromium } from "playwright-core";
+import chromiumBin from "@sparticuz/chromium";
+import { CODE } from "./supabase.mjs";
+
+const D = (x) => `20000000-0000-4000-8000-0000000000${x}`, SALE = D("0e"), HOME = D("0a");
+const has = (p) => existsSync(new URL(`../src/app/deal/${p}`, import.meta.url));
+export const here = has("price") && has("approve") && has("seller-glance.tsx");
+
+export async function ready({ base, db, out }) {
+  const res = []; const check = (name, ok, detail = "") => res.push({ name: `ready: ${name}`, ok: !!ok, detail: ok ? "" : String(detail).slice(0, 500) });
+  const browser = await chromium.launch({ executablePath: await chromiumBin.executablePath(), args: chromiumBin.args, headless: true });
+  const errors = [];
+  const open = async (who, { dark = false, wide = false } = {}) => {
+    const ctx = await browser.newContext({ viewport: wide ? { width: 1280, height: 800 } : { width: 390, height: 844 }, isMobile: !wide, hasTouch: !wide, reducedMotion: "reduce", colorScheme: dark ? "dark" : "light" });
+    await ctx.route((u) => !["127.0.0.1", "localhost"].includes(u.hostname), (r) => r.abort());
+    const page = await ctx.newPage(); page.setDefaultTimeout(8000); page.on("pageerror", (e) => errors.push(`${who}: ${e.message}`));
+    await page.goto(`${base}/login`);
+    if (who === "zack") await page.getByRole("button", { name: /open my crm/i }).click();
+    else {
+      await page.getByRole("tab", { name: "Email" }).click();
+      await page.locator('input[type="email"]').first().fill(`${who}@verify.invalid`); await page.getByRole("button", { name: "Email me a code" }).click();
+      await page.locator('input[autocomplete="one-time-code"]').fill(CODE); await page.keyboard.press("Enter").catch(() => undefined);
+    }
+    await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 15000 });
+    return page;
+  };
+  const shot = (page, name) => page.screenshot({ path: join(out, `ready-${name}.png`), fullPage: true });
+  const text = (page) => page.locator("body").innerText();
+  const row = async (id) => (await db.query("select price, price_report, listing_copy from deals where id = $1", [id])).rows[0];
+  const seen = (loc) => loc.first().waitFor({ timeout: 8000 }).then(() => true, () => false);
+  const at = (p, id = SALE) => `${base}${p}${p.includes("?") ? "&" : "?"}deal=${id}`;
+  // Nothing under the button that stays at the bottom, once they've scrolled all the way down.
+  const covered = (page) => page.evaluate(() => { window.scrollTo(0, 1e6); const f = document.querySelector(".q-foot, .p-tabs")?.getBoundingClientRect(); const last = [...document.querySelectorAll(".p-main > *")].filter((e) => !e.contains(document.querySelector(".q-foot")) && e.getBoundingClientRect().height > 1).pop()?.getBoundingClientRect(); return f && last ? Math.round(last.bottom - f.top) : 0; });
+  try {
+    const al = await open("al"), zack = await open("zack", { wide: true });
+
+    // Price: pick, see the net change, send it, and Zack sets it.
+    await al.goto(at("/deal")); check("Home says a price report is waiting", /Look over your price report/.test(await text(al)), await text(al)); await shot(al, "home-waiting");
+    check("one card with a button at a time, the rest are rows", (await al.locator(".fc-go").count()) === 1 && (await al.locator(".fc-card.is-also").count()) === 2, await text(al));
+    await al.goto(at("/deal/price"));
+    check("the last thing on the price report isn't under the button", (await covered(al)) <= 0, await covered(al));
+    await al.getByRole("button", { name: "$1,409,000", exact: true }).click(); await shot(al, "price-no-costs");
+    check("a price with no costs in has no net, only a line that Zack will go over it", /go over your costs/.test(await text(al)) && !/Estimated net/.test(await text(al)), await text(al));
+    await al.getByRole("button", { name: "$1,289,000", exact: true }).click();
+    check("the net goes with the price they tapped", /\$1,198,000/.test(await text(al)), await text(al));
+    await al.getByRole("button", { name: /^Send \$1,289,000/ }).click();
+    check("the price they sent is saved", await seen(al.getByText("You picked $1,289,000")) && (await row(SALE)).price_report.pick?.price === 1289000 && Number((await row(SALE)).price) === 399000, JSON.stringify((await row(SALE)).price_report.pick)); await shot(al, "price-sent");
+    await al.goto(at("/deal")); check("then Home stops asking", !/Look over your price report/.test(await text(al)), await text(al));
+    await zack.goto(`${base}/console`); check("Zack hears about it on Today", /1,289,000/.test(await text(zack)), (await text(zack)).slice(0, 400)); await shot(zack, "zack-today");
+    await zack.goto(`${base}/console/deals?open=${SALE}`); await shot(zack, "zack-panels");
+    await zack.getByRole("button", { name: "Set the price to $1,289,000" }).click(); await zack.getByRole("button", { name: "Set the price to $1,289,000" }).waitFor({ state: "detached" }).catch(() => undefined);
+    check("Zack sets it with one tap", Number((await row(SALE)).price) === 1289000, (await row(SALE)).price);
+
+    // Words: apply a suggestion, approve, and the page says what's next.
+    await al.goto(at("/deal/description")); await al.getByRole("button", { name: /^Apply/ }).click();
+    check("Apply puts the words in", /Two-car garage\./.test(await al.locator("textarea").inputValue()), await al.locator("textarea").inputValue()); await shot(al, "words-applied");
+    await al.getByRole("button", { name: /^Approve & send/ }).click();
+    check("their okay is saved with the words they saw", await seen(al.getByText("You approved this description")) && /Two-car garage\./.test(JSON.stringify((await row(SALE)).listing_copy.approved)), JSON.stringify((await row(SALE)).listing_copy)); await shot(al, "words-approved");
+    await zack.goto(`${base}/console/deals?open=${SALE}`);
+    await zack.getByRole("button", { name: /^Ask them to approve the listing/ }).click(); await seen(zack.getByRole("button", { name: "Take back the ask" }));
+
+    // The final okay: a sheet first, "Not yet" changes nothing, then yes.
+    await al.goto(at("/deal")); check("Home asks for the final okay first", /Approve your listing/.test(await al.locator("section.fc-card").innerText()) && (await al.locator(".fc-go").count()) === 1, await text(al)); await shot(al, "home-final-okay");
+    await al.goto(at("/deal/approve")); await shot(al, "approve-ready");
+    await al.getByRole("button", { name: "Approve my listing" }).click(); await seen(al.getByText("Approve your listing?")); await al.screenshot({ path: join(out, "ready-approve-sheet.png") });
+    await al.getByRole("button", { name: "Not yet" }).click(); check("Not yet changes nothing", !(await row(SALE)).listing_copy.go, JSON.stringify((await row(SALE)).listing_copy));
+    await al.getByRole("button", { name: "Approve my listing" }).click(); await al.getByRole("button", { name: "Yes, approve it" }).click();
+    check("their final okay is saved", await seen(al.getByText("You approved your listing")), JSON.stringify((await row(SALE)).listing_copy)); await shot(al, "approve-done");
+    await al.goto(at("/deal")); await shot(al, "home-approved");
+    await db.query("update deals set price = 1300000 where id = $1", [SALE]); await al.goto(at("/deal/approve"));
+    check("a new price asks again", /price changed since you approved/.test(await text(al)), await text(al)); await shot(al, "approve-price-moved");
+
+    // A buyer: Tours from the bar, offers from Home.
+    const cam = await open("cam"); await cam.goto(at("/deal", D("c2"))); await shot(cam, "buyer-home");
+    await cam.locator(".p-tabs").getByText("Tours").click(); check("Tours opens from the bar", await seen(cam.getByText("Coming up")), await text(cam));
+    await cam.goto(at("/deal", D("c2"))); await cam.locator(".bg-tile", { hasText: "Offers" }).click(); check("offers open from Home", await seen(cam.getByText("The seller countered")), await text(cam));
+
+    // A listed home's numbers: each leads to the rest, and what isn't in is left out.
+    await al.goto(at("/deal", HOME)); await al.locator(".sg-grid .bg-tile", { hasText: "Online views" }).click(); await al.waitForTimeout(200);
+    check("the views tile goes to the views", await al.evaluate(() => { const y = document.querySelector("#reach").getBoundingClientRect().top; return y >= 0 && y < 200; }));
+    await al.locator(".sg-grid .bg-tile", { hasText: "Showings" }).click(); check("the showings tile goes to the showings", await seen(al.getByText("So far")), await text(al));
+    await db.query("update listing_stats set saves = null where deal_id = $1", [HOME]); await db.query("delete from listing_stats where deal_id = $1 and stat_date = (select max(stat_date) - 2 from listing_stats where deal_id = $1)", [HOME]);
+    await al.goto(at("/deal", HOME)); let t = await al.locator("section", { hasText: "Your listing at a glance" }).innerText();
+    check("no saves reported means no saves tile", !/Saves/.test(t) && /Online views/.test(t), t); await shot(al, "glance-three");
+    check("a day nobody reported isn't a zero", (await al.locator(".rd-week li").nth(4).innerText()).startsWith("–"), await al.locator(".rd-week").innerText());
+    await db.query("delete from listing_stats where deal_id = $1", [HOME]); await al.goto(at("/deal", HOME)); t = await al.locator("section", { hasText: "Your listing at a glance" }).innerText();
+    check("no views in means no views tile", !/views/i.test(t) && /Showings/.test(t) && !(await al.locator("#reach").count()), t); await shot(al, "glance-two");
+
+    // The same screens in the dark, for people whose phone is set that way.
+    const night = await open("al", { dark: true });
+    await db.query("insert into listing_stats (deal_id, address, stat_date, source, views, saves) select $1,'7 Cotton Test Ct', current_date - g, s, 1100 + g * 90, 3 from generate_series(1, 14) g, unnest(array['Zillow','Realtor.com']) s", [HOME]);
+    for (const [name, p, id] of [["home", "/deal", HOME], ["price", "/deal/price", SALE], ["description", "/deal/description", SALE], ["approve", "/deal/approve", SALE]]) { await night.goto(at(p, id)); await shot(night, `dark-${name}`); }
+    const camNight = await open("cam", { dark: true }); for (const tab of ["tours", "offers"]) { await camNight.goto(at(`/deal?tab=${tab}`, D("c2"))); await shot(camNight, `dark-${tab}`); }
+    check("nothing broke in the browser", !errors.length, errors.join(" | "));
+  } catch (e) { check("got to the end", false, e.stack ?? e.message); }
+  await browser.close();
+  return res;
+}

@@ -40,14 +40,14 @@ export async function client({ base, db, supabase, out }) {
     await db.query(`update deals set next_deadline_at = now() - interval '2 days', next_deadline_label = 'Old deadline', closing_on = null where id = $1`, [D("0a")]);
     await db.query("delete from deal_steps where deal_id = $1", [D("0a")]);
     await db.query(`insert into deal_steps (deal_id, label, due_at, done, sort) values ($1,'Review closing documents',now() + interval '20 days',false,1), ($1,'Late step',now() - interval '3 days',false,2), ($1,'Appraisal',now() + interval '9 days',false,3), ($1,'Inspection',now() + interval '4 days',false,4)`, [D("0a")]);
-    await al.goto(`${base}/deal`);
+    await al.goto(`${base}/deal?deal=${D("0a")}`);   // Al has a second sale
     const next = await al.locator(".c-hero .c-next").innerText(), dates = await al.locator(".c-date b:not(.c-tile b)").allInnerTexts();
     check("Up next is the soonest date still ahead", /Inspection/.test(next), next);
     check("Key dates run in date order, and a step that only mentions closing isn't the closing", String(dates) === "Inspection,Appraisal,Review closing documents" && !(await al.locator(".is-closing").count()), dates);
     check("no old date stands as what's next", !/Old deadline/.test(await text(al)) && !/Late step/.test(await al.locator(".c-timeline li.is-next").innerText()), await al.locator(".c-timeline").innerText());
 
     await db.query(`insert into offers (deal_id, label, price, concessions, est_costs, net_to_seller, status) values ($1,'No costs yet',500000,1000,null,499000,'open')`, [D("0a")]);
-    await al.goto(`${base}/deal?tab=offers`); let net = await al.locator(".c-net").innerText();
+    await al.goto(`${base}/deal?tab=offers&deal=${D("0a")}`); let net = await al.locator(".c-net").innerText();
     check("a net without selling costs isn't shown", /Not in yet/.test(net) && !/499,000/.test(net), net); await shot(al, "net-not-in");
     await al.getByRole("tab", { name: /offer one/ }).click(); await al.waitForURL(/offer=/); await al.getByText("$390,000").waitFor({ timeout: 5000 }).catch(() => undefined);
     net = await al.locator(".c-net").innerText(); check("a net with them is", /390,000/.test(net), net);
