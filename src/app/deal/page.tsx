@@ -12,9 +12,11 @@ import { TrackView } from "@/components/track";
 import { Assistant, AssistantTop } from "@/components/assistant";
 import { assistantInfo } from "@/lib/assistant/info";
 import { canWork, loadSettings } from "@/lib/assistant/settings";
-import { ListingReach } from "./reach";
+import { ListingReach, reachRows } from "./reach";
+import { SellerGlance } from "./seller-glance";
+import { summarizeReach } from "@/lib/reach";
 import { contactCardOn } from "@/lib/staging";
-import { NearYou, ownListing } from "./near-you";
+import { dom, NearYou, ownListing } from "./near-you";
 import { Showings, ShowingsCard } from "./showings";
 import { sellerShowings, showingsInBar, type SellerShowings } from "@/lib/showings";
 import { MyOffers, TOUR_FIELDS, Tours, type Tour } from "./buying";
@@ -153,7 +155,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
     .eq("deal_id", deal.id);
   // A buyer's own offers tab keeps the ones that didn't work out. Nowhere else shows a declined offer.
   const myOffers = plain === "offers" && buying;
-  const allOffers = rowsIf<Offer>(plain === "offers" || (!plain && !selling) || forAsk, (myOffers ? everyOffer : everyOffer.neq("status", "declined")).order("price", { ascending: false }));
+  const allOffers = rowsIf<Offer>(plain === "offers" || (!plain && (!selling || deal.stage === 2)) || forAsk, (myOffers ? everyOffer : everyOffer.neq("status", "declined")).order("price", { ascending: false }));
   const offers = myOffers ? allOffers.then((rows) => rows.filter((o) => o.status !== "declined")) : allOffers;
   // Homes to see belong to a search that's still on, not to a home they own.
   const tours = rowsIf<Tour>(!closed && (buying || !plain), sb.from("deal_homes").select(TOUR_FIELDS).eq("deal_id", deal.id).order("sort"));
@@ -201,7 +203,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
         </header>
       )}
       <main className={`p-main${current === "home" ? " c-main" : ""}`}>
-        {rows && <Home {...{ rows, deal, deals, firstName, keep, withAs, showings }} steps={stepRows} docs={docRows} viewAs={!!viewAs} top={helper && <AssistantTop key={helper.deal} info={helper} />} />}
+        {rows && <Home {...{ rows, deal, deals, firstName, keep, withAs, showings }} offers={offerRows} steps={stepRows} docs={docRows} viewAs={!!viewAs} top={helper && <AssistantTop key={helper.deal} info={helper} />} />}
         {current === "offers" && !buying && <Offers offers={offerRows} picked={pickedOffer} keep={keep} underContract={deal.stage >= 3} />}
         {current === "showings" && showings && <Showings s={showings} street={splitAddress(deal.address)[0]} />}
         {tabBody}
@@ -259,7 +261,7 @@ async function homeRows({ sb, deal, steps, offers, tours, contactId, keep }: { s
     prepping ? priceReport(sb, deal.id) : null,
     prepping ? getMlsSettings(sb) : null,
     !selling && !closed && stageIdx < 2 ? BuyerGlance({ sb, contactId, tours, offers, keep }) : null,
-    !closed && selling ? ListingReach({ sb, dealId: deal.id }) : null,
+    !closed && selling ? reachRows(sb, deal.id) : null,
     clientVendors(sb, deal.id),
     Vendors({ sb, dealId: deal.id, limit: 4, moreHref: keep("/deal?tab=vendors"), focus: closed ? null : stageNeed(deal.kind, stage) }),
     closed ? MarketSnapshot({ sb, area: deal.market_area, keep }) : null,
@@ -268,10 +270,13 @@ async function homeRows({ sb, deal, steps, offers, tours, contactId, keep }: { s
   return { tours: tourRows, listing, near, form, formKind, copy, priced, w: settings && who(settings), glance, reach, hasVendors: vendors.length > 0, vendorList, market };
 }
 
-function Home({ rows, deal, deals, steps, docs, firstName, keep, viewAs, withAs, showings, top }: { rows: Awaited<ReturnType<typeof homeRows>>; deal: Deal; deals: Deal[]; steps: Step[]; docs: Doc[]; firstName: string | null; keep: (q: string) => string; viewAs: boolean; withAs: (q: string) => string; showings: SellerShowings | null; top: React.ReactNode }) {
+function Home({ rows, deal, deals, offers, steps, docs, firstName, keep, viewAs, withAs, showings, top }: { rows: Awaited<ReturnType<typeof homeRows>>; deal: Deal; deals: Deal[]; offers: Offer[]; steps: Step[]; docs: Doc[]; firstName: string | null; keep: (q: string) => string; viewAs: boolean; withAs: (q: string) => string; showings: SellerShowings | null; top: React.ReactNode }) {
   const { closed, selling, stages, stageIdx, stage, nextStage, prepping, searching } = placeOf(deal);
   const { tours, listing, near, form, formKind, copy, priced, w } = rows;
   const docCount = docs.length;
+  // On the market: the four numbers sellers ask about, right under the updates.
+  const glance = selling && !closed && stageIdx === 1
+    ? SellerGlance({ reach: summarizeReach(rows.reach ?? []), showings: showingsInBar(deal, showings) ? showings : null, offers, days: listing?.standard_status === "Active" ? dom(listing) : null, keep }) : null;
   const photo = listing?.primary_photo_url ?? deal.photo_url;
   // Went over it with Zack in person: he ticks his own checklist step and the card goes away.
   const formByZack = steps.some((s) => s.done && TOLD_ZACK.test(s.label));
@@ -396,6 +401,7 @@ function Home({ rows, deal, deals, steps, docs, firstName, keep, viewAs, withAs,
     {copy && w && <CopyCard copy={copy} price={deal.price} who={w} href={copyHref} />}
     {prepping && <LaunchPlan steps={steps} docs={docs} form={form} formHref={formHref} copy={copy} report={priced} price={deal.price} copyHref={copyHref} />}
     {rows.glance}
+    {glance}
     {form?.sentAt && <FormCard kind={formKind} state={form} href={formHref} />}
 
     {!closed && dates.length > 0 && (
@@ -413,8 +419,8 @@ function Home({ rows, deal, deals, steps, docs, firstName, keep, viewAs, withAs,
       </section>
     )}
 
-    {showings && <ShowingsCard s={showings} href={keep("/deal?tab=showings")} />}
-    {rows.reach}
+    {showings && <ShowingsCard s={showings} href={keep("/deal?tab=showings")} counted={!!glance} />}
+    {rows.reach && <ListingReach rows={rows.reach} />}
     {near}
 
     {/* Once under contract, "homes yours is up against" no longer applies, so the link waits until after closing. */}

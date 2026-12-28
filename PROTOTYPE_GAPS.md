@@ -80,12 +80,19 @@ AI chat box: on the test site since Dec 24 (HANDOFF, "Page assistant"). Separate
 - 2026-12-27: Tours in a buyer's bottom bar (prototype buyer tabs) while they're looking and have a home on
   their list, on every client screen. Someone who's also selling keeps the seller's bar on the Homes and
   Answers screens (six tabs wouldn't fit). Offers stays on Home, for the same reason.
+- 2026-12-28: A seller's live listing at a glance (prototype home, once live): online views, saves, showings
+  and offers on Home while the home is on the market, each one leading to the rest of it, with days on
+  market once the MLS listing is there. The reach card now shows the week day by day. The Showings card on
+  Home drops its own count while the tiles are up. No migration.
+  Changed from the prototype on purpose: a number we don't have is left out and never reads as zero (no
+  views until the site reports come in; showings only for a home we get ShowingTime mail about); "Up 18%
+  from last week" in words. Sample: 42 Sample Orchard Way (supabase/seed/staging_seller_glance_sample.sql).
 
 ## Next up (no decision needed)
-1. Look at the four unseen screens in a browser before adding many more (description, approve, Tours and
-   offers, price report), and run verify/run.mjs.
-2. Seller live-listing tiles (showings, offers, online views) on Home: showings and offers are there now,
-   views come from the listing reach import.
+1. Look at the unseen screens in a browser before adding more (description, approve, Tours and offers,
+   price report, the glance), and run verify/run.mjs. Both need Zack's okay to install the checker.
+2. "Zack's updates" as a short history (prototype home): only the latest update is kept today, so this
+   needs a small table.
 3. The offer builder (boffer) overlaps "Start an offer" from Snap a home, which leaves price out on
    purpose: settle that with Zack first.
 

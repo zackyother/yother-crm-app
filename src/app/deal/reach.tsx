@@ -1,23 +1,28 @@
-import { changeWords, n0, shortDay, summarizeReach, type ReachRow } from "@/lib/reach";
+import { changeWords, n0, shortDay, summarizeReach, weekByDay, type ReachRow } from "@/lib/reach";
+import { everyRow } from "@/lib/every-row";
 import type { supabaseServer } from "@/lib/supabase-server";
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
 const ZACK_SMS = "sms:+12567835077";
 
+// Every day's numbers for this listing. A year of five sites is more than Supabase hands over at once.
+// If the read fails the card and its tiles stay away: no numbers, and nothing that says zero.
+export const reachRows = (sb: SB, dealId: string) =>
+  everyRow<ReachRow>(() => sb.from("listing_stats").select("stat_date,source,views,saves,shares,origin").eq("deal_id", dealId).order("stat_date").order("id"))
+    .catch((e) => { console.error("listing_stats", e); return [] as ReachRow[]; });
+
 // "Your listing's reach" on the seller's Home tab: one big number for the week, the trend, then
 // each site as a bar. Leading with a single number and a direction is what people take in at a
 // glance; the per-site bars answer "where are buyers seeing it" without a table.
-export async function ListingReach({ sb, dealId }: { sb: SB; dealId: string }) {
-  const { data } = await sb.from("listing_stats")
-    .select("stat_date,source,views,saves,shares,origin")
-    .eq("deal_id", dealId).order("stat_date", { ascending: true }).limit(2000);
-  const s = summarizeReach((data ?? []) as ReachRow[]);
+export function ListingReach({ rows }: { rows: ReachRow[] }) {
+  const s = summarizeReach(rows);
   if (!s) return null;
+  const days = weekByDay(rows), high = Math.max(...days.map((d) => d.views ?? 0), 1);
   const top = Math.max(...s.sources.map((x) => x.week || x.views), 1);
   const useWeek = s.sources.some((x) => x.week > 0);
   const trend = changeWords(s.change);
   return (
-    <section className="p-card" aria-labelledby="reach-h">
+    <section className="p-card" id="reach" aria-labelledby="reach-h">
       <div className="p-row">
         <h2 id="reach-h">Your listing&rsquo;s reach</h2>
         {s.sample && <span className="p-sample">Sample numbers</span>}
@@ -32,6 +37,17 @@ export async function ListingReach({ sb, dealId }: { sb: SB; dealId: string }) {
           {trend && s.week.saves > 0 && " · "}
           {s.week.saves > 0 && `${n0(s.week.saves)} saved it`}
         </p>
+      )}
+      {days.length > 0 && (
+        <ol className="rd-week" aria-label="Views each day this week">
+          {days.map((d, i) => (
+            <li key={d.date} className={i === 6 ? "is-last" : ""}>
+              <span className="rd-num">{d.views == null ? <><span aria-hidden="true">–</span><span className="rd-say">Not in yet</span></> : n0(d.views)}</span>
+              <span className="rd-bar" style={{ height: d.views ? Math.max(3, Math.round((d.views / high) * 56)) : 0 }} />
+              <span className="rd-day">{d.label}</span>
+            </li>
+          ))}
+        </ol>
       )}
       <div className="p-bars">
         {s.sources.map((x) => {

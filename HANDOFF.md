@@ -323,6 +323,13 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - NOT done: verify/run.mjs (installs aren't allowed in unattended runs) and nobody has looked at it in a browser. verify/seed.sql has a new unlisted sale for Al so /deal/price, /deal/description and /deal/approve open for real in the walk (Ann's sale is past them and was only testing the redirect). That addition hasn't been run either.
 - Going live, only on Zack's yes: 0038 on the real database, then merge.
 
+## Dec 28 nightly catch-up: a seller's listing at a glance (test site only)
+- Home, while a sale is in its second step (Listed): src/app/deal/seller-glance.tsx, numbers and words in src/lib/glance.ts. Views and saves come from listing_stats, showings from seller_showings(), offers from the same rows as the Offers tab. No migration.
+- A number we don't have is left out. Showings follow showingsInBar, so a home nobody is tracking never says it had none. With one number left, nothing shows.
+- The reach card (reach.tsx) draws the week day by day once three days are in (weekByDay in src/lib/reach.ts). A day nobody reported shows a dash, not a zero. Its rows are now read in pages: past 1,000 the newest days were the ones that went missing.
+- Checks run: node --experimental-strip-types scripts/check-glance.mjs, and every state of the card rendered in code with pretend data. verify/walk.mjs already opens it (Ann's sale is Listed), but verify/run.mjs was NOT run and nobody has seen it in a browser.
+- Going live, only on Zack's yes: merge. Sellers with a listed home would see showings and offers right away; views wait for the first site report (none on the real database as of Dec 28).
+
 ## Dec 24: vault inbox, two locks (LIVE, Zack: "Put the fix live")
 - Problem on the live site: anyone with a Dotloop account who knew the vault address and a property address could share a paper to the vault, and that client saw it within 15 minutes. No sign that anyone did: all 28 Dotloop emails so far carried Zack's name and matched his deals.
 - Lock 1 (dotloopProblem): only Google's own newest result proves Dotloop sent it, it's addressed to the vault, and Zack's name is on the share. Lock 2 (loopKey): papers from a Dotloop deal the vault hasn't seen wait on Today for his OK, once per Dotloop deal. Undo stays for a week.

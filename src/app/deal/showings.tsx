@@ -80,13 +80,15 @@ function Past({ x }: { x: SellerShowing }) {
 }
 
 // The same thing at a glance on Home: the count, the next one, and the latest comment.
-export function ShowingsCard({ s, href }: { s: SellerShowings; href: string }) {
+// While the glance above already gives the count, this keeps to what's next and what was said.
+export function ShowingsCard({ s, href, counted = false }: { s: SellerShowings; href: string; counted?: boolean }) {
   if (!s.past.length && !s.next.length) return null;
   const next = s.next[0], said = s.shared.find((x) => x.feedback!.comment);
+  if (counted && !next && !said) return null;
   return (
     <section className="p-card" aria-labelledby="shc-h">
       <div className="p-row"><h2 id="shc-h">Showings</h2><Link className="c-more" href={href}>{s.shared.length ? "See the feedback" : "See them all"}</Link></div>
-      <div className="p-reach-big"><b>{s.past.length}</b><span>{s.past.length === 1 ? "showing" : "showings"} {s.since ? `since ${shortDate(s.since)}` : "so far"}{s.shared.length ? <span className="p-sub"> · {n(s.shared.length, "agent")} left feedback</span> : null}</span></div>
+      {!counted && <div className="p-reach-big"><b>{s.past.length}</b><span>{s.past.length === 1 ? "showing" : "showings"} {s.since ? `since ${shortDate(s.since)}` : "so far"}{s.shared.length ? <span className="p-sub"> · {n(s.shared.length, "agent")} left feedback</span> : null}</span></div>}
       {next && (
         <div className="c-next">
           <DateTile value={next.at} strong />

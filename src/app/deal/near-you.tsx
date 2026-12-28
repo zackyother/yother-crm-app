@@ -37,7 +37,7 @@ const miles = (a: { latitude: number | null; longitude: number | null }, b: { la
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.latitude * r) * Math.cos(b.latitude * r) * Math.sin(dLon / 2) ** 2;
   return 3958.8 * 2 * Math.asin(Math.sqrt(h));
 };
-const dom = (r: Row) => r.days_on_market ?? (r.on_market_date ? Math.max(0, Math.round((Date.now() - new Date(`${r.on_market_date}T12:00:00Z`).getTime()) / 86400000)) : null);
+export const dom = (r: Row) => r.days_on_market ?? (r.on_market_date ? Math.max(0, Math.round((Date.now() - new Date(`${r.on_market_date}T12:00:00Z`).getTime()) / 86400000)) : null);
 
 // The listing behind this deal. The Home tab's photo and status come from it too.
 export const ownListing = cache(async (sb: SB, key: string) => (await sb.from("listings").select(COLS).eq("listing_key", key).maybeSingle()).data as Row | null);

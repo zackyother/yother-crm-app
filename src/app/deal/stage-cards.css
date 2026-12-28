@@ -26,3 +26,15 @@
 @media (hover:hover) and (pointer:fine) {
   .p-shell a.bg-tile[href^="sms:+12567835077"]::after { content:"Text 256-783-5077"; display:block; font-size:12px; font-weight:500; color:var(--muted); margin-top:1px; white-space:nowrap; }
 }
+/* Seller's live listing at a glance: the same tiles. Three of them leave no gap: the last one takes the row. */
+.sg-grid > :last-child:nth-child(odd) { grid-column:1 / -1; }
+.sg-days { margin-top:-8px; }
+/* Views each day this week, on the listing's reach card */
+#reach { scroll-margin-top:12px; }
+.rd-week { list-style:none; margin:0; padding:4px 0 0; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
+.rd-week li { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; min-height:98px; }
+.rd-num, .rd-day { font-size:12px; line-height:1.2; color:var(--muted); font-variant-numeric:tabular-nums; }
+.rd-bar { width:100%; max-width:44px; border-radius:4px 4px 0 0; background:color-mix(in srgb, var(--accent) 42%, var(--card)); }
+.rd-week li.is-last .rd-bar { background:var(--accent); }
+.rd-week li.is-last :is(.rd-num, .rd-day) { color:var(--ink); font-weight:600; }
+.rd-say { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }

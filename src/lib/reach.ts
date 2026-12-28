@@ -55,6 +55,22 @@ export function summarizeReach(rows: ReachRow[]): ReachSummary | null {
   };
 }
 
+export type ReachDay = { date: string; label: string; views: number | null };
+
+// The same seven days one at a time, all sites together. A day nobody reported is null, never 0.
+// With fewer than three days in, there's no week to draw.
+export function weekByDay(rows: ReachRow[]): ReachDay[] {
+  if (!rows.length) return [];
+  const latest = rows.reduce((m, r) => (r.stat_date > m ? r.stat_date : m), rows[0].stat_date);
+  const by = new Map<string, number>();
+  for (const r of rows) by.set(r.stat_date, (by.get(r.stat_date) ?? 0) + (r.views ?? 0));
+  const days = Array.from({ length: 7 }, (_, i) => addDays(latest, i - 6)).map((date) => ({
+    date, views: by.get(date) ?? null,
+    label: new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }),
+  }));
+  return days.filter((d) => d.views != null).length >= 3 ? days : [];
+}
+
 export const shortDay = (iso: string) =>
   new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
