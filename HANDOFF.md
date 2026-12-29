@@ -337,6 +337,15 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Two checks had gone stale when the samples grew on Dec 26 and 27 (a fixed row count in isolation.mjs, and Al's second sale in client.mjs, which stopped the run early). Neither was a hole in the portal.
 - Still not checked: a real iPhone, the camera and location outdoors, the real AI.
 
+## Dec 29 nightly catch-up: earlier updates, and the wiring warning (test site only)
+- Earlier updates: src/app/deal/updates.tsx under the newest one on Home; which ones and every word in src/lib/updates.ts. Zack's side: an "Earlier updates" fold on each deal in Console > Deals, with Remove.
+- Migration 0039_deal_updates.sql: a deal_updates table filled by a trigger on deals.latest_update, so the CRM page in Claude needs no change. Within 30 minutes of the last one it's a fix (replaced); cleared means taken down (deleted). Clients read their own, change nothing. It starts from the update each deal shows today; older ones were never kept. Staging only. Main is safe without it.
+- Texting is untouched: page_alert_on_update (0028) still decides.
+- Wiring warning: WireWarning on Home for an active deal from its third step on. {agent} from settings.
+- Checks run: node --experimental-strip-types scripts/check-updates.mjs; all 39 migrations, verify/seed.sql and supabase/tests/deal_updates_rls.sql on a throwaway Postgres on the builder's computer (each made-up person reads only their own); every state rendered in code.
+- NOT done: supabase/tests/deal_updates_rls.sql on the staging database and supabase/seed/staging_updates_sample.sql (that tool stopped for an approval nobody answered), verify/run.mjs (installs aren't allowed in unattended runs; the new part of verify/ready.mjs has never run), and nobody has looked at it in a browser.
+- Going live, only on Zack's yes: 0039 on the real database, then merge.
+
 ## Dec 24: vault inbox, two locks (LIVE, Zack: "Put the fix live")
 - Problem on the live site: anyone with a Dotloop account who knew the vault address and a property address could share a paper to the vault, and that client saw it within 15 minutes. No sign that anyone did: all 28 Dotloop emails so far carried Zack's name and matched his deals.
 - Lock 1 (dotloopProblem): only Google's own newest result proves Dotloop sent it, it's addressed to the vault, and Zack's name is on the share. Lock 2 (loopKey): papers from a Dotloop deal the vault hasn't seen wait on Today for his OK, once per Dotloop deal. Undo stays for a week.

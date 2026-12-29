@@ -91,6 +91,24 @@ export async function ready({ base, db, out }) {
     await db.query("delete from listing_stats where deal_id = $1", [HOME]); await al.goto(at("/deal", HOME)); t = await al.locator("section", { hasText: "Your listing at a glance" }).innerText();
     check("no views in means no views tile", !/views/i.test(t) && /Showings/.test(t) && !(await al.locator("#reach").count()), t); await shot(al, "glance-two");
 
+    // Earlier updates (0039): a new one goes on top, the one before stays, and Zack can take one off.
+    if (has("updates.tsx")) {
+      const deal = zack.locator(`#deal-${HOME}`), under = () => al.locator(".u-past").innerText();
+      await zack.goto(`${base}/console/deals?open=${HOME}`); await deal.locator('textarea[name="latest_update"]').fill("ZQ-ANN brand new update"); await deal.getByRole("button", { name: "Save", exact: true }).first().click(); await zack.waitForTimeout(800);
+      await db.query("update deal_updates set created_at = now() - interval '1 hour' where deal_id = $1 and body like '%brand new%'", [HOME]);
+      await zack.reload(); await deal.locator('textarea[name="latest_update"]').fill("ZQ-ANN newest of all"); await deal.getByRole("button", { name: "Save", exact: true }).first().click(); await zack.waitForTimeout(800);
+      await al.goto(at("/deal", HOME));
+      check("the update before the newest stays on the page", /newest of all/.test(await al.locator(".c-bubble").first().innerText()) && /brand new update/.test(await under()) && !/newest of all/.test(await under()), await under());
+      await al.locator(".u-more summary").click(); check("older ones open with one tap", await seen(al.getByText("ZQ-ANN earlier update 4"))); await shot(al, "updates-open");
+      await zack.reload(); await deal.locator(".past-updates summary").click(); await zack.locator(".past-updates[open]").screenshot({ path: join(out, "ready-updates-console.png") });
+      await deal.locator(".past-updates li", { hasText: "brand new update" }).getByRole("button").click(); await zack.waitForTimeout(800); await al.reload();
+      check("one Zack removes is gone from the client's page", !/brand new update/.test(await text(al)), await under());
+      // The wiring warning shows from the contract on, and not before.
+      const ben = await open("ben"); await ben.goto(at("/deal", D("0b"))); check("a buyer under contract sees the wiring warning", /Before you wire any money/.test(await text(ben)), await text(ben));
+      await ben.locator(".u-wire .c-i").click(); check("its i opens the longer answer", await seen(ben.getByRole("dialog").getByText(/number you looked up yourself/))); await shot(ben, "wire");
+      check("a home that's only listed has no wiring warning", !(await al.locator(".u-wire").count()));
+    }
+
     // The same screens in the dark, for people whose phone is set that way.
     const night = await open("al", { dark: true });
     await db.query("insert into listing_stats (deal_id, address, stat_date, source, views, saves) select $1,'7 Cotton Test Ct', current_date - g, s, 1100 + g * 90, 3 from generate_series(1, 14) g, unnest(array['Zillow','Realtor.com']) s", [HOME]);

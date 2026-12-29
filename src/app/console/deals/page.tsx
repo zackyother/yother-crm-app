@@ -16,8 +16,9 @@ import type { ReachRow } from "@/lib/reach";
 import { SHOWING_COLS, ShowingsPanel, type ShowingRow } from "../showings/showings-panel";
 import { addDealVendor, hideDealVendor, removeDealVendor, unhideDealVendor } from "../vendors/actions";
 import { stageNames } from "@/lib/stages";
+import { earlierUpdates, postedOn, UPDATES, type Update } from "@/lib/updates";
 import {
-  addClient, addOffer, addStep, addTourHome, removeTourHome, deleteOffer, deleteStep, removeClient, saveDeal, setOfferStatus, toggleStep,
+  addClient, addOffer, addStep, addTourHome, removeTourHome, deleteOffer, deleteStep, removeClient, removeUpdate, saveDeal, setOfferStatus, toggleStep,
 } from "./actions";
 
 type Step = { id: string; label: string; due_at: string | null; done: boolean; sort: number };
@@ -62,7 +63,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
   const show: View = VIEWS.some((v) => v.key === rawShow) ? (rawShow as View) : "all";
   const { sb, agent } = await requireAgent();
   if (!agent) return null; // the layout sends anyone else away
-  const [{ data }, people, saleAreas, { data: links }, { data: invites }, { data: activeDeals }, { data: formRows, error: noForms }, { data: showingRows, error: noShowings }, { data: vendorRows }, housed] = await Promise.all([
+  const [{ data }, people, saleAreas, { data: links }, { data: invites }, { data: activeDeals }, { data: formRows, error: noForms }, { data: showingRows, error: noShowings }, { data: vendorRows }, housed, updateRows] = await Promise.all([
     sb.from("deals")
       .select("*, deal_clients(contact_id, contacts(name, household, phone)), deal_steps(id,label,due_at,done,sort), offers(id,label,price,financing,concessions,est_costs,net_to_seller,status), deal_homes(id,address,mls_number,listing_key,tour_at,note,sort), deal_documents(id,category,label,file_name,size_bytes,visible_to_client,status,uploaded_at,error), listing_stats(stat_date,source,views,saves,shares,origin), deal_vendors(vendor_id), deal_vendor_hides(vendor_id)")
       .in("status", show === "closed" ? ["closed", "cancelled"] : ["active"])
@@ -78,6 +79,9 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
     sb.from("listing_showings").select(SHOWING_COLS).order("starts_at", { ascending: false }).limit(1000),
     sb.from("recommended_vendors").select("id, category, active, contacts(name, company)").order("category"),
     everyRow<{ id: string; name: string; household: string | null }>(() => sb.from("contacts").select("id, name, household").not("household", "is", null).order("id")),
+    // Earlier updates (migration 0039), on their own for the same reason. Null where they aren't kept yet.
+    sb.from("deal_updates").select("id").limit(1).then(({ error }) => (error ? null
+      : everyRow<Update & { deal_id: string }>(() => sb.from("deal_updates").select("id,deal_id,body,posted_at").order("created_at", { ascending: false }).order("id", { ascending: false })))),
   ]);
   const deals = ((data ?? []) as Deal[]).filter((d) => inView(show, d));
   const formOf = (d: Deal) => (formRows ?? []).find((f) => f.deal_id === d.id && f.kind === d.kind) as FormRow | undefined;
@@ -137,6 +141,7 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
       </div>
       <label>Latest update for the client<textarea name="latest_update" rows={2} defaultValue={d?.latest_update ?? ""} /></label>
       {d?.latest_update_at && <p className="muted">Last changed {showCentral(d.latest_update_at)}</p>}
+      {d && updateRows && <p className="muted">{UPDATES.how}</p>}
       {!d && <label className="check"><input type="checkbox" name="starter_steps" defaultChecked /> Start with the usual checklist (you can edit it after)</label>}
       <button>{d ? "Save" : "Add deal"}</button>
     </form>
@@ -178,6 +183,21 @@ export default async function Deals({ searchParams }: { searchParams: Promise<{ 
             {(d.property_id || d.source_buyer_home_id) && <p className="muted">{d.property_id ? <>From your listing. <a href="/console/listings">Listings</a></> : <>From a home on their search. <a href="/console/buyers">Buyers</a></>}</p>}
             <DealForm d={d} />
             {d.status === "active" && <p className="muted">Closed marks the listing Sold (or the buyer&rsquo;s home Bought) and makes these clients Past clients; documents stay. Cancelled puts the listing back to Active, or the buyer back to searching.</p>}
+
+            {(() => {
+              const past = earlierUpdates((updateRows ?? []).filter((u) => u.deal_id === d.id), d.latest_update);
+              return past.length ? (
+                <details className="past-updates">
+                  <summary>{UPDATES.panel} ({past.length}) <span className="muted">· {UPDATES.panelSub}</span></summary>
+                  <ul className="rows">
+                    {past.map((u) => (
+                      <li key={u.id}><span>{u.body}</span><span className="muted">{postedOn(u.posted_at)}</span>
+                        <form action={removeUpdate}><input type="hidden" name="id" value={u.id} /><button className="link" aria-label={`Remove: ${u.body.slice(0, 60)}`}>Remove</button></form></li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null;
+            })()}
 
             <h3>Clients who can see this deal</h3>
             <ul className="rows">

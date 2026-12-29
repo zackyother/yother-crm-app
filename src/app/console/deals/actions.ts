@@ -57,6 +57,14 @@ export async function saveDeal(form: FormData) {
   done();
 }
 
+// Takes one earlier update off the client's page. The newest one is changed or cleared in the deal's own box.
+export async function removeUpdate(form: FormData) {
+  const sb = await agentOnly();
+  const { error } = await sb.from("deal_updates").delete().eq("id", text(form, "id"));
+  if (error) throw new Error(`Could not remove the update: ${error.message}`);
+  done();
+}
+
 // The listing this MLS number points to, if the feed has brought it in yet. If not, the database
 // links it on its own the moment the listing arrives.
 async function listingKeyFor(sb: Awaited<ReturnType<typeof agentOnly>>, mls: string | null) {

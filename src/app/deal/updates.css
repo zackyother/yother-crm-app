@@ -1,0 +1,21 @@
+/* ===== Earlier updates under the latest one (prototype "Zack's updates"), and the wiring warning ===== */
+.u-past { display:flex; flex-direction:column; border-top:1px solid var(--line2); padding-top:10px; }
+.u-past h3 { margin:0 0 2px; font-size:13px; font-weight:600; color:var(--muted); }
+.u-list { list-style:none; margin:0; padding:0; }
+.u-list li { position:relative; padding:9px 0 9px 18px; border-top:1px solid var(--line2); }
+.u-list li:first-child { border-top:0; }
+.u-list li::before { content:""; position:absolute; left:0; top:16px; width:8px; height:8px; border-radius:4px; background:var(--accent-ink); }
+.u-list p { margin:0; font-size:14.5px; line-height:1.5; white-space:pre-line; overflow-wrap:anywhere; }
+.u-list time { display:block; margin-top:2px; }
+.u-more { border-top:1px solid var(--line2); }
+.u-past > .u-more:first-child { border-top:0; margin-top:-10px; }
+.u-more summary { list-style:none; display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:44px; cursor:pointer; font-size:14px; font-weight:600; color:var(--accent-ink); }
+.u-more summary::-webkit-details-marker { display:none; }
+.u-more summary:focus-visible { outline:2px solid var(--accent-ink); outline-offset:2px; border-radius:8px; }
+.u-more[open] .c-chev { transform:rotate(90deg); }
+.p-shell .p-card.u-wire { flex-direction:row; align-items:flex-start; gap:12px; background:color-mix(in srgb, var(--gold) 12%, var(--card)); border-color:color-mix(in srgb, var(--gold) 40%, var(--card)); }
+.u-wire > div { flex:1; min-width:0; }
+.u-wire-ic { flex:none; display:flex; margin-top:2px; color:color-mix(in srgb, var(--gold) 55%, var(--ink)); }
+.u-wire-h { display:flex; align-items:center; gap:6px; }
+.p-shell .p-card.u-wire h2 { font-size:16px; line-height:1.3; }
+.u-wire p { margin:4px 0 0; font-size:14px; line-height:1.5; }

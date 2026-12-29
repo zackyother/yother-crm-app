@@ -30,6 +30,7 @@ import { say, who } from "@/lib/snap-wording";
 import { FormCard, formState } from "./form-card";
 import { clientVendors, Vendors } from "./vendors";
 import { InfoTip } from "./info-tip";
+import { dealUpdates, EarlierUpdates, WireWarning } from "./updates";
 import { findAnswer } from "@/lib/answers";
 import { MarketSnapshot, OwnerSections, WhatsNext } from "./home-hub";
 import { NO_DEAL_LINES, NoDealHome } from "./no-deal";
@@ -239,14 +240,16 @@ function placeOf(deal: Deal) {
     prepping: selling && !closed && stageIdx === 0 && !deal.listing_key,
     // A purchase with no home picked yet reads "Your next home · Search in progress".
     searching: deal.kind === "buy" && !closed && isSearchPlaceholder(deal.address),
+    // From the signed contract to closing, when money moves and scammers write.
+    underContract: !closed && stageIdx >= 2,
   };
 }
 
 // What only the Home tab needs. One round of questions, asked together.
 async function homeRows({ sb, deal, steps, offers, tours, contactId, keep }: { sb: SB; deal: Deal; steps: Promise<Step[]>; offers: Promise<Offer[]>; tours: Promise<Tour[]>; contactId: string | null; keep: (q: string) => string }) {
-  const { closed, selling, stage, stageIdx, prepping, searching } = placeOf(deal);
+  const { closed, selling, stage, stageIdx, prepping, searching, underContract } = placeOf(deal);
   const formKind = selling ? "sell" as const : "buy" as const;
-  const [tourRows, listing, near, form, copy, priced, settings, glance, reach, vendors, vendorList, market] = await Promise.all([
+  const [tourRows, listing, near, form, copy, priced, settings, glance, reach, vendors, vendorList, market, updates] = await Promise.all([
     tours,
     deal.listing_key ? ownListing(sb, deal.listing_key) : null,
     // Homes near yours (sellers mid-deal). Hidden until there are listings to show; until then the
@@ -259,19 +262,20 @@ async function homeRows({ sb, deal, steps, offers, tours, contactId, keep }: { s
     // doesn't have them yet, and then nothing new shows.
     prepping ? listingCopy(sb, deal.id) : null,
     prepping ? priceReport(sb, deal.id) : null,
-    prepping ? getMlsSettings(sb) : null,
+    prepping || underContract ? getMlsSettings(sb) : null,
     !selling && !closed && stageIdx < 2 ? BuyerGlance({ sb, contactId, tours, offers, keep }) : null,
     !closed && selling ? reachRows(sb, deal.id) : null,
     clientVendors(sb, deal.id),
     Vendors({ sb, dealId: deal.id, limit: 4, moreHref: keep("/deal?tab=vendors"), focus: closed ? null : stageNeed(deal.kind, stage) }),
     closed ? MarketSnapshot({ sb, area: deal.market_area, keep }) : null,
+    dealUpdates(sb, deal.id),
     steps,
   ]);
-  return { tours: tourRows, listing, near, form, formKind, copy, priced, w: settings && who(settings), glance, reach, hasVendors: vendors.length > 0, vendorList, market };
+  return { tours: tourRows, listing, near, form, formKind, copy, priced, w: settings && who(settings), glance, reach, hasVendors: vendors.length > 0, vendorList, market, updates };
 }
 
 function Home({ rows, deal, deals, offers, steps, docs, firstName, keep, viewAs, withAs, showings, top }: { rows: Awaited<ReturnType<typeof homeRows>>; deal: Deal; deals: Deal[]; offers: Offer[]; steps: Step[]; docs: Doc[]; firstName: string | null; keep: (q: string) => string; viewAs: boolean; withAs: (q: string) => string; showings: SellerShowings | null; top: React.ReactNode }) {
-  const { closed, selling, stages, stageIdx, stage, nextStage, prepping, searching } = placeOf(deal);
+  const { closed, selling, stages, stageIdx, stage, nextStage, prepping, searching, underContract } = placeOf(deal);
   const { tours, listing, near, form, formKind, copy, priced, w } = rows;
   const docCount = docs.length;
   // On the market: the four numbers sellers ask about, right under the updates.
@@ -381,6 +385,7 @@ function Home({ rows, deal, deals, offers, steps, docs, firstName, keep, viewAs,
         </div>
         <p className="c-bubble">{`Welcome${firstName ? `, ${firstName}` : ""}! This is your page for ${searching ? "your home search" : street}. I'll post updates, key dates and documents here as we go, so you always know what step we're on. Text me anytime.`}</p>
         <a className="c-reply" href={ask("Hi Zack, ")}>Text Zack</a>
+        <EarlierUpdates rows={rows.updates} latest={null} closed={false} />
       </section>
     )}
 
@@ -394,6 +399,7 @@ function Home({ rows, deal, deals, offers, steps, docs, firstName, keep, viewAs,
         </div>
         <p className="c-bubble">{deal.latest_update}</p>
         <a className="c-reply" href={ask("Re: your update. ")}>Reply</a>
+        <EarlierUpdates rows={rows.updates} latest={deal.latest_update} closed={closed} />
       </section>
     )}
 
@@ -423,6 +429,8 @@ function Home({ rows, deal, deals, offers, steps, docs, firstName, keep, viewAs,
         </div>
       </section>
     )}
+
+    {underContract && w && <WireWarning selling={selling} who={w} />}
 
     {showings && <ShowingsCard s={showings} href={keep("/deal?tab=showings")} counted={!!glance} />}
     {rows.reach && <ListingReach rows={rows.reach} />}

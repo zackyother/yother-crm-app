@@ -720,6 +720,7 @@ a.legal-save { display:flex; align-items:center; justify-content:center; border-
 
 /* Console: showings and the feedback Zack reads before a seller does (Dec 24) */
 .showings { margin:.5rem 0; } .showings h3 { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+.past-updates { margin:.5rem 0; } .past-updates summary { cursor:pointer; min-height:44px; display:flex; align-items:center; flex-wrap:wrap; gap:0 .35rem; color:var(--accent); font-weight:600; } .past-updates summary .muted { font-weight:400; }
 .showings details { margin:.5rem 0; } .showings summary { cursor:pointer; min-height:44px; display:flex; align-items:center; color:var(--accent); font-weight:600; }
 .sf-list { list-style:none; padding:0; margin:0 0 1rem; display:flex; flex-direction:column; gap:.75rem; }
 .sf { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:.9rem 1rem; display:flex; flex-direction:column; gap:.5rem; }

@@ -41,6 +41,11 @@ insert into deals (id, kind, address, price, stage, status, latest_update, lates
   ('20000000-0000-4000-8000-00000000000c','buy','9 Closed Sample Ln, Madison, AL 35758',310000,6,'closed','ZQ-CAM update: welcome home.',now(),current_date - 60,'Madison',null,null,null),
   ('20000000-0000-4000-8000-0000000000c2','buy','Home search',null,1,'active',null,null,null,'Madison',null,null,null),
   ('20000000-0000-4000-8000-0000000000ca','sell','12 Cancelled Sample Rd, Huntsville, AL',1,1,'cancelled','ZQ-ZACK cancelled',now(),null,null,null,null,null);
+-- Earlier updates, only where this copy of the code keeps them (0039). The newest of each is there already.
+do $$ begin if to_regclass('public.deal_updates') is not null then
+insert into deal_updates (deal_id, body, posted_at, created_at) select d.id, m.who || ' earlier update ' || g || case when g = 2 then ': the buyers asked about the roof, the water heater and whether the shed stays, and I sent them the receipts you gave me.' else '.' end, now() - g * interval '3 days', now() - g * interval '3 days'
+  from (values ('20000000-0000-4000-8000-00000000000a'::uuid,'ZQ-ANN'),('20000000-0000-4000-8000-00000000000b','ZQ-BEN'),('20000000-0000-4000-8000-00000000000c','ZQ-CAM')) m(id, who) join deals d on d.id = m.id cross join generate_series(1, 4) g;
+end if; end $$;
 insert into deal_clients (deal_id, contact_id) values
   ('20000000-0000-4000-8000-00000000000a','10000000-0000-4000-8000-00000000000a'),
   ('20000000-0000-4000-8000-00000000000a','10000000-0000-4000-8000-00000000001a'),

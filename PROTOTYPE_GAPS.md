@@ -88,13 +88,25 @@ AI chat box: on the test site since Dec 24 (HANDOFF, "Page assistant"). Separate
   views until the site reports come in; showings only for a home we get ShowingTime mail about); "Up 18%
   from last week" in words. Sample: 42 Sample Orchard Way (supabase/seed/staging_seller_glance_sample.sql).
 
+- 2026-12-29: "Zack's updates" as a short history (prototype home): the two before the newest show under it on
+  Home, with the day, and older ones behind one tap. After closing they all wait behind the tap. Whoever posts
+  the update (console, CRM page in Claude), the database keeps the one before it. A change within 30 minutes is a
+  fix and leaves nothing behind; clearing the box takes the update down. Zack can remove any earlier one in
+  Console > Deals. Migration 0039_deal_updates, staging only; without it nothing new shows. Changed from the
+  prototype on purpose: the newest keeps its bubble and Reply button, so there's one thing to read first.
+- 2026-12-29: The wire fraud warning (prototype "Under contract", both sides): a card on Home from the contract to
+  closing, with an "i" that opens the longer answer. It was only in Ask Zack anything before. Wording follows the
+  answer that is already live; a seller's says "money or bank details", since they get paid. No migration.
+
 ## Next up (no decision needed)
-1. "Zack's updates" as a short history (prototype home): only the latest update is kept today, so this
-   needs a small table.
-2. The offer builder (boffer) overlaps "Start an offer" from Snap a home, which leaves price out on
-   purpose: settle that with Zack first.
+Nothing left that's clearly the app's to build alone. What remains needs Zack (below), the MLS feed or his AI key.
+The "Under contract" to-dos in the prototype have buttons (send a receipt, choose inspections, build a repair
+request, answer one). That's the largest piece still missing: settle with Zack first, since a repair request and its
+answer are contract business and may belong in Dotloop.
 
 ## Needs Zack's yes (not built)
+- Buttons on the to-dos while under contract (above), and the offer builder, which overlaps "Start an offer" from
+  Snap a home and leaves price out on purpose.
 - Property questionnaire "Condition and known issues" page: written answers about defects are kept on the
   deal. Worth a look by his broker before real sellers fill it in.
 - RE Dashboard estimated value and equity: needs a value source (paid data like ATTOM, or the ValleyMLS feed).
