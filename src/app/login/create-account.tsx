@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { codeDigits, codeProblem } from "@/lib/code-words";
-import { supabaseBrowser } from "@/lib/supabase-browser";
+import { checkCode, codeDigits, codeProblem, readyForCode } from "@/lib/sign-in-code";
 
 const INTERESTS: { key: string; label: string }[] = [
   { key: "buying", label: "Buying" },
@@ -25,8 +24,8 @@ export default function CreateAccount({ onBack, email: email0 = "", phone: phone
   const [note, setNote] = useState("");
   const [wait, setWait] = useState(0);
   const codeBox = useRef<HTMLInputElement>(null);
-  const sb = supabaseBrowser();
 
+  useEffect(() => { readyForCode().catch(() => undefined); }, []);
   useEffect(() => {
     if (wait <= 0) return;
     const t = setTimeout(() => setWait((w) => w - 1), 1000);
@@ -60,9 +59,7 @@ export default function CreateAccount({ onBack, email: email0 = "", phone: phone
     setErr("");
     if (value.length < 6) return;
     setBusy(true);
-    const { error } = mode === "phone"
-      ? await sb.auth.verifyOtp({ phone: `+1${digits}`, token: value, type: "sms" })
-      : await sb.auth.verifyOtp({ email: mail, token: value, type: "email" });
+    const error = await checkCode(mode === "phone" ? { phone: `+1${digits}` } : { email: mail }, value);
     if (!error) { setDone(true); window.location.href = "/welcome"; return; }
     setBusy(false);
     setErr(codeProblem(error, mode === "phone" ? "text" : "email"));

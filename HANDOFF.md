@@ -346,12 +346,15 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - NOT done: supabase/tests/deal_updates_rls.sql on the staging database and supabase/seed/staging_updates_sample.sql (that tool stopped for an approval nobody answered), verify/run.mjs (installs aren't allowed in unattended runs; the new part of verify/ready.mjs has never run), and nobody has looked at it in a browser.
 - Going live, only on Zack's yes: 0039 on the real database, then merge.
 
-## Dec 30: first weekly upkeep (on branch claude/weekly-portal-upkeep-f688du, NOT on the test site yet)
-- Waiting on Zack's OK to install the portal's listed packages for the weekly run. Until then `verify/run.mjs`, `npm audit`, the flaky-check rerun and the speed step have not been done, and this branch isn't merged. After his yes: install, run the whole check twice, look at the sign-in screens and Messages at both sizes, merge to `staging`.
+## Dec 30: first weekly upkeep (test site only)
+- Zack: "Yes, install them" (the packages this code already lists, for this run). `verify/run.mjs`: 1,167 of 1,167 before the speed step, 1,170 of 1,170 after it (three new checks on the code screen), and no check changed its answer between runs.
+- Speed: /login opens with 110 kB of code instead of 180. Supabase's library now comes right after the page is up (src/lib/sign-in-code.ts). Other pages unchanged; heaviest are /console/deals 187 kB, then /homes 126.
+- Updates: @vercel/blob 3.0.0 to 3.0.1 (six fewer packages under it; its nightly backup hasn't run for real on this version). `npm audit` shows only the known postcss warnings, now rated high, still build-time only and still waiting for Next.js 16. Left alone: supabase-js 2.121 (no security reason, and it's the sign-in library), unpdf 3.1.1 (one day old), and the big jumps: Next.js 16, React 19.3, TypeScript 7, ESLint 10.
+- Going live, only on Zack's yes: merge. Nothing to run on the database. The sign-in fixes below are worth having live soon.
 - Safety, reading only: no errors on the live site in 7 days, nightly backups all ran, no stuck texts, one agent login, no public file folders. Supabase's notices are the known ones (functions that check who is asking, tables only the server reads, pg_net's place, leaked-password check, and nobody uses passwords).
 - Both databases match their files: all 39 migrations on a throwaway Postgres against staging, and main's against the real one (functions apart from comments, access rules, triggers, tables, columns, constraints, indexes). The one difference is `claim_self_signup`, off on the real one on purpose. supabase/tests all pass on that copy, deal_updates_rls.sql included.
-- Sign-in, reviewed by reading (all of this is on the live site too, none of it a hole someone can use at will):
-  - A mistyped code said "That code has expired". Supabase answers both the same way, so the words now cover both (src/lib/code-words.ts).
+- Sign-in, reviewed by reading (all of this is on the live site too, none of it a hole a stranger can use):
+  - A mistyped code said "That code has expired". Supabase answers both the same way, so the words now cover both (src/lib/sign-in-code.ts).
   - A code pasted as "123 456", the way our own email shows it, lost its last digit. Fixed on both code screens.
   - `ensureClientLogin` took a failed profile read for "nobody's sign-in yet". At a bad moment an invite could have moved someone else's sign-in, or Zack's own, to that client. It now stops and says try again. Same for moving a self-made account.
   - An expired email link keeps the page they were headed to. A failed lookup before a sign-in email is logged.

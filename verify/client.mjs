@@ -26,6 +26,17 @@ export async function client({ base, db, supabase, out }) {
   const settle = async (page) => { await page.waitForTimeout(350); await page.waitForLoadState("networkidle"); };   // a search waits a moment before it asks
   const day = (iso) => new Date(iso).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" });
   try {
+    // ---- The code screen: a mistyped code, then the right one pasted the way an email shows it
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" }), guest = await ctx.newPage();
+    await guest.goto(`${base}/auth/confirm?token_hash=used-up&type=email&next=${encodeURIComponent("/deal?tab=docs")}`);
+    check("a used-up email link says so on the sign-in page", /expired or was already used/.test(await text(guest)), await text(guest));
+    await guest.getByRole("tab", { name: "Email" }).click(); await guest.locator('input[type="email"]').first().fill("al@verify.invalid"); await guest.getByRole("button", { name: "Email me a code" }).click();
+    const box = guest.locator('input[autocomplete="one-time-code"]'); await box.fill(CODE === "000000" ? "111111" : "000000");
+    const said = await guest.locator(".p-err").innerText({ timeout: 8000 }).catch(() => ""); check("a mistyped code isn't called expired", /newest email/.test(said) && !/expired/.test(said), said); await shot(guest, "wrong-code");
+    await box.focus(); await guest.keyboard.insertText(`${CODE.slice(0, 3)} ${CODE.slice(3)}`);
+    check("a code pasted with a space signs them in, on the page they were headed to", await guest.waitForURL((u) => u.pathname === "/deal" && u.search === "?tab=docs", { timeout: 15000 }).then(() => true, () => false), guest.url());
+    await ctx.close();
+
     // ---- Al sells 7 Cotton Test Ct with Ann
     const al = await open("al");
     supabase.broken = /^\/rest\/v1\/(deals|offers|deal_documents)$/;

@@ -16,7 +16,7 @@ process.env.TWILIO_ACCOUNT_SID = process.env.TWILIO_AUTH_TOKEN = process.env.TWI
 const { deliver } = await import("../src/lib/outbound.ts");
 const { ensureClientLogin } = await import("../src/lib/client-logins.ts");
 const { autoInviteOnOptIn } = await import("../src/lib/auto-invite.ts");
-const { codeDigits, codeProblem } = await import("../src/lib/code-words.ts");
+const { codeDigits, codeProblem } = await import("../src/lib/sign-in-code.ts");
 
 function fakeDb({ users = [], ...tables }) {
   const from = (t) => {
