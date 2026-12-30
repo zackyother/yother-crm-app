@@ -98,15 +98,39 @@ AI chat box: on the test site since Dec 24 (HANDOFF, "Page assistant"). Separate
   closing, with an "i" that opens the longer answer. It was only in Ask Zack anything before. Wording follows the
   answer that is already live; a seller's says "money or bank details", since they get paid. No migration.
 
+- 2026-12-30: Everything that's happened (newer prototype "activity"): /deal?tab=activity, opened from a card on Home,
+  for every deal, active or closed. Zack's updates, showings (with feedback he has shared), tours, offers, papers and
+  finished steps under the day they happened, with buttons to show one kind. Migration 0040_history_dates (when an offer
+  was put in, when a step was ticked), staging only; without it those two stay out and the rest shows. Changed from the
+  prototype on purpose: no "You see what Zack sees" (he keeps private notes); nothing without a known day; one day's
+  papers are one line; "added an offer", since we know when Zack put it in and not when it arrived.
+- 2026-12-30: Compare saved homes (newer prototype "bcompare"): /homes/compare, two or three hearts side by side, with a
+  tag on the one that leads each fact, how each fits their saved search, their tour and their offer. Opened from Saved
+  homes and from "Your home search" on Home. "Ask Zack" lands on Today. No migration. Off on live until there are homes
+  in the search. Changed from the prototype on purpose: no "Est. cash to close" (their lender's number, not ours to
+  guess) and no notes box (it would be lost when they leave).
+  Samples for both: supabase/seed/staging_history_sample.sql.
+
+## There are two prototypes
+The one this list was built from (2fee4317) hasn't changed since Nov 18. A copy titled "... (Nov 19)" (3f618251, private
+to Zack) gets new screens almost every night. Compared for the first time Dec 30. What it has that the portal doesn't is
+below. Zack hasn't said which of these he wants, so each build stays on the test site as always.
+
 ## Next up (no decision needed)
-Nothing left that's clearly the app's to build alone. What remains needs Zack (below), the MLS feed or his AI key.
-The "Under contract" to-dos in the prototype have buttons (send a receipt, choose inspections, build a repair
-request, answer one). That's the largest piece still missing: settle with Zack first, since a repair request and its
-answer are contract business and may belong in Dotloop.
+1. Sold wrap-up for sellers after closing: mail forwarding, utilities, insurance, papers for taxes. Leave out the net
+   figure unless the settlement numbers are in.
+2. Small "i" explanations on market numbers (middle price, days on market, sale-to-list) and on the home file.
+3. Getting pre-approved, step by step (a short card for a buyer in their first step). Lender rules: general and no pick.
+4. Home toolkit after closing: ask what it would sell for (goes to Zack), and plain guides on refinancing, renovating
+   and renting it out. The guides need his read before live.
+5. Answers on insurance and warranties, HOAs and moving. Same: his read before live.
 
 ## Needs Zack's yes (not built)
 - Buttons on the to-dos while under contract (above), and the offer builder, which overlaps "Start an offer" from
   Snap a home and leaves price out on purpose.
+- From the newer prototype: "Why Zack recommends this" notes (his own words and reasons), clients sending in papers
+  themselves, "Zack's to-dos for you" (he'd have to keep it up), a planner for messages after closing, the home
+  anniversary page (needs a value source), a price check after ten showings.
 - Property questionnaire "Condition and known issues" page: written answers about defects are kept on the
   deal. Worth a look by his broker before real sellers fill it in.
 - RE Dashboard estimated value and equity: needs a value source (paid data like ATTOM, or the ValleyMLS feed).
@@ -130,4 +154,6 @@ Built Dec 22 on the test site (src/app/deal/near-you.tsx) at Zack's ask. Before 
 - Derived figures: price per sq ft, sold-to-list percent, distance and the plain comparison line. Check that showing these, and comparing them to the client's own list price, is allowed (some MLSs treat this like a market analysis or limit computed values).
 - Photos of sold homes, and how many sold homes may be shown at once.
 - Homes whose seller hid the address (shown as "Address withheld"), and homes flagged no-internet-display (hidden by the database rule).
+- Comparing saved homes (/homes/compare, Dec 30): the "Lowest price" and "Most space" tags and the "fits your search"
+  marks are ours, worked out from the listing. Each home keeps its listing office credit.
 - Days on market: which field ValleyMLS wants shown (DOM vs cumulative DOM).

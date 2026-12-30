@@ -37,3 +37,4 @@
 .rd-bar { width:100%; max-width:44px; border-radius:4px 4px 0 0; background:color-mix(in srgb, var(--accent-ink) 40%, var(--card)); }
 .rd-week li.is-last .rd-bar { background:var(--accent-ink); }
 .rd-week li.is-last :is(.rd-num, .rd-day) { color:var(--ink); font-weight:600; }
+.p-shell a.bg-compare { flex:none; width:100%; }

@@ -8,6 +8,7 @@ import { HomeCard } from "./home-card";
 import { deleteSearch, markSearchSeen, rememberSearch, saveSearch, setReaction, type SavedSearch } from "./actions";
 import { AskSheet } from "./ask-sheet";
 import { keep, recall, type Picks } from "./kept";
+import { COMPARE } from "@/lib/compare";
 
 const SearchMap = dynamic(() => import("./search-map"), { ssr: false, loading: () => <div className="hs-map-loading" /> });
 
@@ -295,6 +296,13 @@ export default function HomeSearch(p: SearchProps) {
             {p.sampleOnly && <p className="hs-sample">These are sample homes so you can try the search. Real listings appear here once the ValleyMLS feed is connected.</p>}
             {failed === "search" ? <section className="p-card hs-empty"><p>Check your connection, then try again.</p><button type="button" className="p-btn" onClick={() => setAgain(again + 1)}>Try again</button></section>
               : !loading && !homes.length && <NoMatch c={c} onClear={() => { setText(""); setC({}); }} onWiden={() => update({ bounds: undefined, area: undefined })} />}
+            {c.picks === "like" && !loading && Math.min(likedCount, total) > 1 && (
+              <Link href="/homes/compare" className="p-card ak-card">
+                <span className="c-journey-ic"><Icon d="M4 5h6v14H4zM14 5h6v14h-6z" /></span>
+                <span><b>{COMPARE.open.replace("{n}", String(Math.min(likedCount, total)))}</b><span className="p-sub">{COMPARE.openSub}</span></span>
+                <span aria-hidden="true" className="ak-card-go">›</span>
+              </Link>
+            )}
             <div className="hs-grid">
               {failed !== "search" && homes.map((h, i) => (
                 <HomeCard key={h.listing_key} h={h} reaction={picks[h.listing_key]} canReact={p.canReact} onReact={react}

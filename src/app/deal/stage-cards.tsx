@@ -8,6 +8,7 @@ import { PRICE, priceIsSet, type PriceReport } from "@/lib/price-report";
 import { say, type Who } from "@/lib/snap-wording";
 import { sortOffers } from "@/lib/buying";
 import { OFFER_STATE } from "@/lib/buying-wording";
+import { COMPARE } from "@/lib/compare";
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
 const ask = (text: string) => `${ZACK_SMS}?&body=${encodeURIComponent(text)}`;
@@ -78,6 +79,7 @@ export async function BuyerGlance({ sb, contactId, tours: seeing, offers: made, 
           return t.href.startsWith("/") ? <Link key={t.label} href={t.href} className="bg-tile">{inner}</Link> : <a key={t.label} href={t.href} className="bg-tile">{inner}</a>;
         })}
       </div>
+      {hasHomes && (likes ?? 0) > 1 && <Link href="/homes/compare" className="p-btn2 bg-compare">{COMPARE.open.replace("{n}", String(likes))}</Link>}
       {hasHomes && (
         <Link href="/homes/snap" className="bg-snap">
           <Icon d="M4 8a2 2 0 0 1 2-2h2l1.5-2.5h5L16 6h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM12 16a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z" size={22} />

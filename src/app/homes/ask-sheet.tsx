@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { askZack } from "./actions";
 
 // "Ask Zack": a question or a tour request that lands on Zack's Today list, with a text as backup.
-export function AskSheet({ listingKey, address, onClose, onSent, tour }: { listingKey: string | null; address: string | null; onClose: () => void; onSent: () => void; tour?: boolean }) {
+export function AskSheet({ listingKey, address, onClose, onSent, tour, start, title }: { listingKey: string | null; address: string | null; onClose: () => void; onSent: () => void; tour?: boolean; start?: string; title?: string }) {
   const [kind, setKind] = useState<"question" | "tour">(tour ? "tour" : "question");
-  const [body, setBody] = useState(address ? (tour ? `I'd like to see ${address}. ` : `Question about ${address}: `) : "I'm looking for ");
+  const [body, setBody] = useState(start ?? (address ? (tour ? `I'd like to see ${address}. ` : `Question about ${address}: `) : "I'm looking for "));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   useEffect(() => {
@@ -23,8 +23,8 @@ export function AskSheet({ listingKey, address, onClose, onSent, tour }: { listi
   return (
     <>
       <div className="hs-scrim" onClick={onClose} />
-      <div className="hs-sheet hs-ask" role="dialog" aria-modal="true" aria-label="Ask Zack">
-        <div className="hs-sheet-head"><h2>{listingKey ? "Ask Zack about this home" : "Tell Zack what you're looking for"}</h2><button type="button" className="hs-close" aria-label="Close" onClick={onClose}>×</button></div>
+      <div className="hs-sheet hs-ask" role="dialog" aria-modal="true" aria-label={title ?? "Ask Zack"}>
+        <div className="hs-sheet-head"><h2>{title ?? (listingKey ? "Ask Zack about this home" : "Tell Zack what you're looking for")}</h2><button type="button" className="hs-close" aria-label="Close" onClick={onClose}>×</button></div>
         <div className="hs-sheet-body">
           {listingKey && (
             <div className="hs-seg" role="group" aria-label="What would you like?">

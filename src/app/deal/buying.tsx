@@ -23,6 +23,8 @@ const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US"
 const text = (w: Who, body: string, home = "") => `sms:${telOf(w)}?&body=${encodeURIComponent(say(body, w, { home }))}`;
 const when = (at: string) => { const t = tileParts(at); return [t.weekday, `${t.month} ${t.day}`, t.time].filter(Boolean).join(", "); };
 const nameOf = (t: Tour) => (t.listings ? shownAddress(t.listings) : t.address) || (t.mls_number ? `MLS number ${t.mls_number}` : "A home on your list");
+// The same, short, for the history. "Address withheld" would say nothing there.
+export const tourName = (t: Tour) => inText(t);
 // How the home reads inside a text to the agent, where "Address withheld" would tell them nothing.
 const inText = (t: Tour) => (t.listings && !t.listings.internet_address_display_yn ? t.listings.city ? `the home in ${t.listings.city}` : "the home" : splitAddress(nameOf(t))[0]);
 

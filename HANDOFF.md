@@ -362,6 +362,16 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Removed: messages/drafts.tsx and its two actions (replaced by the reply box on Dec 22), two unused names, five starter pictures, and 94 style rules nothing uses. globals.css 65.3 to 57.6 kB.
 - Left for later: some mail scanners open every link in an email, which would use up a sign-in link and its code before the client taps it. A page with a button in between would fix that. Two people who share an email can't both be invited by it (they get a plain message); use their own numbers.
 
+## Dec 30 nightly catch-up: everything that's happened, and comparing saved homes (test site only)
+- Both come from a newer copy of the prototype that nobody had compared before (see "There are two prototypes" in PROTOTYPE_GAPS.md).
+- History: `/deal?tab=activity` (src/app/deal/happened.tsx), every rule and word in src/lib/happened.ts. It reads only what the client can already see elsewhere: shared papers, showings and shared feedback, offers that aren't declined on a sale, updates, ticked steps. Something with no known day is left out. A card on Home leads to it once there's something to show.
+- Migration 0040_history_dates.sql: offers.added_at (fills itself) and deal_steps.checked_at (a trigger, on ticking). Rows from before have neither. done_at still means the day it really happened, so "Done Dec 22" on Home is untouched. Staging only. Main is safe without it.
+- Compare: `/homes/compare?h=key,key` (src/app/homes/compare), rules in src/lib/compare.ts. Which homes are compared lives in the address. Only the client's own hearts can be asked for. Sold homes stay out. No migration.
+- Client activity counts the history as opening the dashboard and the comparison as opening Homes: a new action name means changing that table's check.
+- Checks run: scripts/check-happened.mjs and check-compare.mjs; all 40 migrations, verify/seed.sql and supabase/tests/history_dates.sql on a throwaway Postgres on the builder's computer; every state of both screens rendered in code, failed reads included.
+- NOT done: verify/run.mjs (installs aren't allowed in unattended runs). verify/walk.mjs has the new screens on its list, not run yet, and nobody has looked at either in a browser.
+- Going live, only on Zack's yes: 0040 on the real database, then merge. The comparison stays off there until the MLS feed is in.
+
 ## Dec 24: vault inbox, two locks (LIVE, Zack: "Put the fix live")
 - Problem on the live site: anyone with a Dotloop account who knew the vault address and a property address could share a paper to the vault, and that client saw it within 15 minutes. No sign that anyone did: all 28 Dotloop emails so far carried Zack's name and matched his deals.
 - Lock 1 (dotloopProblem): only Google's own newest result proves Dotloop sent it, it's addressed to the vault, and Zack's name is on the share. Lock 2 (loopKey): papers from a Dotloop deal the vault hasn't seen wait on Today for his OK, once per Dotloop deal. Undo stays for a week.

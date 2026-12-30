@@ -15,17 +15,17 @@ const DOC = (x) => `30000000-0000-4000-8000-0000000000${x}`;
 
 // Every screen, by who opens it. Add new screens here; the run fails if a page folder isn't covered.
 const CLIENT = {
-  Ann: ["/deal", "/deal?tab=offers", "/deal?tab=showings", "/deal?tab=docs", "/deal?tab=market", "/deal?tab=vendors", `/deal/questionnaire?deal=${D("0a")}`, `/deal/description?deal=${D("0a")}`, `/deal/approve?deal=${D("0a")}`, "/homes", "/homes/SAMPLE-1002", "/homes/SAMPLE-WITHHELD", "/answers"],
+  Ann: ["/deal", "/deal?tab=offers", "/deal?tab=showings", "/deal?tab=docs", "/deal?tab=activity", "/deal?tab=activity&show=doc", "/deal?tab=market", "/deal?tab=vendors", `/deal/questionnaire?deal=${D("0a")}`, `/deal/description?deal=${D("0a")}`, `/deal/approve?deal=${D("0a")}`, "/homes", "/homes/SAMPLE-1002", "/homes/SAMPLE-WITHHELD", "/answers"],
   Al: [`/deal?deal=${D("0e")}`, `/deal/price?deal=${D("0e")}`, `/deal/description?deal=${D("0e")}`, `/deal/approve?deal=${D("0e")}`],   // a sale that isn't listed yet
-  Ben: ["/deal", "/deal?tab=docs", "/deal?tab=tours", "/deal?tab=offers", "/homes", "/homes/snap"],
-  Cam: ["/deal", `/deal?deal=${D("c2")}`, `/deal?tab=tours&deal=${D("c2")}`, `/deal?tab=offers&deal=${D("c2")}`, `/deal/questionnaire?deal=${D("c2")}`],
+  Ben: ["/deal", "/deal?tab=docs", "/deal?tab=tours", "/deal?tab=offers", "/deal?tab=activity", "/homes", "/homes/snap", "/homes/compare"],
+  Cam: ["/deal", "/deal?tab=activity", `/deal?deal=${D("c2")}`, `/deal?tab=tours&deal=${D("c2")}`, `/deal?tab=offers&deal=${D("c2")}`, `/deal/questionnaire?deal=${D("c2")}`],
   Dee: ["/deal", "/deal?tab=market", "/homes", "/answers", "/welcome"],
 };
 const AGENT = ["/console", "/console/activity", "/console/assistant", "/console/backups", "/console/buyers", "/console/contacts", "/console/contacts?q=ann", "/console/deals", `/console/deals?open=${D("0a")}`, "/console/listings", "/console/market", "/console/messages", "/console/mls", "/console/reports", "/console/vendors", "/deal?as=10000000-0000-4000-8000-00000000000a", "/homes"];
 const VISITOR = ["/", "/login", "/text-signup", "/privacy", "/terms", "/join/tok-ann-0123456789abcdefgh", "/join/not-a-real-link-0123456789", "/dev/messages", "/no-such-page"];
 // The live code has fewer screens than the test site: a screen that isn't built here is left out.
 const built = readdirSync(fileURLToPath(new URL("../src/app", import.meta.url)), { recursive: true }).map(String).filter((f) => /(^|\/)page\.tsx$/.test(f)).map((f) => new RegExp(`^/${f.replace(/\/?page\.tsx$/, "").replace(/\[[^\]]+\]/g, "[^/]+")}$`));
-const own = (p) => p !== "/homes/snap" || existsSync(new URL("../src/app/homes/snap", import.meta.url));   // would open as a home called "snap"
+const own = (p) => !/^\/homes\/(snap|compare)$/.test(p) || existsSync(new URL(`../src/app${p}`, import.meta.url));   // would open as a home called "snap"
 const here = (list) => { for (let i = list.length - 1; i >= 0; i--) if (list[i] !== "/no-such-page" && !(own(list[i]) && built.some((r) => r.test(list[i].split("?")[0])))) list.splice(i, 1); };
 [...Object.values(CLIENT), AGENT, VISITOR].forEach(here);
 export const SCREENS = [...Object.values(CLIENT).flat(), ...AGENT, ...VISITOR];
