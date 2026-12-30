@@ -1,7 +1,5 @@
 import twilio from "twilio";
 
-export const BRAND_LINE = "Zack Yother | Capstone Realty | 256-783-5077";
-
 export function twilioClient() {
   return twilio(process.env.TWILIO_ACCOUNT_SID!, process.env.TWILIO_AUTH_TOKEN!);
 }

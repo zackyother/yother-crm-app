@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { codeDigits, codeProblem } from "@/lib/code-words";
 import { safeNext } from "@/lib/safe-next";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import ConnectForm from "./connect-form";
@@ -63,12 +64,7 @@ export default function SignIn({ next, linkExpired, prefillEmail, signup = false
       : await sb.auth.verifyOtp({ email: mail, token: value, type: "email" });
     if (!error) { setDone(true); window.location.href = dest; return; }
     setBusy(false);
-    const why = `${error.code ?? ""} ${error.message ?? ""}`.toLowerCase();
-    setErr(why.includes("expired")
-      ? "That code has expired. Tap Send a new code."
-      : why.includes("rate") || error.status === 429
-        ? "Too many tries for now. Wait a minute, then try again."
-        : `That code doesn't match. Check the newest ${mode === "phone" ? "text" : "email"} and try again.`);
+    setErr(codeProblem(error, mode === "phone" ? "text" : "email"));
     setCode("");
     codeBox.current?.focus();
   }
@@ -114,9 +110,9 @@ export default function SignIn({ next, linkExpired, prefillEmail, signup = false
               </div>
             </div>
             <label className="p-field"><span className="sr-only">6-digit code</span>
-              <input ref={codeBox} className="p-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} value={code} autoFocus
+              <input ref={codeBox} className="p-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" value={code} autoFocus
                 placeholder="••••••" aria-describedby="code-help"
-                onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(v); setErr(""); if (v.length === 6) verify(v); }} />
+                onChange={(e) => { const v = codeDigits(e.target.value); setCode(v); setErr(""); if (v.length === 6 && v !== code) verify(v); }} />
             </label>
             {err && <p className="err p-err" role="alert">{err}</p>}
             {note && !err && <p className="p-sub p-note-ok" role="status">{note}</p>}

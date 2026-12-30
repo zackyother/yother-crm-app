@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { codeDigits, codeProblem } from "@/lib/code-words";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 
 const INTERESTS: { key: string; label: string }[] = [
@@ -64,10 +65,7 @@ export default function CreateAccount({ onBack, email: email0 = "", phone: phone
       : await sb.auth.verifyOtp({ email: mail, token: value, type: "email" });
     if (!error) { setDone(true); window.location.href = "/welcome"; return; }
     setBusy(false);
-    const why = `${error.code ?? ""} ${error.message ?? ""}`.toLowerCase();
-    setErr(why.includes("expired") ? "That code has expired. Tap Send a new code."
-      : why.includes("rate") || error.status === 429 ? "Too many tries for now. Wait a minute, then try again."
-      : `That code doesn't match. Check the newest ${mode === "phone" ? "text" : "email"} and try again.`);
+    setErr(codeProblem(error, mode === "phone" ? "text" : "email"));
     setCode("");
     codeBox.current?.focus();
   }
@@ -104,8 +102,8 @@ export default function CreateAccount({ onBack, email: email0 = "", phone: phone
           <h2>{mode === "phone" ? "Check your texts" : "Check your email"}</h2>
           <p className="p-sub">We sent a 6-digit code to {mode === "phone" ? `(${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}` : mail}.{mode === "email" ? " It can take a minute, and it may land in spam." : ""}</p>
           <label className="p-field"><span className="sr-only">6-digit code</span>
-            <input ref={codeBox} className="p-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" maxLength={6} value={code} autoFocus placeholder="••••••"
-              onChange={(e) => { const v = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(v); setErr(""); if (v.length === 6) verify(v); }} />
+            <input ref={codeBox} className="p-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]*" value={code} autoFocus placeholder="••••••"
+              onChange={(e) => { const v = codeDigits(e.target.value); setCode(v); setErr(""); if (v.length === 6 && v !== code) verify(v); }} />
           </label>
           {err && <p className="err p-err" role="alert">{err}</p>}
           {note && !err && <p className="p-sub p-note-ok" role="status">{note}</p>}

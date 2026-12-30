@@ -220,7 +220,8 @@ export async function runVaultCheck(db: SupabaseClient, budgetMs = 240_000): Pro
   }
   todo.sort((a, b) => a.at - b.at);
 
-  const { data: dealRows } = await db.from("deals").select("id,kind,address,status,created_at");
+  const { data: dealRows, error: noDeals } = await db.from("deals").select("id,kind,address,status,created_at");
+  if (noDeals) throw new Error(`Couldn't read the deals: ${noDeals.message}`); // or every paper would look like it has no home
   const deals = (dealRows ?? []) as DealLite[];
 
   for (const { id } of todo) {

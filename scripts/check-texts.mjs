@@ -16,6 +16,7 @@ process.env.TWILIO_ACCOUNT_SID = process.env.TWILIO_AUTH_TOKEN = process.env.TWI
 const { deliver } = await import("../src/lib/outbound.ts");
 const { ensureClientLogin } = await import("../src/lib/client-logins.ts");
 const { autoInviteOnOptIn } = await import("../src/lib/auto-invite.ts");
+const { codeDigits, codeProblem } = await import("../src/lib/code-words.ts");
 
 function fakeDb({ users = [], ...tables }) {
   const from = (t) => {
@@ -77,6 +78,16 @@ await check("a number that signs in someone else is never taken over", async () 
   const zack = fakeDb({ users: [{ id: "z", phone: "12565550111" }], profiles: [{ id: "z", role: "agent", contact_id: null }] });
   assert.match((await ensureClientLogin(zack, "ann", "+12565550111", null)).error, /your own/);
 });
+await check("a read that fails stops the invite: nobody's sign-in changes hands, and Zack's stays his", async () => {
+  for (const [table, whose] of [["profiles", { id: "u2", role: "agent", contact_id: null }], ["profiles", { id: "u2", role: "client", contact_id: "ben" }], ["contacts", { id: "u2", role: "client", contact_id: "ben" }], ["deal_clients", { id: "u2", role: "client", contact_id: "ben" }], ["listing_reactions", { id: "u2", role: "client", contact_id: "ben" }]]) {
+    const db = fakeDb({ users: [{ id: "u2", phone: "12565550111" }], profiles: [{ ...whose }], contacts: [{ id: "ben", source: "Client page sign-up" }], deal_clients: [{ deal_id: "d", contact_id: "ben" }].slice(table === "deal_clients" ? 0 : 1), listing_reactions: [{ contact_id: "ben", listing_key: "L" }] });
+    const from = db.from, fail = { data: null, count: null, error: { message: "timeout" } };
+    // Only the question about that one row fails; the ones before it are answered.
+    db.from = (t) => { const q = from(t); if (t === table) { q.maybeSingle = async () => fail; if (t !== "profiles") q.then = (ok) => Promise.resolve(fail).then(ok); } return q; };
+    assert.ok((await ensureClientLogin(db, "ann", "+12565550111", null)).error, `${table} failed and it carried on`);
+    assert.deepEqual(db.tables.profiles, [whose]); assert.equal(db.tables.listing_reactions.length, 1);
+  }
+});
 await check("two sign-ins from before: only the card's number still opens the page", async () => {
   const db = fakeDb({ users: [{ id: "u1", phone: "12565550100" }, { id: "u2", phone: "12565550111" }, { id: "u3", email: "own@x.invalid" }], profiles: ["u1", "u2", "u3"].map((id) => ({ id, role: "client", contact_id: "ann" })) });
   assert.deepEqual(await ensureClientLogin(db, "ann", "+12565550111", null), { userId: "u2" });
@@ -92,5 +103,12 @@ await check("a client already invited who says YES from a new number keeps their
   const db = fakeDb({ users: [{ id: "u1", phone: "12565550100" }], profiles: [{ id: "u1", role: "client", contact_id: "ann" }], contacts: [{ ...CARD }], client_invites: [{ contact_id: "ann", status: "sent" }] });
   globalThis.twilioSends = async () => assert.fail("no second invite");
   assert.equal(await autoInviteOnOptIn(db, "ann"), "already invited"); assert.equal(opens(db, "12565550111"), "ann");
+});
+await check("a code pasted with a space keeps all six digits, and a mistyped one isn't called expired", () => {
+  assert.equal(codeDigits("123 456"), "123456"); assert.equal(codeDigits("123\u00a0456\n"), "123456"); assert.equal(codeDigits("12a3"), "123");
+  const wrong = codeProblem({ status: 403, code: "otp_expired" }, "email");
+  assert.match(wrong, /newest email.*new code/); assert.doesNotMatch(wrong, /expired/);
+  assert.match(codeProblem({ status: 429, code: "over_request_rate_limit" }, "text"), /Too many/);
+  assert.match(codeProblem({ status: 0, name: "AuthRetryableFetchError" }, "text"), /connection/);
 });
 console.log("All text and sign-in checks passed.");

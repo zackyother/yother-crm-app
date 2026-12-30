@@ -31,7 +31,10 @@ export async function ensureClientLogin(
   // Nobody signs in with the new number or email yet: it goes on the sign-in they have, not a second one.
   let userId: string | undefined = ids[0] ?? (theirs.find((t) => t.phone) ?? theirs[0])?.id;
   if (userId) {
-    const { data: profile } = await admin.from("profiles").select("role, contact_id").eq("id", userId).maybeSingle();
+    // A failed read must stop here: taken for "nobody's yet", it would hand this contact someone else's
+    // sign-in, or turn Zack's own into a client's.
+    const { data: profile, error: whoseError } = await admin.from("profiles").select("role, contact_id").eq("id", userId).maybeSingle();
+    if (whoseError) return { error: "Couldn't check existing sign-ins just now. Try again." };
     if (profile?.role === "agent") return { error: "That phone or email is your own sign-in." };
     if (profile && profile.contact_id && profile.contact_id !== contactId) {
       // Someone who made their own account (a "Client page sign-up" Lead) and is now being invited
@@ -74,13 +77,18 @@ export async function ensureClientLogin(
 // Moves a self-made account's login and home-search activity to the contact Zack invited.
 // Only when the old card is a self sign-up Lead that isn't on any deal; otherwise does nothing.
 async function moveSelfSignup(admin: SupabaseClient, fromContact: string, toContact: string): Promise<boolean> {
-  const [{ data: from }, { count }] = await Promise.all([
+  const [{ data: from, error: fromError }, { count, error: dealsError }] = await Promise.all([
     admin.from("contacts").select("source").eq("id", fromContact).maybeSingle(),
     admin.from("deal_clients").select("deal_id", { count: "exact", head: true }).eq("contact_id", fromContact),
   ]);
+  if (fromError || dealsError) return false;
   if (from?.source !== "Client page sign-up" || (count ?? 0) > 0) return false;
-  const { data: reactions } = await admin.from("listing_reactions").select("listing_key, reaction, note, created_at").eq("contact_id", fromContact);
-  if (reactions?.length) await admin.from("listing_reactions").upsert(reactions.map((r) => ({ ...r, contact_id: toContact })), { ignoreDuplicates: true });
+  const { data: reactions, error: heartsError } = await admin.from("listing_reactions").select("listing_key, reaction, note, created_at").eq("contact_id", fromContact);
+  if (heartsError) return false; // the next lines clear the old card, so never without what was on it
+  if (reactions?.length) {
+    const { error } = await admin.from("listing_reactions").upsert(reactions.map((r) => ({ ...r, contact_id: toContact })), { ignoreDuplicates: true });
+    if (error) return false;
+  }
   await admin.from("listing_reactions").delete().eq("contact_id", fromContact);
   await admin.from("saved_searches").update({ contact_id: toContact }).eq("contact_id", fromContact);
   const { data: state } = await admin.from("home_search_state").select("criteria, view, updated_at").eq("contact_id", fromContact).maybeSingle();

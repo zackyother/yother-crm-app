@@ -23,7 +23,8 @@ export function resendReady(): boolean {
 // Sends the email when the address belongs to an existing sign-in. Never says whether it does.
 export async function sendSignInEmail(origin: string, email: string, next: string): Promise<void> {
   const admin = supabaseAdmin();
-  const { data: users } = await admin.rpc("find_auth_user", { p_phone: null, p_email: email });
+  const { data: users, error: findError } = await admin.rpc("find_auth_user", { p_phone: null, p_email: email });
+  if (findError) { console.error("A sign-in email didn't go out", { step: "find", code: findError.code }); return; }
   if (!(users as unknown[] | null)?.length) return;
 
   const hash = createHash("sha256").update(email).digest("hex");

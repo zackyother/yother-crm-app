@@ -16,5 +16,5 @@ export async function GET(req: Request) {
   if (code) ok = !(await sb.auth.exchangeCodeForSession(code)).error;
   else if (tokenHash) ok = !(await sb.auth.verifyOtp({ token_hash: tokenHash, type })).error;
 
-  return NextResponse.redirect(new URL(ok ? dest : "/login?link=expired", url.origin), { status: 303 });
+  return NextResponse.redirect(new URL(ok ? dest : `/login?link=expired&next=${encodeURIComponent(dest)}`, url.origin), { status: 303 });
 }

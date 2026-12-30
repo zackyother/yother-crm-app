@@ -91,7 +91,6 @@ export function readTyped(text: string): { number: string | null; street: string
   return { number: m?.[1] ?? null, street: words.join(" ") || null };
 }
 
-export const isLive = (status: string | null) => status === "Active" || status === "Coming Soon";
 // What the two buttons say, so nothing is offered that the home's status rules out.
 export function actionWords(status: string | null): { tour: string; offer: string; backup: boolean } {
   if (status === "Coming Soon") return { tour: "Ask when I can see it", offer: "Start an offer", backup: false };

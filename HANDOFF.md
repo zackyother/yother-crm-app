@@ -346,6 +346,19 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - NOT done: supabase/tests/deal_updates_rls.sql on the staging database and supabase/seed/staging_updates_sample.sql (that tool stopped for an approval nobody answered), verify/run.mjs (installs aren't allowed in unattended runs; the new part of verify/ready.mjs has never run), and nobody has looked at it in a browser.
 - Going live, only on Zack's yes: 0039 on the real database, then merge.
 
+## Dec 30: first weekly upkeep (on branch claude/weekly-portal-upkeep-f688du, NOT on the test site yet)
+- Waiting on Zack's OK to install the portal's listed packages for the weekly run. Until then `verify/run.mjs`, `npm audit`, the flaky-check rerun and the speed step have not been done, and this branch isn't merged. After his yes: install, run the whole check twice, look at the sign-in screens and Messages at both sizes, merge to `staging`.
+- Safety, reading only: no errors on the live site in 7 days, nightly backups all ran, no stuck texts, one agent login, no public file folders. Supabase's notices are the known ones (functions that check who is asking, tables only the server reads, pg_net's place, leaked-password check, and nobody uses passwords).
+- Both databases match their files: all 39 migrations on a throwaway Postgres against staging, and main's against the real one (functions apart from comments, access rules, triggers, tables, columns, constraints, indexes). The one difference is `claim_self_signup`, off on the real one on purpose. supabase/tests all pass on that copy, deal_updates_rls.sql included.
+- Sign-in, reviewed by reading (all of this is on the live site too, none of it a hole someone can use at will):
+  - A mistyped code said "That code has expired". Supabase answers both the same way, so the words now cover both (src/lib/code-words.ts).
+  - A code pasted as "123 456", the way our own email shows it, lost its last digit. Fixed on both code screens.
+  - `ensureClientLogin` took a failed profile read for "nobody's sign-in yet". At a bad moment an invite could have moved someone else's sign-in, or Zack's own, to that client. It now stops and says try again. Same for moving a self-made account.
+  - An expired email link keeps the page they were headed to. A failed lookup before a sign-in email is logged.
+- Vault: a failed read of the deals stops the run and is tried again, where before every new paper would have landed on Today as having no home.
+- Removed: messages/drafts.tsx and its two actions (replaced by the reply box on Dec 22), two unused names, five starter pictures, and 94 style rules nothing uses. globals.css 65.3 to 57.6 kB.
+- Left for later: some mail scanners open every link in an email, which would use up a sign-in link and its code before the client taps it. A page with a button in between would fix that. Two people who share an email can't both be invited by it (they get a plain message); use their own numbers.
+
 ## Dec 24: vault inbox, two locks (LIVE, Zack: "Put the fix live")
 - Problem on the live site: anyone with a Dotloop account who knew the vault address and a property address could share a paper to the vault, and that client saw it within 15 minutes. No sign that anyone did: all 28 Dotloop emails so far carried Zack's name and matched his deals.
 - Lock 1 (dotloopProblem): only Google's own newest result proves Dotloop sent it, it's addressed to the vault, and Zack's name is on the share. Lock 2 (loopKey): papers from a Dotloop deal the vault hasn't seen wait on Today for his OK, once per Dotloop deal. Undo stays for a week.
