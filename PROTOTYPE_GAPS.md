@@ -113,8 +113,7 @@ AI chat box: on the test site since Dec 24 (HANDOFF, "Page assistant"). Separate
 
 - 2026-12-30 (evening): The seller's wrap-up (newer prototype "sold"): /deal?tab=sold, from the contract to long after
   closing. What happens after signing (with the closing company's name from the accepted offer), the final closing
-  statement once Zack files it, "Protect your proceeds", a moving checklist whose ticks stay on their phone, and a new
-  address that lands on Today. Before closing it opens as a look ahead, since mail and utilities can't wait. A green card
+  statement once Zack files it, "Protect your proceeds", and a moving checklist whose ticks stay on their phone. Before closing it opens as a look ahead, since mail and utilities can't wait. A green card
   on Home for the first 45 days, a plain row otherwise. Six months on, only the statement and the file are left. Land gets
   its own short list. No migration. Changed from the prototype on purpose: no closing figures or proceeds (the settlement
   numbers aren't in, and the prototype's include the listing fee); only what we know is ticked, and the page says it can't
@@ -139,6 +138,10 @@ below. Each build stays on the test site until he says so, as always.
    words against ValleyMLS's rules when the feed is in.
 5. A small "i" on Online views and Saves (prototype Dec 28), and on the seasonal list and first-year items after closing
    (storm prep, shutoffs, dryer vent, hiring a pro; prototype Dec 27 to 30). Same: his read before live.
+
+## Zack said no (don't build these again)
+- The new-address box on the seller's wrap-up ("Where should Zack reach you?", prototype "sold"). It was on the test site for
+  a night and he had it taken off, Dec 31: "Take it off". The prototype still shows it.
 
 ## Needs Zack's yes (not built)
 - Buttons on the to-dos while under contract (above), and the offer builder, which overlaps "Start an offer" from

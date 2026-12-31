@@ -1,5 +1,5 @@
-// The seller's wrap-up (prototype "Sold!"): what happens after signing, a moving checklist, and where to
-// send mail next. Every line a client reads is here, plain functions beside them, so both can be
+// The seller's wrap-up (prototype "Sold!"): what happens after signing, and a moving checklist. The
+// prototype also asks for their new address. Zack had that taken off (Dec 31). Every line a client reads is here, plain functions beside them, so both can be
 // checked without a database. {agent} and {phone} come from settings, {closer} is the closing company on the
 // accepted offer.
 
@@ -7,7 +7,7 @@ export const SOLD = {
   title: "Sold!", titleSoon: "After closing",
   sub: "Your wrap-up after closing", subSoon: "What's coming, and what to start now",
   // The way in, on Home
-  card: "You're sold! Open your wrap-up", cardSub: "Closing statement, moving checklist and your new address", cardSubLand: "Closing statement and your last to-dos",
+  card: "You're sold! Open your wrap-up", cardSub: "Closing statement and moving checklist", cardSubLand: "Closing statement and your last to-dos",
   cardLater: "Your sale wrap-up", cardLaterSub: "Your closing statement and your file", cardSoon: "After closing: your wrap-up", cardSoonSub: "Start your moving checklist now", cardSoonSubLand: "What happens after you sign",
   // The top card
   badge: "Sold", badgeSoon: "Coming up",
@@ -29,13 +29,6 @@ export const SOLD = {
   wire: "Protect your proceeds", wireBody: "If anyone emails or texts to change where your money goes, don't reply. Call {closer} at a number you already know.",
   // Moving checklist
   moving: "Your moving checklist", movingLand: "Your last to-dos", done: "{n} of {all} done", kept: "Your checks are saved on this device.", more: "More answers for sellers",
-  // New address
-  where: "Where should {agent} reach you?", whereSub: "Share your new address so {agent} can keep in touch after the move. The post office is separate: they need to hear it from you too.",
-  street: "New street address", streetLike: "55 New Home Ln", city: "City, state and ZIP", cityLike: "Madison, AL 35758", date: "Move date (if you know it)",
-  send: "Send to {agent}", sending: "One moment…", readOnly: "Read only in View as client",
-  has: "Your new address", hasTag: "With {agent}", hasSub: "Sent {date}. You can change it anytime.", change: "Change it", keep: "Keep this one", moves: "Moving {date}",
-  needStreet: "Add your new street address first.", needCity: "Add the city, state and ZIP.", badDate: "Check the move date.",
-  tooMany: "You've sent a lot today. Text {agent} at {phone} instead.", trouble: "That didn't go through. Try again, or text {agent} at {phone}.",
   // Yours for life
   life: "Yours for life", lifeHead: "This page stays with you after you move.", lifeSub: "Ask a real estate question anytime, start your next move, or introduce a friend.",
   ask: "Ask {agent} anything", next: "Buying your next home? Text {agent}", nextBody: "Hi {agent}, I'm thinking about my next home: ",
@@ -86,32 +79,3 @@ export const wrapWords = (line: string, closer: string | null) => {
   const c = closer?.trim() || SOLD.theCloser;
   return line.replace("{closer}", () => c).replace("{Closer}", () => c[0].toUpperCase() + c.slice(1));
 };
-
-// ---- The new address -------------------------------------------------------------------------
-// It travels as one line on the agent's Today list, the same way a client's questions do, and is read
-// back from there. So it needs no new place in the database.
-const START = "Sent you their new address after selling ";
-const SPLIT = " · moving ";
-export const NEW_ADDRESS = new RegExp(`^${START}`);
-export type NewAddress = { where: string; moving: string | null };
-const tidy = (s: unknown, max: number) => String(s ?? "").replace(/[\s·"“”<>]+/g, " ").trim().slice(0, max).trim();
-
-export function checkAddress(input: { street: unknown; city: unknown; moving: unknown }, today: string): NewAddress | { problem: "needStreet" | "needCity" | "badDate" } {
-  const street = tidy(input.street, 120).replace(/,+$/, ""), city = tidy(input.city, 80), moving = String(input.moving ?? "").trim();
-  if (street.length < 4 || !/[a-z]/i.test(street)) return { problem: "needStreet" };
-  if (city.length < 2 || !/[a-z]/i.test(city)) return { problem: "needCity" };
-  if (moving) {
-    const at = /^\d{4}-\d{2}-\d{2}$/.test(moving) ? new Date(`${moving}T12:00:00Z`) : null;
-    if (!at || Number.isNaN(at.getTime()) || at.toISOString().slice(0, 10) !== moving) return { problem: "badDate" };
-    // A year either way of today. Anything else is a slip of the finger.
-    if (Math.abs(at.getTime() - Date.parse(`${today}T12:00:00Z`)) > 366 * 86_400_000) return { problem: "badDate" };
-  }
-  return { where: `${street}, ${city}`, moving: moving || null };
-}
-export const addressLine = (sold: string, a: NewAddress, today: string) => `${START}${sold}: ${a.where}${a.moving ? `${SPLIT}${niceDay(a.moving, today)}` : ""}`;
-export function readAddress(line: string, sold: string): NewAddress | null {
-  const start = `${START}${sold}: `;
-  if (!line.startsWith(start)) return null;
-  const [where, moving] = line.slice(start.length).split(SPLIT);
-  return where ? { where, moving: moving ?? null } : null;
-}

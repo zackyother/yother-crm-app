@@ -3,13 +3,13 @@ import { findAnswer, forAgent } from "@/lib/answers";
 import { todayCentral } from "@/lib/hub";
 import { getMlsSettings } from "@/lib/mls";
 import { say, telOf, who as whoIs, type Who } from "@/lib/snap-wording";
-import { closingStatement, justClosed, movingFor, niceDay, readAddress, SOLD, stillMoving, wrapWords } from "@/lib/sold";
-import { need, type supabaseServer } from "@/lib/supabase-server";
-import { postedOn, WIRE } from "@/lib/updates";
+import { closingStatement, justClosed, movingFor, niceDay, SOLD, stillMoving, wrapWords } from "@/lib/sold";
+import type { supabaseServer } from "@/lib/supabase-server";
+import { WIRE } from "@/lib/updates";
 import { Icon, ICON, splitAddress } from "./card-bits";
 import { ShareZack } from "./hub-client";
 import { InfoTip } from "./info-tip";
-import { AddressCard, MovingList } from "./sold-client";
+import { MovingList } from "./sold-client";
 import "./sold.css";
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
@@ -26,18 +26,14 @@ function tip(id: string, label: string, who: Who, topic: "selling" | "closing" =
 // The seller's wrap-up (prototype "Sold!"). Before closing it's a look ahead with the moving checklist
 // already working. No net or proceeds figure: the real one is on the closing statement, and an estimate
 // next to the word "Sold" would read like a promise.
-export async function Sold({ sb, deal, docs, offers, contactId, readOnly, keep }: { sb: SB; deal: Deal; docs: Promise<Doc[]>; offers: Promise<Offer[]>; contactId: string | null; readOnly: boolean; keep: (q: string) => string }) {
+export async function Sold({ sb, deal, docs, offers, keep }: { sb: SB; deal: Deal; docs: Promise<Doc[]>; offers: Promise<Offer[]>; keep: (q: string) => string }) {
   const closed = deal.status === "closed", land = !!deal.is_land, today = todayCentral(), street = splitAddress(deal.address)[0];
-  const [papers, offerRows, settings, lines] = await Promise.all([
-    docs, offers, getMlsSettings(sb),
-    contactId && !land ? need(sb.from("home_questions").select("body,created_at").eq("contact_id", contactId).like("body", "Sent you their new address%").order("created_at", { ascending: false }).limit(10)) : null,
-  ]);
+  const [papers, offerRows, settings] = await Promise.all([docs, offers, getMlsSettings(sb)]);
   const who = whoIs(settings), taken = offerRows.find((o) => o.status === "approved");
   const closer = taken?.closing_agent ?? null, W = (line: string) => say(wrapWords(line, closer), who);
   const statement = closed ? closingStatement<Doc>(papers) : null, fresh = !closed || justClosed(deal.closing_on, today);
   const moving = !closed || stillMoving(deal.closing_on, today);
   const ahead = !closed && deal.closing_on && deal.closing_on >= today ? deal.closing_on : null;
-  const sent = ((lines ?? []) as { body: string; created_at: string }[]).map((l) => ({ a: readAddress(l.body, street), on: l.created_at })).find((l) => l.a);
   const wire = findAnswer(WIRE.answer);
 
   const steps = [
@@ -101,8 +97,6 @@ export async function Sold({ sb, deal, docs, offers, contactId, readOnly, keep }
       <MovingList dealId={deal.id} title={land ? SOLD.movingLand : SOLD.moving} items={movingFor(land).map((m) => ({ id: m.id, text: m.text, tip: m.tip ? tip(m.tip, m.id === "mail" ? "Mail and utilities" : "Escrow money", who) : null }))} />
       <Link className="p-btn2 sw-go" href="/answers?topic=selling">{SOLD.more}</Link>
     </section>}
-
-    {!land && contactId && (moving || sent) && <AddressCard dealId={deal.id} who={who} readOnly={readOnly} sent={sent?.a ? { ...sent.a, on: postedOn(sent.on)!.replace(/^(Today|Yesterday)$/, (x) => x.toLowerCase()) } : null} />}
 
     {closed && (<>
       <section className="sw-life" aria-labelledby="sw-life-h">

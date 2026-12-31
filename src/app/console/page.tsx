@@ -4,7 +4,6 @@ import { requireAgent } from "@/lib/supabase-server";
 import { centralToday, showCentral } from "@/lib/time";
 import { DotloopWaiting, loopsWaiting } from "./dotloop-waiting";
 import { dismissVaultItem, markConnectHandled, markQuestionHandled, pickPaperSide } from "./connect-actions";
-import { NEW_ADDRESS } from "@/lib/sold";
 import { SIDE_NOTE } from "@/lib/vault-rules";
 import { backupReady } from "@/lib/backup";
 import { FeedbackReview, feedbackOf, SHOWING_COLS, type ShowingRow } from "./showings/showings-panel";
@@ -65,10 +64,9 @@ export default async function Today() {
           const who = q.contacts as unknown as { name: string; phone: string | null } | null;
           // Sending a questionnaire or wish list lands here too (save_client_form); the answers are on the deal.
           const form = /^(Sent you|Updated) their (property questionnaire|home wish list)/.test(q.body);
-          const moved = NEW_ADDRESS.test(q.body);
           return (
             <li key={q.id}>
-              <span><a href={`/console/contacts?id=${q.contact_id}`}>{who?.name ?? "Client"}</a> <span className="muted">{form || moved ? "" : q.kind === "tour" ? "wants a tour" : q.kind === "offer" ? <b>wants to start an offer</b> : "asked"}{q.address ? <> · {q.listing_key ? <a href={`/homes/${encodeURIComponent(q.listing_key)}`}>{q.address}</a> : q.address}</> : ""}</span><br /><span className="muted">{form ? <>{q.body} <Link href="/console/deals">Open Deals</Link></> : moved ? q.body : <>&ldquo;{q.body}&rdquo;</>}</span></span>
+              <span><a href={`/console/contacts?id=${q.contact_id}`}>{who?.name ?? "Client"}</a> <span className="muted">{form ? "" : q.kind === "tour" ? "wants a tour" : q.kind === "offer" ? <b>wants to start an offer</b> : "asked"}{q.address ? <> · {q.listing_key ? <a href={`/homes/${encodeURIComponent(q.listing_key)}`}>{q.address}</a> : q.address}</> : ""}</span><br /><span className="muted">{form ? <>{q.body} <Link href="/console/deals">Open Deals</Link></> : <>&ldquo;{q.body}&rdquo;</>}</span></span>
               <span className="muted">{showCentral(q.created_at)}</span>
               <form action={markQuestionHandled}><input type="hidden" name="id" value={q.id} /><button className="link">Done</button></form>
             </li>

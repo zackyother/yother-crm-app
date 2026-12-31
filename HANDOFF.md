@@ -373,13 +373,13 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Going live, only on Zack's yes: 0040 on the real database, then merge. The comparison stays off there until the MLS feed is in.
 
 ## Dec 30 evening catch-up: the seller's wrap-up, and what market numbers mean (test site only)
-- Wrap-up: `/deal?tab=sold` (src/app/deal/sold.tsx, sold-client.tsx, sold-actions.ts), every rule and word in src/lib/sold.ts. Open for a sale from its third step on and after closing (wrapOpen). No migration.
+- Wrap-up: `/deal?tab=sold` (src/app/deal/sold.tsx, sold-client.tsx), every rule and word in src/lib/sold.ts. Open for a sale from its third step on and after closing (wrapOpen). No migration.
 - The closing company's name comes from `offers.closing_agent` on the accepted offer; without one it says "the closing company". The statement is the newest shared paper called a closing or settlement statement, never one marked estimated, draft or buyer's. No net, proceeds or fee is shown.
-- New address: one `home_questions` row ("Sent you their new address after selling ..."), so it lands on Today and is read back from there. If Zack deletes the row, the form comes back. It doesn't change the contact's card: he does that himself. Each person in a household sees only their own.
+- **No new-address box.** The prototype has one, and it was on the test site for a night. Zack took it off Dec 31 ("Take it off"). Don't build it again. Nothing of it was ever live.
 - Moving checklist ticks stay on the phone (the same store as the after-closing reminders).
 - Market numbers: one "i" on each market card (MarketTip in home-hub.tsx), answer "market-numbers".
 - Five new answers in src/lib/answers.ts. Two facts were looked up Dec 30: post office forwarding lasts 12 months for letters, and a lender has 20 business days to return escrow money after a payoff (Regulation X, 1024.34).
-- Checks run: scripts/check-sold.mjs; all 40 migrations, verify/seed.sql and the new sample on a throwaway Postgres (a client can't leave an address as someone else, and nobody else on the deal reads it); every state rendered in code, failed reads included.
+- Checks run: scripts/check-sold.mjs; all 40 migrations, verify/seed.sql and the new sample on a throwaway Postgres; every state rendered in code, failed reads included.
 - NOT done: verify/run.mjs (installs aren't allowed in unattended runs). verify/seed.sql gives Al a sale that closed, walk.mjs opens it, and ready.mjs taps through it, none of it run yet. Nobody has looked at it in a browser, nor at the Dec 29 and earlier Dec 30 screens.
 - Going live, only on Zack's yes and after he reads the five answers: merge. Nothing to run on the database. His sellers under contract would see the look-ahead card right away.
 

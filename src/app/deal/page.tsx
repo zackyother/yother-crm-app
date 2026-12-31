@@ -177,7 +177,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
       : myOffers ? MyOffers({ sb, offers: allOffers, tours, dealAddress: deal.address, homeHref: keep("/deal") })
       : plain === "market" ? Market({ sb, area: deal.market_area, selling })
       : plain === "activity" ? Happened({ sb, deal, show, keep, showings: closed && selling ? sellerShowings(sb, deal.id) : shown, tours })
-      : plain === "sold" ? Sold({ sb, deal, docs, offers, contactId: viewAs ? viewAs.id : me?.contact_id ?? null, readOnly: !!viewAs || !isClient, keep })
+      : plain === "sold" ? Sold({ sb, deal, docs, offers, keep })
       : plain === "vendors" ? Vendors({ sb, dealId: deal.id, bare: true, focus: closed ? null : stageNeed(deal.kind, stageNames(deal.kind, deal.stage_names)[Math.min(Math.max(deal.stage, 1), deal.stage_names?.length || 6) - 1]) })
       : null,
   ]);

@@ -1,5 +1,5 @@
-// Checks the seller's wrap-up: who can open it, which paper is the closing statement, the days, and a new
-// address on its way to Today and back (no network, no database):
+// Checks the seller's wrap-up: who can open it, which paper is the closing statement, the days
+// and the words (no network, no database):
 //   node --experimental-strip-types scripts/check-sold.mjs
 import assert from "node:assert/strict";
 const S = await import("../src/lib/sold.ts");
@@ -26,21 +26,8 @@ assert.equal(S.wrapWords("{Closer} pays. Call {closer}.", "South Oak Title"), "S
 assert.equal(S.wrapWords("{Closer} pays. Call {closer}.", "  "), "The closing company pays. Call the closing company.");
 assert.equal(S.wrapWords("Call {closer}.", "A$& Title"), "Call A$& Title.");
 
-// A new address: checked, one line, and read back as it was sent.
-const go = (street, city, moving = "") => S.checkAddress({ street, city, moving }, T);
-assert.deepEqual(go("", "Madison"), { problem: "needStreet" }); assert.deepEqual(go("1234", "Madison"), { problem: "needStreet" });
-assert.deepEqual(go("55 New Home Ln", " "), { problem: "needCity" }); assert.deepEqual(go("55 New Home Ln", "35758"), { problem: "needCity" });
-for (const bad of ["2027-02-31", "soon", "2037-01-15", "0206-01-15"]) assert.deepEqual(go("55 New Home Ln", "Madison", bad), { problem: "badDate" }, bad);
-const sold = "7 Cotton Test Ct";
-for (const [a, moving, reads] of [[go("  55 New\nHome Ln, ", "Madison,  AL 35758", "2027-01-15"), "Fri, Jan 15, 2027", "55 New Home Ln, Madison, AL 35758"], [go("55 New · moving Home", "Madison"), null, "55 New moving Home, Madison"], [go('9 "Quote" St <b>', "Athens, AL"), null, "9 Quote St b, Athens, AL"]]) {
-  const line = S.addressLine(sold, a, T);
-  assert.ok(S.NEW_ADDRESS.test(line) && !/[\n]/.test(line), line);
-  assert.deepEqual(S.readAddress(line, sold), { where: reads, moving });
-  assert.equal(S.readAddress(line, "7 Cotton Test Cir"), null);   // another home they sold
-}
-// The longest one still fits what the database takes in one line.
-assert.ok(S.addressLine("x".repeat(200), go("a".repeat(500), "b".repeat(500), "2027-01-15"), T).length < 1000);
-assert.equal(S.readAddress("Can you call me?", sold), null);
+// The agent took the new-address box off (Dec 31): the page asks for nothing.
+assert.ok(!Object.values(S.SOLD).some((l) => /your new address|reach you/i.test(l)));
 
 // Words: no fees, no long dashes, no stray blanks to fill in, and every "i" has its answer. Land has no move.
 const lines = [...Object.values(S.SOLD), ...S.MOVING.map((m) => m.text), ...S.MOVING_LAND.map((m) => m.text)];

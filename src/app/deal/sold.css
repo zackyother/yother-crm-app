@@ -13,15 +13,6 @@
 .p-shell .p-card a.sw-go { flex:none; width:100%; }
 .sw-checks li { display:flex; align-items:center; gap:10px; }
 .p-card .sw-checks label { flex:1; min-width:0; }
-.sw-form { display:flex; flex-direction:column; gap:12px; margin:2px 0 0; }
-.p-shell .sw-form label { margin:0; font-size:14px; font-weight:600; color:var(--ink); }
-.p-shell .sw-form input { min-height:48px; margin-top:6px; font-size:16px; font-weight:400; -webkit-appearance:none; appearance:none; }
-.p-shell .sw-form input[aria-invalid="true"] { border-color:var(--gold); }
-.p-shell .sw-form button.p-btn { flex:none; } .p-shell .sw-form button.link { min-height:44px; align-self:center; }
-.sw-err { margin:0; font-size:14px; line-height:1.45; color:var(--ink); padding:10px 12px; border-radius:10px; background:color-mix(in srgb, var(--gold) 14%, var(--card)); }
-.sw-err a { font-weight:600; text-decoration:underline; }
-.sw-addr { margin:0; font-size:16px; font-weight:600; line-height:1.4; overflow-wrap:anywhere; } .sw-addr .p-sub { display:block; font-size:13.5px; }
-.p-shell .p-card button.sw-change { align-self:flex-start; min-height:44px; }
 .sw-eyebrow { font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#B9CCE0; }
 .p-shell .sw-life :is(a.p-btn2, button.hub-share) { flex:none; width:100%; min-height:48px; border:0; border-radius:12px; background:#fff; color:#16324F; font-size:15px; }
 .sw-life > p + .p-btn2 { margin-top:6px; }
