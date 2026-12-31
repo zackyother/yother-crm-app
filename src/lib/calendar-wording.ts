@@ -29,8 +29,8 @@ export const CAL = {
   waiting: "This time isn't confirmed yet, and your calendar will say so too.",
   waitingOne: "One of these times isn't confirmed yet, and your calendar will say so too.",
   waitingMore: "{k} of these times aren't confirmed yet, and your calendar will say so too.",
-  copy: "This saves a copy. If a time changes, your page will show the new one but your calendar won't, so check here before you go.",
-  copyDates: "This saves a copy. If a date changes, your page will show the new one but your calendar won't, so check here first.",
+  copy: "This saves a copy. If a time changes, your page will show the new one but your calendar won't, so check here before you go. To update it, delete the old entry and add it again.",
+  copyDates: "This saves a copy. If a date changes, your page will show the new one but your calendar won't. To update it, delete the old entry and add it again.",
   // In their calendar
   tour: "Showing: {home}",
   tourOpen: "Not confirmed yet, showing: {home}",

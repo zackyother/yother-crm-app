@@ -328,7 +328,8 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Times are in UTC, so they land right in any time zone. A date at midnight Central is an all-day entry that doesn't mark them busy.
 - A showing gets 30 minutes, or less when the next starts sooner (TOUR_MINUTES in src/lib/calendar-wording.ts). A key date with a time gets an hour.
 - "(time not confirmed yet)" at the end of a home's address makes the entry start "Not confirmed yet" and count as tentative. "(showing cancelled)" and "(that time isn't available)" get no button. readHome() reads those endings: if a real confirmed field is added, change it there.
-- A saved entry doesn't follow a change. The sheet says so. Adding the file again carries the same id and a higher number, so a calendar can replace the old one. Google always makes a second copy.
+- A saved entry doesn't follow a change. The sheet says so. Adding the file again carries the same id and a higher number, but an iPhone may skip an entry it already has and the Google link always makes a second one, so the sheet says to delete the old one first.
+- From an iPhone Home Screen icon, opening a file leaves no way back to the page (WebKit bug 290847, still open in 2025), so there the file goes to the share sheet.
 - The dates under Key dates now come from src/lib/key-dates.ts, so the page and the file can't disagree.
 - The review before going live also fixed: a closing saved with no time was stored as 9:00 AM (now a whole day; no real deal had one), and a checklist closing left on an old day no longer beats the deal's own closing date under Key dates.
 - Checks: node --experimental-strip-types scripts/check-calendar.mjs, and the calendar part of verify/client.mjs. Not tested on a real iPhone, or from a page saved to the Home Screen.

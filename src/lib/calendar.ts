@@ -83,8 +83,8 @@ const fold = (line: string) => {
 };
 
 export function icsFile(events: CalEvent[], now = new Date()): string {
-  // Each entry keeps the same id, and the number goes up over time, so a calendar that's given it again
-  // can replace the old one in place of adding a second.
+  // Each entry keeps the same id, and the number goes up over time, so Google and Outlook can replace the
+  // old one when they're given it again. An iPhone may skip it, so the sheet says to delete the old one first.
   const seq = Math.max(0, Math.floor((now.getTime() - Date.UTC(2026, 0, 1)) / MIN));
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Client portal//Add to calendar//EN", "CALSCALE:GREGORIAN"];
   for (const e of events) {
