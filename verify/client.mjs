@@ -95,10 +95,10 @@ export async function client({ base, db, supabase, out }) {
     const href = await sheet.locator(".cal-rows a").first().getAttribute("href"); await sheet.getByRole("button", { name: "Close" }).click(); check("and closes", (await ben.locator("dialog.c-sheet[open]").count()) === 0);
     await ben.locator(".cal-big").click(); const whole = await ben.locator("dialog.c-sheet[open] .cal-rows a").evaluateAll((l) => l.map((x) => x.getAttribute("href"))); await ben.screenshot({ path: join(out, "client-calendar-day.png") }); await ben.keyboard.press("Escape");
     const got = async (page, p) => { const r = await page.context().request.get(base + p, { maxRedirects: 0, failOnStatusCode: false }); return { status: r.status(), type: r.headers()["content-type"] ?? "", keep: r.headers()["cache-control"] ?? "", body: await r.text() }; };
-    const mine = await got(ben, href), day2 = await got(ben, whole[0]), one = await got(ben, whole[2]), dates = await got(ben, `/api/calendar?deal=${D("0b")}&date=all`);
+    const mine = await got(ben, href), day2 = await got(ben, whole[0]), one = await got(ben, whole[2]), kd = await got(ben, `/api/calendar?deal=${D("0b")}&date=all`);
     check("the file is a calendar file nobody stores", mine.status === 200 && /^text\/calendar/.test(mine.type) && /no-store/.test(mine.keep) && /SUMMARY:Not confirmed yet/.test(mine.body) && /STATUS:TENTATIVE/.test(mine.body), JSON.stringify(mine));
     check("the day is two entries, or one for calendars that want one", day2.body.split("BEGIN:VEVENT").length === 3 && one.body.split("BEGIN:VEVENT").length === 2 && /2 showings with/.test(one.body), day2.body + one.body);
-    check("key dates are all day", /DTSTART;VALUE=DATE:\d{8}/.test(dates.body) && /Cal inspection/.test(dates.body), dates.body);
+    check("key dates are all day", /DTSTART;VALUE=DATE:\d{8}/.test(kd.body) && /Cal inspection/.test(kd.body), kd.body);
     for (const [name, page] of [["another client", al], ["someone signed out", await (await browser.newContext()).newPage()]]) for (const p of [href, ...whole.filter((x) => x.startsWith("/")), `/api/calendar?deal=${D("0b")}&date=all`]) {
       const r = await got(page, p); check(`${name} gets nothing from ${p.replace(/[0-9a-f-]{36}/g, "…")}`, r.status !== 200 && !/VEVENT|Cal Sample|Cal inspection/.test(r.body), `${r.status} ${r.body}`);
     }

@@ -323,7 +323,7 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 
 ## Dec 31: Add to calendar (test site, waiting for Zack's yes)
 - Zack: "Is there a way to put 'add to calendar' from their portal." A button on each showing still ahead, one for a whole day of two or more, one under each key date and one for all key dates.
-- Two ways out: /api/calendar makes a calendar file (iPhone, iPad, Mac, Outlook) and Google Calendar gets its own link, because Google's phone app is unreliable at opening files. Google and Outlook take a day as one entry listing every home: Google's link holds one entry, and Outlook on a computer files a several-entry file under a separate calendar.
+- Two ways out: /api/calendar makes a calendar file (iPhone, iPad, Mac, Outlook) and Google Calendar gets its own link, because not every Android phone opens a file into Google Calendar. Google and Outlook take a day as one entry listing every home: Google's link holds one entry, and Outlook on a computer files a several-entry file under a separate calendar.
 - The file is read with the client's own sign-in, made on each tap and never stored. It holds the home, the time, the agent's name and number and a link to their page. Never a showing agent, access details or the agent's note.
 - Times are in UTC, so they land right in any time zone. A date at midnight Central is an all-day entry that doesn't mark them busy.
 - A showing gets 30 minutes, or less when the next starts sooner (TOUR_MINUTES in src/lib/calendar-wording.ts). A key date with a time gets an hour.
