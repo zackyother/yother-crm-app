@@ -137,6 +137,8 @@ below. Each build stays on the test site until he says so, as always.
 3. Answers on insurance and warranties, and HOAs. Same: his read before live.
 4. How the home search works, and how to read a listing (new in the prototype Dec 25): small "i" sheets on Homes. Check the
    words against ValleyMLS's rules when the feed is in.
+5. A small "i" on Online views and Saves (prototype Dec 28), and on the seasonal list and first-year items after closing
+   (storm prep, shutoffs, dryer vent, hiring a pro; prototype Dec 27 to 30). Same: his read before live.
 
 ## Needs Zack's yes (not built)
 - Buttons on the to-dos while under contract (above), and the offer builder, which overlaps "Start an offer" from
