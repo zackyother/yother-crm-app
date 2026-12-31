@@ -74,7 +74,7 @@ assert.deepEqual(tourEvents([T("x", "1 A St", "2027-01-03T19:00:00Z"), T("y", "1
 const hidden = tourEvents([calTour(T("h", "44 Secret Way, Huntsville (time not confirmed yet)", "2027-01-03T19:00:00Z", { unparsed_address: "44 Secret Way", city: "Huntsville", internet_address_display_yn: false }))], w, now);
 assert.ok(!/Secret/.test(icsFile(hidden) + googleLink(hidden[0]))); assert.equal(hidden[0].title, "Not confirmed yet, showing: a home in Huntsville");
 
-// Added again later: same id, higher number, so a calendar can replace it.
+// Added again later: same id, higher number, for the calendars that replace an entry they already have.
 const [first] = read(icsFile(tourEvents(SUNDAY, w, now), new Date(now))), [again] = read(icsFile(tourEvents(SUNDAY, w, now), new Date(now + 3600e3)));
 assert.equal(first.UID, again.UID); assert.ok(+again.SEQUENCE > +first.SEQUENCE && +again.SEQUENCE < 2 ** 31);
 
