@@ -21,7 +21,7 @@ export const CAL = {
   title: "Add to your calendar",
   apple: "Apple Calendar", appleSub: "iPhone, iPad or Mac",
   google: "Google Calendar", googleSub: "Android phone or any computer",
-  outlook: "Outlook", outlookSub: "Or another calendar app",
+  outlook: "Outlook", outlookSub: "On a computer, or another calendar app",
   separate: "{n} separate entries",
   together: "One entry with all {n} homes and times",
   dates: "Key dates",

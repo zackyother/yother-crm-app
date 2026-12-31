@@ -98,9 +98,10 @@ export async function client({ base, db, supabase, out }) {
     await db.query("delete from deal_homes where deal_id = $1", [D("0b")]);
     await db.query(`insert into deal_homes (deal_id, address, tour_at, sort) values ($1,'11 Cal Sample St, Huntsville, AL 35801',${noon},1), ($1,'12 Cal Sample St, Huntsville, AL 35801 (time not confirmed yet)',${noon} + interval '15 minutes',2), ($1,'13 Cal Sample St (showing cancelled)',null,3), ($1,'14 Cal Sample St',now() - interval '1 day',4)`, [D("0b")]);
     await db.query(`insert into deal_steps (deal_id, label, due_at, done, sort) values ($1,'Cal inspection',((now() at time zone 'America/Chicago')::date + 6)::timestamp at time zone 'America/Chicago',false,90)`, [D("0b")]);
+    await db.query(`insert into deal_steps (deal_id, label, due_at, done, sort) values ($1,'Cal gone by',((now() at time zone 'America/Chicago')::date + time '00:01') at time zone 'America/Chicago',false,91)`, [D("0b")]);
     await ben.goto(`${base}/deal`); await settle(ben);
     check("only showings still ahead have a calendar button", (await ben.locator(".c-tour .cal-add").count()) === 2, await ben.locator(".c-tours").innerText());
-    check("so does each key date", (await ben.locator(".c-date .cal-add").count()) === (await ben.locator(".c-date").count()));
+    check("so does each key date", (await ben.locator(".c-date .cal-add").count()) === (await ben.locator(".c-date").count()) - 1 && !(await ben.locator(".c-date").filter({ hasText: "Cal gone by" }).locator(".cal-add").count()));
     await ben.locator(".c-tour .cal-add").nth(1).click(); const sheet = ben.locator("dialog.c-sheet[open]");
     check("it opens, names three calendars and says the time isn't confirmed", (await sheet.locator(".cal-rows a").count()) === 3 && /isn't confirmed yet/.test(await sheet.innerText()), await sheet.innerText()); await ben.screenshot({ path: join(out, "client-calendar-sheet.png") });
     const href = await sheet.locator(".cal-rows a").first().getAttribute("href"); await sheet.getByRole("button", { name: "Close" }).click(); check("and closes", (await ben.locator("dialog.c-sheet[open]").count()) === 0);
@@ -109,7 +110,7 @@ export async function client({ base, db, supabase, out }) {
     const mine = await got(ben, href), day2 = await got(ben, whole[0]), one = await got(ben, whole[2]), kd = await got(ben, `/api/calendar?deal=${D("0b")}&date=all`);
     check("the file is a calendar file nobody stores", mine.status === 200 && /^text\/calendar/.test(mine.type) && /no-store/.test(mine.keep) && /SUMMARY:Not confirmed yet/.test(mine.body) && /STATUS:TENTATIVE/.test(mine.body), JSON.stringify(mine));
     check("the day is two entries, or one for calendars that want one", day2.body.split("BEGIN:VEVENT").length === 3 && one.body.split("BEGIN:VEVENT").length === 2 && /2 showings with/.test(one.body), day2.body + one.body);
-    check("key dates are all day", /DTSTART;VALUE=DATE:\d{8}/.test(kd.body) && /Cal inspection/.test(kd.body), kd.body);
+    check("key dates are all day", /DTSTART;VALUE=DATE:\d{8}/.test(kd.body) && /Cal inspection/.test(kd.body) && !/Cal gone by/.test(kd.body), kd.body);
     for (const [name, page] of [["another client", al], ["someone signed out", await (await browser.newContext()).newPage()]]) for (const p of [href, ...whole.filter((x) => x.startsWith("/")), `/api/calendar?deal=${D("0b")}&date=all`]) {
       const r = await got(page, p); check(`${name} gets nothing from ${p.replace(/[0-9a-f-]{36}/g, "…")}`, r.status !== 200 && !/VEVENT|Cal Sample|Cal inspection/.test(r.body), `${r.status} ${r.body}`);
     }

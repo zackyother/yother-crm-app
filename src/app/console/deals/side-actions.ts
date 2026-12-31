@@ -60,7 +60,8 @@ export async function saveSharedDates(form: FormData) {
     let lastSort = steps?.length ? steps[steps.length - 1].sort : -1;
     for (const s of SHARED) {
       const raw = text(form, s.key);
-      const due = s.key === "closing" && !raw && closingOn ? fromCentral(`${closingOn}T09:00`) : fromCentral(raw);
+      // A closing with no time given is a whole day (midnight Central), never a made-up 9:00 AM.
+      const due = s.key === "closing" && !raw && closingOn ? fromCentral(`${closingOn}T00:00`) : fromCentral(raw);
       const step = steps?.find((x) => s.match.test(x.label));
       if (step) await sb.from("deal_steps").update({ due_at: due }).eq("id", step.id);
       else if (due) await sb.from("deal_steps").insert({ deal_id: dealId, label: s.label, due_at: due, sort: ++lastSort });

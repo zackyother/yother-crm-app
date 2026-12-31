@@ -318,7 +318,7 @@ function Home({ rows, deal, deals, offers, steps, docs, firstName, keep, viewAs,
   const closingAt = closingDate(steps, deal.closing_on);
   const dates = keyDates(steps, deal.closing_on, daysUntil);
   // "Add to calendar" (Zack, Dec 31), on each key date and each showing still ahead.
-  const forDates = rows.cal && dateSheets(dates, deal, rows.cal);
+  const forDates = rows.cal && dateSheets(dates.filter((d) => isAhead(d.at)), deal, rows.cal);
   const forTours = rows.cal && tourSheets(tours.map(calTour), deal.id, rows.cal);
 
   // Only once there's something with a day on it to show.
