@@ -5,7 +5,7 @@ import { showCentral } from "@/lib/time";
 import { localNews, NEWS_SOURCE } from "@/lib/news";
 import { PortalTabs } from "@/components/portal-tabs";
 import { ListingPhoto, StatusBadge } from "@/components/idx";
-import { CLOSING_STEP, stageHelp, stageNames, stageNeed } from "@/lib/stages";
+import { stageHelp, stageNames, stageNeed } from "@/lib/stages";
 import { Documents } from "./documents";
 import { HomeScreenTip } from "@/components/home-screen-tip";
 import { TrackView } from "@/components/track";
@@ -14,7 +14,12 @@ import { NearYou, ownListing } from "./near-you";
 import { Showings, ShowingsCard } from "./showings";
 import { sellerShowings, showingsInBar, type SellerShowings } from "@/lib/showings";
 import { BuyerGlance, LaunchPlan, TOLD_ZACK } from "./stage-cards";
-import { shownAddress } from "@/lib/mls";
+import { getMlsSettings, shownAddress } from "@/lib/mls";
+import { AddToCalendar } from "./add-to-calendar";
+import { calTour, dateSheets, tourSheets } from "@/lib/calendar";
+import { CAL, calWho, fill } from "@/lib/calendar-wording";
+import { closingDate, keyDates } from "@/lib/key-dates";
+import { PORTAL_LINK } from "@/lib/text-context";
 import { FormCard, formState } from "./form-card";
 import { clientVendors, Vendors } from "./vendors";
 import { InfoTip } from "./info-tip";
@@ -40,7 +45,7 @@ type Deal = {
   market_area: string | null; listing_key: string | null; photo_url: string | null; closing_on: string | null; is_land?: boolean | null; mls_number: string | null;
 };
 
-type Step = { label: string; due_at: string | null; done: boolean; done_at: string | null };
+type Step = { id: string; label: string; due_at: string | null; done: boolean; done_at: string | null };
 type Doc = { id: string; label: string; category: string; uploaded_at: string };
 type Offer = {
   id: string; label: string | null; status: string; price: number | null; financing: string | null; concessions: number | null; est_costs: number | null; net_to_seller: number | null;
@@ -131,7 +136,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   // offers, papers, showings), and the tab being opened.
   const plain = ["market", "docs", "vendors", ...(selling && !closed ? ["offers"] : [])].includes(tab) ? tab : null;
   const rowsIf = <T,>(yes: boolean, q: PromiseLike<{ data: unknown; error: { message: string } | null }>) => (yes ? need(q).then((r) => (r ?? []) as T[]) : Promise.resolve<T[]>([]));
-  const steps = rowsIf<Step>(!plain, sb.from("deal_steps").select("label,due_at,done,done_at").eq("deal_id", deal.id).order("sort"));
+  const steps = rowsIf<Step>(!plain, sb.from("deal_steps").select("id,label,due_at,done,done_at").eq("deal_id", deal.id).order("sort"));
   const offers = rowsIf<Offer>(plain === "offers" || (!plain && !selling), sb.from("offers")
     .select("id,label,price,financing,concessions,est_costs,net_to_seller,status,earnest_money,inspection_days,close_on,accepted_on,closing_agent,earnest_held_by,inspection_working_days,contingencies")
     .eq("deal_id", deal.id).neq("status", "declined").order("price", { ascending: false }));
@@ -217,7 +222,7 @@ async function homeRows({ sb, deal, steps, offers, contactId, keep }: { sb: SB; 
   // Homes to see and the buyer's search belong to a search that's still on, not to a home they own.
   const tours = closed ? Promise.resolve([]) : need(sb.from("deal_homes")
     .select("id,address,tour_at,note,listing_key,listings(listing_key,list_price,primary_photo_url,bedrooms_total,bathrooms_total_integer,standard_status,unparsed_address,city,internet_address_display_yn)").eq("deal_id", deal.id).order("sort")).then((r) => (r ?? []) as unknown as Tour[]);
-  const [tourRows, listing, near, form, glance, reach, vendors, vendorList, market] = await Promise.all([
+  const [tourRows, listing, near, form, glance, reach, vendors, vendorList, market, settings] = await Promise.all([
     tours,
     deal.listing_key ? ownListing(sb, deal.listing_key) : null,
     // Homes near yours (sellers mid-deal). Hidden until there are listings to show; until then the
@@ -231,9 +236,10 @@ async function homeRows({ sb, deal, steps, offers, contactId, keep }: { sb: SB; 
     clientVendors(sb, deal.id),
     Vendors({ sb, dealId: deal.id, limit: 4, moreHref: keep("/deal?tab=vendors"), focus: closed ? null : stageNeed(deal.kind, stage) }),
     closed ? MarketSnapshot({ sb, area: deal.market_area, keep }) : null,
+    closed ? null : getMlsSettings(sb),
     steps,
   ]);
-  return { tours: tourRows, listing, near, form, formKind, glance, reach, hasVendors: vendors.length > 0, vendorList, market };
+  return { tours: tourRows, listing, near, form, formKind, glance, reach, hasVendors: vendors.length > 0, vendorList, market, cal: settings && calWho(settings, `${PORTAL_LINK}/deal?deal=${deal.id}`) };
 }
 
 function Home({ rows, deal, deals, steps, docs, firstName, keep, viewAs, withAs, showings }: { rows: Awaited<ReturnType<typeof homeRows>>; deal: Deal; deals: Deal[]; steps: Step[]; docs: Doc[]; firstName: string | null; keep: (q: string) => string; viewAs: boolean; withAs: (q: string) => string; showings: SellerShowings | null }) {
@@ -255,10 +261,11 @@ function Home({ rows, deal, deals, steps, docs, firstName, keep, viewAs, withAs,
     ? { label: deal.next_deadline_label ?? "Next deadline", at: deal.next_deadline_at }
     : soonest ? { label: soonest.label, at: soonest.due_at } : null;
   const nextOpen = openSteps.find((s) => !s.due_at || isAhead(s.due_at));
-  const closingAt = deal.closing_on ?? steps.find((s) => CLOSING_STEP.test(s.label) && s.due_at)?.due_at ?? null;
-  const dates = dated.filter((s) => daysUntil(s.due_at) >= 0).slice(0, 6).map((s) => ({ label: s.label, at: s.due_at, closing: CLOSING_STEP.test(s.label) }));
-  if (closingAt && !dates.some((s) => s.closing) && daysUntil(closingAt) >= 0) dates.push({ label: "Closing", at: closingAt, closing: true });
-  dates.sort((a, b) => daysUntil(a.at) - daysUntil(b.at));
+  const closingAt = closingDate(steps, deal.closing_on);
+  const dates = keyDates(steps, deal.closing_on, daysUntil);
+  // "Add to calendar" (Zack, Dec 31), on each key date and each showing still ahead.
+  const forDates = rows.cal && dateSheets(dates, deal, rows.cal);
+  const forTours = rows.cal && tourSheets(tours.map(calTour), deal.id, rows.cal);
 
   const line = closed
     ? (selling ? "Congratulations on your sale." : deal.is_land ? "Congratulations on your land." : "Welcome home.")
@@ -364,13 +371,14 @@ function Home({ rows, deal, deals, steps, docs, firstName, keep, viewAs, withAs,
 
     {!closed && dates.length > 0 && (
       <section className="p-card c-dates" aria-labelledby="dates-h">
-        <h2 id="dates-h">Key dates</h2>
+        <div className="p-row"><h2 id="dates-h">Key dates</h2>{forDates?.all && <AddToCalendar sheet={forDates.all} label={CAL.addDates} />}</div>
         <div className="c-date-row">
-          {dates.map((s, i) => (
-            <div key={i} className={`c-date${s.closing ? " is-closing" : ""}`}>
+          {dates.map((s) => (
+            <div key={s.id} className={`c-date${s.closing ? " is-closing" : ""}`}>
               <DateTile value={s.at} strong={s.closing} />
               <b>{s.label}</b>
               <span className="p-sub">{inWords(daysUntil(s.at))}</span>
+              {forDates?.one.has(s.id) && <AddToCalendar sheet={forDates.one.get(s.id)!} label={CAL.addShort} name={fill(CAL.addName, rows.cal!, { what: s.label })} />}
             </div>
           ))}
         </div>
@@ -463,9 +471,16 @@ function Home({ rows, deal, deals, steps, docs, firstName, keep, viewAs, withAs,
                 {t.tour_at && <span className="c-tour-when">Tour {showCentral(t.tour_at)}</span>}
               </span>
             </>);
-            return l ? <Link key={t.id} href={`/homes/${encodeURIComponent(l.listing_key)}`} className="c-tour">{inner}</Link> : <div key={t.id} className="c-tour">{inner}</div>;
+            const cal = forTours?.one.get(t.id);
+            return (
+              <div key={t.id} className="c-tour">
+                {l ? <Link href={`/homes/${encodeURIComponent(l.listing_key)}`} className="c-tour-in">{inner}</Link> : <div className="c-tour-in">{inner}</div>}
+                {cal && <AddToCalendar sheet={cal} label={CAL.add} name={fill(CAL.addName, rows.cal!, { what: cal.what })} />}
+              </div>
+            );
           })}
         </div>
+        {forTours?.days.map((d) => <AddToCalendar key={d.label} sheet={d.sheet} label={d.label} big />)}
       </section>
     )}
 

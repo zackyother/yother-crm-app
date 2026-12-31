@@ -1,0 +1,18 @@
+/* ===== "Add to calendar" on showings and key dates ===== */
+.p-shell .p-card button.cal-add { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 2px; color:var(--accent-ink); font-size:13px; font-weight:600; white-space:nowrap; }
+.p-shell .p-card button.cal-add:hover { text-decoration:underline; text-underline-offset:3px; }
+.p-shell .p-card button.cal-add:focus-visible, .cal-rows a:focus-visible { outline:2px solid var(--accent-ink); outline-offset:2px; border-radius:8px; }
+.p-shell .p-card button.cal-big { flex:none; width:100%; gap:8px; background:var(--card); color:var(--accent-ink); }
+.p-shell .p-card button.cal-big:hover:not(:disabled) { background:var(--tint); }
+/* In its place: the foot of a showing, the foot of a date, and beside "Key dates" without making the row taller */
+.p-shell .c-tour button.cal-add { margin:0 12px; border-top:1px solid var(--line); border-radius:0; }
+.p-shell .c-date button.cal-add { margin:auto 0 -8px; align-self:flex-start; }
+.p-shell .c-dates .p-row button.cal-add { margin:-12px 0; }
+.c-tour-in { flex:1; display:flex; flex-direction:column; color:inherit; }
+/* The sheet */
+.cal-what { display:flex; flex-direction:column; gap:2px; } .cal-what b { font-size:16px; line-height:1.3; overflow-wrap:anywhere; } .cal-what span { font-size:14px; color:var(--muted); }
+.cal-warn { margin:0; padding:11px 13px; border-radius:12px; background:color-mix(in srgb, var(--gold) 14%, var(--card)); font-size:14px; line-height:1.45; }
+.cal-rows { display:flex; flex-direction:column; border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+.cal-rows a { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:58px; padding:8px 14px; border-top:1px solid var(--line2); color:var(--ink); } .cal-rows a:first-child { border-top:0; } .cal-rows a:hover { background:var(--tint); }
+.cal-rows a > span { display:flex; flex-direction:column; gap:1px; } .cal-rows b { font-size:15.5px; } .cal-rows .p-sub { font-size:13px; } .cal-rows svg { color:var(--muted); }
+.cal-copy { margin:0; font-size:13px; line-height:1.5; color:var(--muted); }
