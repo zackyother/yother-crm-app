@@ -81,6 +81,29 @@ export async function client({ base, db, supabase, out }) {
       select 'TIE-' || lpad(g::text, 3, '0'), 'mls', 'Active', 250000, g || ' Tie St', 'Tieville', true, true, current_date, 34.7, -86.6, 'https://photos.invalid/x.jpg' from generate_series(1, 60) g`);
     await db.query(`insert into open_houses (open_house_key, listing_key, start_at, end_at) values ('oh1','TIE-001',now() + interval '9 days',now() + interval '9 days 2 hours')`);
     const ben = await open("ben");
+
+    // Add to calendar: a button on each showing ahead and each key date, and one for the whole day.
+    const noon = `((now() at time zone 'America/Chicago')::date + 3 + time '13:00') at time zone 'America/Chicago'`;
+    await db.query("delete from deal_homes where deal_id = $1", [D("0b")]);
+    await db.query(`insert into deal_homes (deal_id, address, tour_at, sort) values ($1,'11 Cal Sample St, Huntsville, AL 35801',${noon},1), ($1,'12 Cal Sample St, Huntsville, AL 35801 (time not confirmed yet)',${noon} + interval '15 minutes',2), ($1,'13 Cal Sample St (showing cancelled)',null,3), ($1,'14 Cal Sample St',now() - interval '1 day',4)`, [D("0b")]);
+    await db.query(`insert into deal_steps (deal_id, label, due_at, done, sort) values ($1,'Cal inspection',((now() at time zone 'America/Chicago')::date + 6)::timestamp at time zone 'America/Chicago',false,90)`, [D("0b")]);
+    await ben.goto(`${base}/deal`); await settle(ben);
+    check("only showings still ahead have a calendar button", (await ben.locator(".c-tour .cal-add").count()) === 2, await ben.locator(".c-tours").innerText());
+    check("so does each key date", (await ben.locator(".c-date .cal-add").count()) === (await ben.locator(".c-date").count()));
+    await ben.locator(".c-tour .cal-add").nth(1).click(); const sheet = ben.locator("dialog.c-sheet[open]");
+    check("it opens, names three calendars and says the time isn't confirmed", (await sheet.locator(".cal-rows a").count()) === 3 && /isn't confirmed yet/.test(await sheet.innerText()), await sheet.innerText()); await ben.screenshot({ path: join(out, "client-calendar-sheet.png") });
+    const href = await sheet.locator(".cal-rows a").first().getAttribute("href"); await sheet.getByRole("button", { name: "Close" }).click(); check("and closes", (await ben.locator("dialog.c-sheet[open]").count()) === 0);
+    await ben.locator(".cal-big").click(); const whole = await ben.locator("dialog.c-sheet[open] .cal-rows a").evaluateAll((l) => l.map((x) => x.getAttribute("href"))); await ben.screenshot({ path: join(out, "client-calendar-day.png") }); await ben.keyboard.press("Escape");
+    const got = async (page, p) => { const r = await page.context().request.get(base + p, { maxRedirects: 0, failOnStatusCode: false }); return { status: r.status(), type: r.headers()["content-type"] ?? "", keep: r.headers()["cache-control"] ?? "", body: await r.text() }; };
+    const mine = await got(ben, href), day2 = await got(ben, whole[0]), one = await got(ben, whole[2]), dates = await got(ben, `/api/calendar?deal=${D("0b")}&date=all`);
+    check("the file is a calendar file nobody stores", mine.status === 200 && /^text\/calendar/.test(mine.type) && /no-store/.test(mine.keep) && /SUMMARY:Not confirmed yet/.test(mine.body) && /STATUS:TENTATIVE/.test(mine.body), JSON.stringify(mine));
+    check("the day is two entries, or one for calendars that want one", day2.body.split("BEGIN:VEVENT").length === 3 && one.body.split("BEGIN:VEVENT").length === 2 && /2 showings with/.test(one.body), day2.body + one.body);
+    check("key dates are all day", /DTSTART;VALUE=DATE:\d{8}/.test(dates.body) && /Cal inspection/.test(dates.body), dates.body);
+    for (const [name, page] of [["another client", al], ["someone signed out", await (await browser.newContext()).newPage()]]) for (const p of [href, ...whole.filter((x) => x.startsWith("/")), `/api/calendar?deal=${D("0b")}&date=all`]) {
+      const r = await got(page, p); check(`${name} gets nothing from ${p.replace(/[0-9a-f-]{36}/g, "…")}`, r.status !== 200 && !/VEVENT|Cal Sample|Cal inspection/.test(r.body), `${r.status} ${r.body}`);
+    }
+    const old = await got(ben, `/api/calendar?deal=${D("0b")}&tour=${D("99")}`); check("an old button leads back to their page", old.status === 404 && /Back to your page/.test(old.body), JSON.stringify(old));
+    supabase.broken = /^\/rest\/v1\/deal_homes$/; const slow = await got(ben, href); supabase.broken = null; check("a failed read says so", slow.status === 503 && /didn't load/.test(slow.body), JSON.stringify(slow));
     const list = ben.locator(".hs-grid .hc"), count = () => ben.locator(".hs-head b").innerText();
     const kept = async () => (await db.query("select criteria from home_search_state where contact_id = '10000000-0000-4000-8000-00000000000b'")).rows[0]?.criteria;
     await ben.goto(`${base}/homes?area=Tieville%2C%20AL`); await settle(ben);

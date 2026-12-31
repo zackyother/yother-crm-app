@@ -42,8 +42,8 @@ export const CAL = {
   notYet: " (not confirmed yet)",
   openNote: "This time isn't confirmed yet. Check your page before you go.",
   with: "With {name}, {brokerage}. Call or text {phone}.",
-  latest: "Times can change. The latest is always on your page: {link}",
-  latestDates: "Dates can change. The latest is always on your page: {link}",
+  latest: "Times can change. The latest is on your page: {link}",
+  latestDates: "Dates can change. The latest is on your page: {link}",
   date: "{label}: {home}",
   // If the button is tapped after something changed
   gone: "That time has changed or passed. Your page has the latest.",
