@@ -110,3 +110,7 @@ insert into area_sales (area, street, beds, baths, sqft, sold_price, sold_on) se
 insert into client_invites (deal_id, contact_id, channel, status, detail) values ('20000000-0000-4000-8000-00000000000b','10000000-0000-4000-8000-00000000000b','text','test','ZQ-BEN invite');
 insert into connect_requests (name, email, interest) values ('ZQ-DEE request','dee@verify.invalid','buying');
 insert into client_activity (contact_id, deal_id, action) values ('10000000-0000-4000-8000-00000000000b','20000000-0000-4000-8000-00000000000b','home');
+-- Al also sold a home a week ago, for the seller's wrap-up ("Sold!") and the after-closing Home a seller gets.
+insert into deals (id, kind, address, price, stage, status, market_area, closing_on) values ('20000000-0000-4000-8000-00000000000f','sell','18 Southeast Sold Sample Orchard Crossing Boulevard, Owens Cross Roads, AL 35763',351000,6,'closed','Huntsville',current_date - 7);
+insert into deal_clients (deal_id, contact_id) values ('20000000-0000-4000-8000-00000000000f','10000000-0000-4000-8000-00000000001a');
+insert into offers (deal_id, label, price, financing, status, closing_agent) values ('20000000-0000-4000-8000-00000000000f','ZQ-AL accepted',349000,'Conventional','approved','Sample Title');

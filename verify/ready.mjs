@@ -109,6 +109,27 @@ export async function ready({ base, db, out }) {
       check("a home that's only listed has no wiring warning", !(await al.locator(".u-wire").count()));
     }
 
+    // After closing: the seller's wrap-up. Ticks stay, a new address reaches Today, and it can be changed.
+    if (has("sold.tsx")) {
+      const SOLD = D("0f");
+      await al.goto(at("/deal", SOLD)); await al.getByRole("link", { name: /Open your wrap-up/ }).click(); await al.waitForURL(/tab=sold/);
+      check("Home leads a seller to their wrap-up", await seen(al.getByText("Congratulations! Your home is sold.")), await text(al));
+      check("the closing company is named, and no net is guessed", /Sample Title pays off any mortgage/.test(await text(al)) && !/net/i.test(await al.locator(".sw-top").innerText()), await text(al));
+      await al.getByLabel(/Set up mail forwarding/).check(); await al.reload();
+      check("a tick on the moving checklist is still there after a reload", await seen(al.getByText("1 of 8 done")), await text(al));
+      await al.getByRole("button", { name: "Send to Zack" }).click(); check("an empty address isn't sent", await seen(al.getByText("Add your new street address first."))); await shot(al, "sold-empty");
+      await al.getByLabel("New street address").fill("55 New Home Ln"); await al.getByLabel("City, state and ZIP").fill("Madison, AL 35758"); await al.getByRole("button", { name: "Send to Zack" }).click();
+      check("the new address shows as with Zack", await seen(al.getByText("55 New Home Ln, Madison, AL 35758")), await text(al)); await shot(al, "sold-sent");
+      await zack.goto(`${base}/console`); check("and lands on Today with the home they sold", /new address after selling 18 Southeast Sold/.test(await text(zack)), (await text(zack)).slice(0, 600));
+      const wide = await open("al", { wide: true }); await wide.goto(at("/deal?tab=sold", SOLD)); await shot(wide, "sold-wide");
+      const late = await open("al", { dark: true }); await late.goto(at("/deal?tab=sold", SOLD)); await shot(late, "sold-dark");
+      // Under contract it opens early, with nothing said to be done yet.
+      await db.query("update deals set stage = 4 where id = $1", [HOME]); await al.goto(at("/deal?tab=sold", HOME));
+      check("before closing it's a look ahead", /Get a head start on your move/.test(await text(al)) && !/Congratulations/.test(await text(al)) && !(await al.locator(".sw-steps .is-done").count()), await text(al)); await shot(al, "sold-soon");
+      await db.query("update deals set stage = 2 where id = $1", [HOME]); await al.goto(at("/deal?tab=sold", HOME));
+      check("a home still for sale has no wrap-up", !/After closing|Congratulations/.test(await text(al)), await text(al));
+    }
+
     // The same screens in the dark, for people whose phone is set that way.
     const night = await open("al", { dark: true });
     await db.query("insert into listing_stats (deal_id, address, stat_date, source, views, saves) select $1,'7 Cotton Test Ct', current_date - g, s, 1100 + g * 90, 3 from generate_series(1, 14) g, unnest(array['Zillow','Realtor.com']) s", [HOME]);

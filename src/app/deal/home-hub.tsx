@@ -84,6 +84,12 @@ export function OwnerSections({ dealId, closingOn, land = false, keep, hasVendor
   </>);
 }
 
+// What the numbers on a market card mean, behind one "i" beside its name.
+export function MarketTip() {
+  const a = findAnswer("market-numbers");
+  return a && <InfoTip label="these numbers" title={a.q} lines={a.short ?? a.a} answerId={a.id} topic="selling" ask="Hi Zack, a question about the market near me: " />;
+}
+
 // Neighborhood market snapshot from the sales Zack enters (Console > Market), and the MLS feed later.
 export async function MarketSnapshot({ sb, area, keep }: { sb: SB; area: string | null; keep: (q: string) => string }) {
   if (!area) return null;
@@ -97,7 +103,7 @@ export async function MarketSnapshot({ sb, area, keep }: { sb: SB; area: string 
   const avg = ppsf.length ? Math.round(ppsf.reduce((a, b) => a + b, 0) / ppsf.length) : null;
   return (
     <section className="p-card" aria-labelledby="hub-mkt-h">
-      <div className="p-row"><h2 id="hub-mkt-h">Your neighborhood market</h2><Link className="c-more" href={keep("/deal?tab=market")}>See sales</Link></div>
+      <div className="p-row"><span className="hub-tip-h"><h2 id="hub-mkt-h">Your neighborhood market</h2><MarketTip /></span><Link className="c-more" href={keep("/deal?tab=market")}>See sales</Link></div>
       <div className="p-stats">
         <div><b>{rows.length}</b><span>sold nearby</span></div>
         {median && <div><b>{short(median)}</b><span>middle price</span></div>}

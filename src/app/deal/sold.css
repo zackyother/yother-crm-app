@@ -1,0 +1,37 @@
+/* ===== The seller's wrap-up (prototype "Sold!") ===== */
+.sw-top, .sw-life { display:flex; flex-direction:column; gap:8px; padding:20px; border-radius:18px; color:#fff; box-shadow:var(--shadow); }
+.sw-top { background:#1E6B45; } .sw-top.is-soon, .sw-life { background:#16324F; }
+.sw-badge { align-self:flex-start; padding:4px 10px; border-radius:999px; background:rgba(255,255,255,.18); font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+:is(.sw-top, .sw-life) h2 { margin:0; font-family:var(--font-display), var(--font-body), sans-serif; line-height:1.18; letter-spacing:-.015em; }
+.sw-top h2 { font-size:25px; } .sw-life h2 { font-size:20px; }
+:is(.sw-top, .sw-life) p { margin:0; font-size:14.5px; line-height:1.5; }
+.sw-top p :is(b, span) { display:block; overflow-wrap:anywhere; }
+.sw-steps li { align-items:center; } .sw-steps .lp-dot { margin:0; }
+.sw-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.sw-h { display:flex; align-items:center; gap:8px; }
+.sw-lead { margin:0; font-size:14px; line-height:1.5; } .sw-lead b { color:var(--ink); }
+.p-shell .p-card a.sw-go { flex:none; width:100%; }
+.sw-checks li { display:flex; align-items:center; gap:10px; }
+.p-card .sw-checks label { flex:1; min-width:0; }
+.sw-form { display:flex; flex-direction:column; gap:12px; margin:2px 0 0; }
+.p-shell .sw-form label { margin:0; font-size:14px; font-weight:600; color:var(--ink); }
+.p-shell .sw-form input { min-height:48px; margin-top:6px; font-size:16px; font-weight:400; -webkit-appearance:none; appearance:none; }
+.p-shell .sw-form input[aria-invalid="true"] { border-color:var(--gold); }
+.p-shell .sw-form button.p-btn { flex:none; } .p-shell .sw-form button.link { min-height:44px; align-self:center; }
+.sw-err { margin:0; font-size:14px; line-height:1.45; color:var(--ink); padding:10px 12px; border-radius:10px; background:color-mix(in srgb, var(--gold) 14%, var(--card)); }
+.sw-err a { font-weight:600; text-decoration:underline; }
+.sw-addr { margin:0; font-size:16px; font-weight:600; line-height:1.4; overflow-wrap:anywhere; } .sw-addr .p-sub { display:block; font-size:13.5px; }
+.p-shell .p-card button.sw-change { align-self:flex-start; min-height:44px; }
+.sw-eyebrow { font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#B9CCE0; }
+.p-shell .sw-life :is(a.p-btn2, button.hub-share) { flex:none; width:100%; min-height:48px; border:0; border-radius:12px; background:#fff; color:#16324F; font-size:15px; }
+.sw-life > p + .p-btn2 { margin-top:6px; }
+.p-shell .sw-life :is(a.p-btn2, button.hub-share):hover { background:#E8EEF5; }
+.p-shell .sw-life :is(a, button):focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.sw-file { gap:4px; }
+.sw-file a { display:flex; align-items:center; gap:12px; min-height:48px; border-top:1px solid var(--line2); color:var(--ink); font-size:15px; }
+.sw-file h2 + a { border-top:0; } .sw-file a > span { flex:1; min-width:0; } .sw-file a svg { color:var(--muted); }
+.sw-file a:hover > span { text-decoration:underline; text-underline-offset:3px; }
+.sw-foot { margin:0; text-align:center; }
+.p-shell a.p-card.sw-card { background:color-mix(in srgb, var(--green) 11%, var(--card)); border-color:color-mix(in srgb, var(--green) 34%, var(--card)); }
+.sw-card .c-journey-ic { background:var(--green); color:#fff; }
+.sw-card b { color:color-mix(in srgb, var(--green) 72%, var(--ink)); }

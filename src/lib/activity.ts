@@ -1,4 +1,5 @@
 import { ALL_ANSWERS } from "@/lib/answers";
+import { NEW_ADDRESS } from "@/lib/sold";
 import { TZ } from "@/lib/time";
 
 // Wording for the Client activity view (migration 0031, client_activity_report()).
@@ -51,7 +52,7 @@ export function said(e: ActEvent): string {
     case "offer": return `Asked to start an offer: “${l}”`;
     case "snap": return "Opened the camera for a home they were in front of";
     // Approvals and drafts reach Today as a line of their own (save_listing_copy), not a question.
-    case "asked": return /^(Approved the listing|Wrote a listing description|Wants to change the listing)/.test(l) ? l : `Asked: “${l}”`;
+    case "asked": return NEW_ADDRESS.test(l) ? "Sent their new address" : /^(Approved the listing|Wrote a listing description|Wants to change the listing)/.test(l) ? l : `Asked: “${l}”`;
     default: return "Used their page";
   }
 }

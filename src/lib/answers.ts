@@ -167,6 +167,66 @@ export const TOPICS: Topic[] = [
         ],
         keys: "possession move out leave keys",
       },
+      {
+        id: "proceeds",
+        q: "When do I get my money from the sale?",
+        a: [
+          "Once everyone has signed and the buyer's money is in, the closing company pays off your mortgage and the costs on your closing statement. Then it sends you what's left by wire or check, the way you set it up at closing.",
+          "It's often the same day or the next business day, and it can take longer after a late-afternoon closing. Ask the closing company when to expect yours.",
+          "If anyone emails or texts to change where your money goes, don't reply. Call the closing company at a number you already know.",
+        ],
+        keys: "proceeds money paid wire check payoff mortgage after closing",
+      },
+      {
+        id: "closing-statement",
+        q: "What's on my closing statement?",
+        a: [
+          "Every dollar in your sale: the price, what was paid out (your mortgage payoff, the commission, closing costs, your share of property taxes and any money toward the buyer's costs) and what's left for you.",
+          "The closing company prepares it, and you look it over before you sign. Keep a copy with your tax records. A tax professional can tell you what to report.",
+        ],
+        keys: "settlement statement alta final numbers taxes records",
+      },
+      {
+        id: "escrow-refund",
+        q: "Do I get my escrow money back when I sell?",
+        a: [
+          "If your lender collected money for property taxes and insurance with your payment, what's left in that account comes back to you after the loan is paid off. Lenders generally have 20 business days to send it, so make sure yours has your new address.",
+          "Keep making your regular payments until closing, and check that automatic payments stop after the payoff.",
+        ],
+        keys: "escrow refund lender leftover balance autopay",
+      },
+      {
+        id: "moving-mail-utilities",
+        q: "How do I move my mail and utilities?",
+        a: [
+          "- Mail: tell the post office, at usps.com or any post office. Letters are usually forwarded for 12 months. The online form has a small fee to check who you are, so a site that charges a lot more isn't the post office.",
+          "- Utilities: keep them on through the buyer's final walk-through, and end them once the home is no longer yours. Think electricity, water and sewer, gas, internet and trash.",
+          "- Everyone else: forwarding runs out, so give your new address to your bank, employer, insurance, voter registration and anyone who bills you.",
+        ],
+        short: [
+          "Mail: tell the post office, at usps.com or any post office. Letters are usually forwarded for 12 months. The online form has a small fee to check who you are, so a site that charges a lot more isn't the post office.",
+          "Utilities: keep them on through the buyer's final walk-through, and end them once the home is no longer yours.",
+        ],
+        keys: "moving mail forwarding usps address change utilities electric water internet",
+      },
+      {
+        id: "market-numbers",
+        q: "What do the market numbers mean?",
+        a: [
+          "- Middle price: half the homes sold for more and half for less. One very expensive or very low sale doesn't throw it off, the way it would an average.",
+          "- Per sq ft: the price divided by the home's size. It's a quick way to compare homes of different sizes, but lot, condition, updates and location matter too.",
+          "- Days on market: how long a home has been for sale. A low number usually means homes are selling quickly.",
+          "- Percent of list price: what a home sold for next to what it was asking. At 98%, a $400,000 home sold for about $392,000.",
+          "None of these says what one home is worth. Zack can show you the sales behind them.",
+        ],
+        short: [
+          "Middle price: half the homes sold for more and half for less, so one unusual sale doesn't throw it off.",
+          "Per sq ft: the price divided by the home's size. Good for a quick comparison, but lot, condition and location matter too.",
+          "Days on market: how long a home has been for sale. A low number usually means homes are selling quickly.",
+          "None of these says what one home is worth. Zack can show you the sales behind them.",
+        ],
+        keys: "median middle price per square foot days on market dom sale to list ratio percent of list",
+      },
     ],
   },
   {

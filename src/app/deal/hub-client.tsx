@@ -12,22 +12,22 @@ import { Icon, ICON } from "./card-bits";
 const KEY = "yz-hub-v1";
 const FIRST = 4; // reminders shown before "See all"
 type Store = Record<string, string>;
-const load = (): Store => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
+export const loadTicks = (): Store => { try { return JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { return {}; } };
 const CHANGED = "yz-hub-changed";
-const save = (s: Store) => { try { localStorage.setItem(KEY, JSON.stringify(s)); window.dispatchEvent(new Event(CHANGED)); } catch { /* private mode */ } };
+export const saveTicks = (s: Store) => { try { localStorage.setItem(KEY, JSON.stringify(s)); window.dispatchEvent(new Event(CHANGED)); } catch { /* private mode */ } };
 const plusDays = (ymd: string, n: number) => { const d = new Date(`${ymd}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 export function Reminders({ dealId, items, today, tips, land = false }: { land?: boolean; dealId: string; items: (Reminder & { when: string; month: string; day: string })[]; today: string; tips: Record<string, React.ReactNode> }) {
   const [store, setStore] = useState<Store | null>(null);
   const [all, setAll] = useState(false);
-  useEffect(() => { setStore(load()); }, []);
+  useEffect(() => { setStore(loadTicks()); }, []);
   const k = (r: Reminder) => `${dealId}:${r.id}:${r.date}`;
   const hidden = (r: Reminder) => {
     const v = store?.[k(r)];
     return v === "done" || (!!v && v.startsWith("later:") && v.slice(6) > today);
   };
-  const set = (r: Reminder, v: string) => { const next = { ...load(), [k(r)]: v }; save(next); setStore(next); };
-  const undo = () => { const next = load(); items.forEach((r) => delete next[k(r)]); save(next); setStore(next); };
+  const set = (r: Reminder, v: string) => { const next = { ...loadTicks(), [k(r)]: v }; saveTicks(next); setStore(next); };
+  const undo = () => { const next = loadTicks(); items.forEach((r) => delete next[k(r)]); saveTicks(next); setStore(next); };
   const shown = items.filter((r) => !hidden(r));
   const doneCount = items.length - shown.length;
   // Collapsed list: the next few by date, but a money-saving one-time deadline (homestead) always makes the cut.
@@ -66,7 +66,7 @@ export function Reminders({ dealId, items, today, tips, land = false }: { land?:
 export function HomesteadLine({ dealId, when, what, by, past, isNext }: { dealId: string; when: string; what: string; by: string; past: boolean; isNext: boolean }) {
   const [done, setDone] = useState(false);
   useEffect(() => {
-    const look = () => setDone(load()[`${dealId}:homestead:${by}`] === "done");
+    const look = () => setDone(loadTicks()[`${dealId}:homestead:${by}`] === "done");
     look(); window.addEventListener(CHANGED, look);
     return () => window.removeEventListener(CHANGED, look);
   }, [dealId, by]);
@@ -84,9 +84,9 @@ export function HomesteadLine({ dealId, when, what, by, past, isNext }: { dealId
 export function Seasonal({ start, year }: { start: Season; year: number }) {
   const [season, setSeason] = useState<Season>(start);
   const [store, setStore] = useState<Store>({});
-  useEffect(() => { setStore(load()); }, []);
+  useEffect(() => { setStore(loadTicks()); }, []);
   const k = (i: number) => `season:${year}:${season}:${i}`;
-  const toggle = (i: number) => { const next = load(); if (next[k(i)]) delete next[k(i)]; else next[k(i)] = "1"; save(next); setStore(next); };
+  const toggle = (i: number) => { const next = loadTicks(); if (next[k(i)]) delete next[k(i)]; else next[k(i)] = "1"; saveTicks(next); setStore(next); };
   const tasks = SEASON_TASKS[season];
   const done = tasks.filter((_, i) => store[k(i)]).length;
   return (

@@ -3,6 +3,7 @@
 .ny-head { display:flex; align-items:center; gap:12px; }
 .ny-head > div { display:flex; flex-direction:column; gap:2px; min-width:0; }
 .ny-head .c-empty-ic { width:42px; height:42px; border-radius:12px; flex:none; }
+.p-shell .ny-head button.c-i { margin-left:auto; }
 .ny-sum { margin:0; padding:12px 14px; border-radius:12px; background:var(--tint); color:var(--ink); font-size:14.5px; line-height:1.5; }
 .ny-list { display:flex; flex-direction:column; }
 .ny-list-h { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:6px 0 4px; }

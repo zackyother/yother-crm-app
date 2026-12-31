@@ -111,19 +111,32 @@ AI chat box: on the test site since Dec 24 (HANDOFF, "Page assistant"). Separate
   guess) and no notes box (it would be lost when they leave).
   Samples for both: supabase/seed/staging_history_sample.sql.
 
+- 2026-12-30 (evening): The seller's wrap-up (newer prototype "sold"): /deal?tab=sold, from the contract to long after
+  closing. What happens after signing (with the closing company's name from the accepted offer), the final closing
+  statement once Zack files it, "Protect your proceeds", a moving checklist whose ticks stay on their phone, and a new
+  address that lands on Today. Before closing it opens as a look ahead, since mail and utilities can't wait. A green card
+  on Home for the first 45 days, a plain row otherwise. Six months on, only the statement and the file are left. Land gets
+  its own short list. No migration. Changed from the prototype on purpose: no closing figures or proceeds (the settlement
+  numbers aren't in, and the prototype's include the listing fee); only what we know is ticked, and the page says it can't
+  see the money move. Sample: Jordan's 31 Sample Meadow Ln (supabase/seed/staging_sold_sample.sql).
+- 2026-12-30 (evening): One "i" on each market card (prototype "median", "dom", "ppsf", "saletolist"): Your neighborhood
+  market, Recent sales and Homes near yours. One for the card and not one for each number, since three don't fit side by side on a phone.
+  With the wrap-up, five new answers in Ask Zack anything (getting paid, the closing statement, escrow money, mail and
+  utilities, market numbers). **Zack reads these before they go live.**
+
 ## There are two prototypes
+Since Dec 30 the newer one is the one to match (Zack: "Yes, switch").
 The one this list was built from (2fee4317) hasn't changed since Nov 18. A copy titled "... (Nov 19)" (3f618251, private
 to Zack) gets new screens almost every night. Compared for the first time Dec 30. What it has that the portal doesn't is
-below. Zack hasn't said which of these he wants, so each build stays on the test site as always.
+below. Each build stays on the test site until he says so, as always.
 
 ## Next up (no decision needed)
-1. Sold wrap-up for sellers after closing: mail forwarding, utilities, insurance, papers for taxes. Leave out the net
-   figure unless the settlement numbers are in.
-2. Small "i" explanations on market numbers (middle price, days on market, sale-to-list) and on the home file.
-3. Getting pre-approved, step by step (a short card for a buyer in their first step). Lender rules: general and no pick.
-4. Home toolkit after closing: ask what it would sell for (goes to Zack), and plain guides on refinancing, renovating
+1. Getting pre-approved, step by step (a short card for a buyer in their first step). Lender rules: general and no pick.
+2. Home toolkit after closing: ask what it would sell for (goes to Zack), and plain guides on refinancing, renovating
    and renting it out. The guides need his read before live.
-5. Answers on insurance and warranties, HOAs and moving. Same: his read before live.
+3. Answers on insurance and warranties, and HOAs. Same: his read before live.
+4. How the home search works, and how to read a listing (new in the prototype Dec 25): small "i" sheets on Homes. Check the
+   words against ValleyMLS's rules when the feed is in.
 
 ## Needs Zack's yes (not built)
 - Buttons on the to-dos while under contract (above), and the offer builder, which overlaps "Start an offer" from

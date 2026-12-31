@@ -16,7 +16,8 @@ const DOC = (x) => `30000000-0000-4000-8000-0000000000${x}`;
 // Every screen, by who opens it. Add new screens here; the run fails if a page folder isn't covered.
 const CLIENT = {
   Ann: ["/deal", "/deal?tab=offers", "/deal?tab=showings", "/deal?tab=docs", "/deal?tab=activity", "/deal?tab=activity&show=doc", "/deal?tab=market", "/deal?tab=vendors", `/deal/questionnaire?deal=${D("0a")}`, `/deal/description?deal=${D("0a")}`, `/deal/approve?deal=${D("0a")}`, "/homes", "/homes/SAMPLE-1002", "/homes/SAMPLE-WITHHELD", "/answers"],
-  Al: [`/deal?deal=${D("0e")}`, `/deal/price?deal=${D("0e")}`, `/deal/description?deal=${D("0e")}`, `/deal/approve?deal=${D("0e")}`],   // a sale that isn't listed yet
+  Al: [`/deal?deal=${D("0e")}`, `/deal/price?deal=${D("0e")}`, `/deal/description?deal=${D("0e")}`, `/deal/approve?deal=${D("0e")}`,   // a sale that isn't listed yet
+    `/deal?deal=${D("0f")}`, `/deal?tab=sold&deal=${D("0f")}`],   // and one that closed last week
   Ben: ["/deal", "/deal?tab=docs", "/deal?tab=tours", "/deal?tab=offers", "/deal?tab=activity", "/homes", "/homes/snap", "/homes/compare"],
   Cam: ["/deal", "/deal?tab=activity", `/deal?deal=${D("c2")}`, `/deal?tab=tours&deal=${D("c2")}`, `/deal?tab=offers&deal=${D("c2")}`, `/deal/questionnaire?deal=${D("c2")}`],
   Dee: ["/deal", "/deal?tab=market", "/homes", "/answers", "/welcome"],

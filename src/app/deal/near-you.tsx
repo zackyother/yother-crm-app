@@ -4,6 +4,7 @@ import type { supabaseServer } from "@/lib/supabase-server";
 import { getMlsSettings, shownAddress } from "@/lib/mls";
 import { ListingPhoto, SampleBadge, StatusBadge } from "@/components/idx";
 import { Icon, ICON, ZACK_SMS } from "./card-bits";
+import { MarketTip } from "./home-hub";
 
 // "Homes for sale and recently sold near you" on a seller's RE Dashboard (Zack, Dec 22: "For
 // active listings ... keep information that would be helpful and useful in front of the clients").
@@ -92,6 +93,7 @@ export async function NearYou({ sb, deal }: { sb: SB; deal: { listing_key: strin
       <div className="ny-head">
         <span className="c-empty-ic"><Icon d={ICON.search} size={20} /></span>
         <div><h2 id="ny-h">Homes near yours</h2><span className="p-sub">{settings.show_sold ? "For sale now, and sold in the last 90 days" : "For sale now"}{mine?.latitude != null ? ", within about 3 miles" : city ? `, in ${city}` : ""}</span></div>
+        <MarketTip />
       </div>
       {!!lines.length && <p className="ny-sum">{lines.join(" ")}</p>}
 

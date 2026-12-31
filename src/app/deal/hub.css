@@ -34,6 +34,8 @@
 .hub-yr-when { font-weight:700; }
 .hub-year .c-reply { margin-top:4px; }
 
+.hub-tip-h { display:flex; align-items:center; gap:8px; min-width:0; }
+
 .hub-next { gap:12px; }
 .hub-next-row { display:flex; gap:12px; align-items:center; }
 .hub-next-row > div { display:flex; flex-direction:column; gap:2px; } .hub-next-row b { font-size:15.5px; }
