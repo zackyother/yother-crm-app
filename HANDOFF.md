@@ -321,7 +321,7 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - To undo on live: in Vercel, promote the deployment for main 9dad9ac again (Instant Rollback). The database can stay as it is: the older code works with 0036 and 0037 in place. Before going back past 9dad9ac, answer any papers waiting for an OK.
 - Left for later: move a sign-in the moment a phone number changes on a card (today: at the next Invite or YES); a text can stay on "Sending…" if Twilio answers before the row is saved (send our message id in the callback address); a client with an email-only sign-in who texts YES gets a second one (auto-invite.ts); postcss warning, with the next big Next.js update.
 
-## Dec 31: Add to calendar (test site, waiting for Zack's yes)
+## Dec 31: Add to calendar (LIVE, Zack: "Put it live")
 - Zack: "Is there a way to put 'add to calendar' from their portal." A button on each showing still ahead, one for a whole day of two or more, one under each key date and one for all key dates.
 - Two ways out: /api/calendar makes a calendar file (iPhone, iPad, Mac, Outlook) and Google Calendar gets its own link, because not every Android phone opens a file into Google Calendar. Google and Outlook take a day as one entry listing every home: Google's link holds one entry, and Outlook on a computer files a several-entry file under a separate calendar.
 - The file is read with the client's own sign-in, made on each tap and never stored. It holds the home, the time, the agent's name and number and a link to their page. Never a showing agent, access details or the agent's note.
@@ -333,4 +333,4 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - The dates under Key dates now come from src/lib/key-dates.ts, so the page and the file can't disagree.
 - The review before going live also fixed: a closing saved with no time was stored as 9:00 AM (now a whole day; no real deal had one), and a checklist closing left on an old day no longer beats the deal's own closing date under Key dates.
 - Checks: node --experimental-strip-types scripts/check-calendar.mjs, and the calendar part of verify/client.mjs. Not tested on a real iPhone, or from a page saved to the Home Screen.
-- Going live, only on Zack's yes: no database change. Branch claude/project-thread-omce37 is main plus this alone.
+- Went live Dec 31, about 11:40 AM CT, alone: nothing else from staging, no database change. To undo: in Vercel, promote the deployment for main 7df3a31 again (Instant Rollback).
