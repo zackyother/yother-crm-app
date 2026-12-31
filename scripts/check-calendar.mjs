@@ -88,11 +88,17 @@ assert.equal(s.days[0].sheet.when, "Sun, Jan 3, 1:00 PM to 2:30 PM"); assert.equ
 assert.equal(tourSheets(SUNDAY.slice(0, 1), "D", w, now).days.length, 0);
 const more = tourSheets([...SUNDAY, calTour(T("e", "5 E St", "2027-01-05T19:00:00Z")), calTour(T("f", "6 F St", "2027-01-05T20:00:00Z"))], "D", w, now); assert.deepEqual(more.days.map((d) => d.label), ["Add all 4 on Sun, Jan 3", "Add all 2 on Tue, Jan 5"]);
 
+// Two on one day and one on another: the button says which day, so nobody thinks it has all three.
+assert.deepEqual(tourSheets([...SUNDAY.slice(0, 2), calTour(T("e", "5 E St", "2027-01-05T19:00:00Z"))], "D", w, now).days.map((d) => d.label), ["Add all 2 on Sun, Jan 3"]);
+
 // Key dates: the closing is one of them unless a step already is, and done or passed steps aren't.
 const until = (v) => Math.round((Date.parse(v.slice(0, 10)) - Date.parse("2026-12-31")) / 864e5);
 const step = (id, label, due_at, done = false) => ({ id, label, due_at, done });
 const kd = keyDates([step("2", "Home inspection", "2027-01-06T06:00:00Z"), step("1", "Earnest money", "2027-01-02T06:00:00Z"), step("3", "Old", "2026-12-01T06:00:00Z"), step("4", "Did it", "2027-01-05T06:00:00Z", true)], "2027-02-12", until);
 assert.deepEqual(kd.map((d) => d.id), ["1", "2", "closing"]);
+// Moved on the deal but not on the checklist: the deal's date counts, as it does at the top of the page.
+const moved = (on) => keyDates([step("c", "Closing", "2027-02-10T06:00:00Z")], on, until).map((d) => [d.id, d.at]);
+assert.deepEqual([moved("2027-02-12"), moved("2027-02-10"), moved(null)], [[["c", "2027-02-12"]], [["c", "2027-02-10T06:00:00Z"]], [["c", "2027-02-10T06:00:00Z"]]]);
 const ds = dateSheets(kd, { id: "D", address: "Next home (search in progress)" }, w); assert.equal(ds.one.get("1").when, "Sat, Jan 2"); assert.equal(ds.all.rows.length, 1); assert.equal(ds.all.hint, CAL.datesOneByOne);
 assert.equal(dateEvent(kd[2], { id: "D", address: null }, w).uid, "date-closing-D@client-portal");
 

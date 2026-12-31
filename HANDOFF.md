@@ -330,5 +330,6 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - "(time not confirmed yet)" at the end of a home's address makes the entry start "Not confirmed yet" and count as tentative. "(showing cancelled)" and "(that time isn't available)" get no button. readHome() reads those endings: if a real confirmed field is added, change it there.
 - A saved entry doesn't follow a change. The sheet says so. Adding the file again carries the same id and a higher number, so a calendar can replace the old one. Google always makes a second copy.
 - The dates under Key dates now come from src/lib/key-dates.ts, so the page and the file can't disagree.
+- The review before going live also fixed: a closing saved with no time was stored as 9:00 AM (now a whole day; no real deal had one), and a checklist closing left on an old day no longer beats the deal's own closing date under Key dates.
 - Checks: node --experimental-strip-types scripts/check-calendar.mjs, and the calendar part of verify/client.mjs. Not tested on a real iPhone, or from a page saved to the Home Screen.
 - Going live, only on Zack's yes: no database change. Branch claude/project-thread-omce37 is main plus this alone.

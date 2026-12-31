@@ -136,7 +136,7 @@ export function tourSheets(tours: CalTour[], deal: string, w: CalWho, now = Date
   const days = all.map((l) => {
     const day = l[0].day, n = l.length, k = l.filter((t) => t.open).length;
     return {
-      label: fill(all.length > 1 ? CAL.addThatDay : CAL.addDay, w, { n, day: nice(day) }),
+      label: fill(n < list.length ? CAL.addThatDay : CAL.addDay, w, { n, day: nice(day) }),
       sheet: {
         what: fill(CAL.day, w, { n }), when: whenOf(l[0]).replace(/, ([^,]*)$/, `, $1 to ${clock(l[n - 1].end)}`),
         rows: rowsOf(file({ deal, day }), googleLink(dayEvent(l, deal, w)), file({ deal, day, one: "1" }), [fill(CAL.separate, w, { n }), fill(CAL.together, w, { n })]),

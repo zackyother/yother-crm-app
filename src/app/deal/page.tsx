@@ -264,7 +264,7 @@ function Home({ rows, deal, deals, steps, docs, firstName, keep, viewAs, withAs,
   const closingAt = closingDate(steps, deal.closing_on);
   const dates = keyDates(steps, deal.closing_on, daysUntil);
   // "Add to calendar" (Zack, Dec 31), on each key date and each showing still ahead.
-  const forDates = rows.cal && dateSheets(dates, deal, rows.cal);
+  const forDates = rows.cal && dateSheets(dates.filter((d) => isAhead(d.at)), deal, rows.cal);
   const forTours = rows.cal && tourSheets(tours.map(calTour), deal.id, rows.cal);
 
   const line = closed

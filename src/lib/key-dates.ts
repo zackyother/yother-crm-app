@@ -11,6 +11,8 @@ export function keyDates(steps: Step[], closingOn: string | null, daysUntil: (v:
   const dates = steps.filter((s): s is Step & { due_at: string } => !s.done && !!s.due_at && daysUntil(s.due_at) >= 0)
     .sort((a, b) => Date.parse(a.due_at) - Date.parse(b.due_at)).slice(0, 6)
     .map((s) => ({ id: s.id, label: s.label, at: s.due_at, closing: CLOSING_STEP.test(s.label) }));
+  // The closing date on the deal is the one the page counts down to. A checklist step left on an old day gives way.
+  if (closingOn && daysUntil(closingOn) >= 0) for (const d of dates) if (d.closing && daysUntil(d.at) !== daysUntil(closingOn)) d.at = closingOn;
   const closing = closingDate(steps, closingOn);
   if (closing && !dates.some((s) => s.closing) && daysUntil(closing) >= 0) dates.push({ id: "closing", label: "Closing", at: closing, closing: true });
   return dates.sort((a, b) => daysUntil(a.at) - daysUntil(b.at));

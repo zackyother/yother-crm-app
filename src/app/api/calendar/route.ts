@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { daysUntil } from "@/app/deal/card-bits";
+import { daysUntil, isAhead } from "@/app/deal/card-bits";
 import { calTour, dateEvent, dayEvent, icsFile, tourEvents, type CalEvent } from "@/lib/calendar";
 import { CAL, calWho } from "@/lib/calendar-wording";
 import { keyDates } from "@/lib/key-dates";
@@ -38,7 +38,7 @@ export async function GET(req: Request) {
     const list = tourEvents((tours.data as unknown as Parameters<typeof calTour>[0][]).map(calTour), w).filter((t) => (tour ? t.id === tour : t.day === day));
     events = list.length > 1 && q.has("one") ? [dayEvent(list, id, w)] : list;
   } else if (steps) {
-    events = keyDates(steps.data ?? [], d.closing_on, daysUntil).filter((x) => date === "all" || x.id === date).map((x) => dateEvent(x, d, w));
+    events = keyDates(steps.data ?? [], d.closing_on, daysUntil).filter((x) => isAhead(x.at) && (date === "all" || x.id === date)).map((x) => dateEvent(x, d, w));
   }
   if (!events.length) return note(CAL.gone, 404, id);
   return new NextResponse(icsFile(events), { headers: {
