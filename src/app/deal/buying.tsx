@@ -7,6 +7,10 @@ import { say, telOf, who, type Who } from "@/lib/snap-wording";
 import { ListingCredit, ListingPhoto, StatusBadge } from "@/components/idx";
 import { DateTile, daysUntil, Icon, ICON, inWords, isAhead, splitAddress, tileParts } from "./card-bits";
 import { InfoTip } from "./info-tip";
+import { AddToCalendar } from "./add-to-calendar";
+import { calTour, tourSheets } from "@/lib/calendar";
+import { CAL, calWho, fill } from "@/lib/calendar-wording";
+import { PORTAL_LINK } from "@/lib/text-context";
 import "./buying.css";
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
@@ -30,7 +34,7 @@ const inText = (t: Tour) => (t.listings && !t.listings.internet_address_display_
 
 // A buyer's Tours (prototype "btours"): every home the agent lined up on this purchase, the soonest
 // first. "Scheduled" means the agent typed a time in; nothing here claims the seller's side confirmed.
-export async function Tours({ sb, tours }: { sb: SB; tours: Promise<Tour[]> }) {
+export async function Tours({ sb, tours, deal }: { sb: SB; tours: Promise<Tour[]>; deal: string }) {
   const [rows, settings, homes] = await Promise.all([tours, getMlsSettings(sb), homesLoaded(sb)]);
   const w = who(settings);
   if (!rows.length) {
@@ -44,6 +48,7 @@ export async function Tours({ sb, tours }: { sb: SB; tours: Promise<Tour[]> }) {
     );
   }
   const { next, open, past } = sortTours(rows, isAhead);
+  const cw = calWho(settings, `${PORTAL_LINK}/deal?deal=${deal}`), cal = tourSheets(rows.map(calTour), deal, cw);
   return (<>
     {next.length > 0 && (
       <section className="p-card" aria-labelledby="by-next">
@@ -58,9 +63,11 @@ export async function Tours({ sb, tours }: { sb: SB; tours: Promise<Tour[]> }) {
               </div>
               <TourHome t={t} w={w} />
               <p className="by-line">{say(TOURS.meet, w)} <a href={text(w, TOURS.changeBody, inText(t))}>{TOURS.change}</a></p>
+              {cal.one.has(t.id) && <AddToCalendar sheet={cal.one.get(t.id)!} label={CAL.add} name={fill(CAL.addName, cw, { what: cal.one.get(t.id)!.what })} />}
             </li>
           ))}
         </ul>
+        {cal.days.map((d) => <AddToCalendar key={d.label} sheet={d.sheet} label={d.label} big />)}
       </section>
     )}
     {open.length > 0 && (

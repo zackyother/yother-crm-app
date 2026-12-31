@@ -401,3 +401,15 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - To undo on live: in Vercel, promote the deployment for main 9dad9ac again (Instant Rollback). The database can stay as it is: the older code works with 0036 and 0037 in place. Before going back past 9dad9ac, answer any papers waiting for an OK.
 - The go-live copy was first passed with one test lost by accident ("every database question gets an answer", 92 checks). Put back afterwards and run on the exact live code: all 927 pass. The corrected `verify/walk.mjs` is on staging and reaches main with the next go-live. `claim_self_signup` is still off on the real database, on purpose.
 - Left for later: move a sign-in the moment a phone number changes on a card (today: at the next Invite or YES); a text can stay on "Sending…" if Twilio answers before the row is saved (send our message id in the callback address); a client with an email-only sign-in who texts YES gets a second one (auto-invite.ts); postcss warning, with the next big Next.js update.
+
+## Dec 31: Add to calendar (test site, waiting for Zack's yes)
+- Zack: "Is there a way to put 'add to calendar' from their portal." A button on each showing still ahead, one for a whole day of two or more, one under each key date and one for all key dates.
+- Two ways out: /api/calendar makes a calendar file (iPhone, iPad, Mac, Outlook) and Google Calendar gets its own link, because not every Android phone opens a file into Google Calendar. Google and Outlook take a day as one entry listing every home: Google's link holds one entry, and Outlook on a computer files a several-entry file under a separate calendar.
+- The file is read with the client's own sign-in, made on each tap and never stored. It holds the home, the time, the agent's name and number and a link to their page. Never a showing agent, access details or the agent's note.
+- Times are in UTC, so they land right in any time zone. A date at midnight Central is an all-day entry that doesn't mark them busy.
+- A showing gets 30 minutes, or less when the next starts sooner (TOUR_MINUTES in src/lib/calendar-wording.ts). A key date with a time gets an hour.
+- "(time not confirmed yet)" at the end of a home's address makes the entry start "Not confirmed yet" and count as tentative. "(showing cancelled)" and "(that time isn't available)" get no button. readHome() reads those endings: if a real confirmed field is added, change it there.
+- A saved entry doesn't follow a change. The sheet says so. Adding the file again carries the same id and a higher number, so a calendar can replace the old one. Google always makes a second copy.
+- The dates under Key dates now come from src/lib/key-dates.ts, so the page and the file can't disagree.
+- Checks: node --experimental-strip-types scripts/check-calendar.mjs, and the calendar part of verify/client.mjs. Not tested on a real iPhone, or from a page saved to the Home Screen.
+- Going live, only on Zack's yes: no database change. Branch claude/project-thread-omce37 is main plus this alone.
