@@ -33,6 +33,14 @@ function tip(id: string, label: string) {
   return <InfoTip label={label} title={a.q} lines={a.short ?? a.a} answerId={id} topic="after" name={a.q} fine="General information, not advice. Every home is a little different." ask={`Hi Zack, a question about ${label.toLowerCase()}: `} />;
 }
 
+// The "i" for each line that has one. Each part is sent only the answers it can open.
+const tipsFor = (rows: { tip?: string }[]): Record<string, React.ReactNode> => Object.fromEntries(rows.flatMap((r) => (r.tip ? [[r.tip, tip(r.tip, HUB_TIPS[r.tip])]] : [])));
+
+// Seasonal upkeep, for anyone with a house: after closing, and past clients with no deal on file.
+export function SeasonalUpkeep({ today }: { today: string }) {
+  return <Seasonal start={seasonOf(today)} year={Number(today.slice(0, 4))} tips={tipsFor(Object.values(SEASON_TASKS).flat())} />;
+}
+
 // Buyer-only: reminders, first year, seasonal upkeep. Someone who bought land gets the dates that go
 // with land, and nothing about filters, locks or living there.
 export function OwnerSections({ dealId, closingOn, land = false, keep, hasVendors = true }: { dealId: string; closingOn: string | null; land?: boolean; keep: (q: string) => string; hasVendors?: boolean }) {
@@ -41,8 +49,6 @@ export function OwnerSections({ dealId, closingOn, land = false, keep, hasVendor
     const [, m, d] = r.date.split("-").map(Number);
     return { ...r, month: MON[m - 1], day: String(d), when: whenText(today, r.date) };
   });
-  // Each part is sent only the answers it can open.
-  const tipsFor = (rows: { tip?: string }[]): Record<string, React.ReactNode> => Object.fromEntries(rows.flatMap((r) => (r.tip ? [[r.tip, tip(r.tip, HUB_TIPS[r.tip])]] : [])));
   const since = closingOn ? daysBetween(closingOn, today) : null;
   const nextIdx = since == null ? -1 : FIRST_YEAR.findIndex((f) => f.at > since);
 
@@ -73,7 +79,7 @@ export function OwnerSections({ dealId, closingOn, land = false, keep, hasVendor
       </section>
     )}
 
-    {!land && <Seasonal start={seasonOf(today)} year={Number(today.slice(0, 4))} tips={tipsFor(Object.values(SEASON_TASKS).flat())} />}
+    {!land && <SeasonalUpkeep today={today} />}
     {hasVendors && <Link href={keep("/deal?tab=vendors")} className="p-card hs-near">
       <span className="c-empty-ic"><Icon d={ICON.phone} size={22} /></span>
       <span><b>Need help? Find a trusted pro</b><span className="p-sub">{land ? "Local pros that Zack trusts" : "Inspectors, HVAC, roofers and more that Zack trusts"}</span></span>

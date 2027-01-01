@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { Intent, PageKind } from "@/lib/page-kind";
-import { seasonOf, todayCentral } from "@/lib/hub";
+import { todayCentral } from "@/lib/hub";
 import { stageHelp, stageNames } from "@/lib/stages";
-import { Seasonal, ShareZack } from "./hub-client";
+import { SeasonalUpkeep } from "./home-hub";
+import { ShareZack } from "./hub-client";
 import { PlanPicker, ValueAsk } from "./plan-client";
 import { HomeArt, Icon, ICON, ZACK_SMS, ZACK_TEL } from "./card-bits";
 
@@ -95,7 +96,7 @@ export function NoDealHome({ market, kind, intent, readOnly }: { market: React.R
           Past clients lead with what helps them now; the next-move card and previews sit lower. */}
       {value}
       {market}
-      <Seasonal start={seasonOf(today)} year={Number(today.slice(0, 4))} />
+      <SeasonalUpkeep today={today} />
       {ask}
       {plan}
       {teasers}
