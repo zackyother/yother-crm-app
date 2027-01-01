@@ -123,6 +123,18 @@ AI chat box: on the test site since Dec 24 (HANDOFF, "Page assistant"). Separate
   With the wrap-up, five new answers in Ask Zack anything (getting paid, the closing statement, escrow money, mail and
   utilities, market numbers). **Zack reads these before they go live.**
 
+- 2026-12-31: Getting pre-approved (prototype "Get pre-approved"): /deal?tab=loan, for a buyer until a home is under contract.
+  Five steps with a small "i" on four of them, the way to the lenders on Zack's own list, and "Already have your letter?",
+  which texts Zack. On Home it's the next step while "Pre-approval" is where they are: a row while the wish list waits, gone
+  once Zack ticks it or they said they're paying cash, and a plain row if they said they have the letter. No migration.
+  Changed from the prototype on purpose: no upload box and no "Approved up to" amount (clients sending in papers waits for
+  Zack); no lenders named on the page itself; a Loan Estimate comes up once they have a home in mind, since a lender needs
+  the address for it. Sample: Jordan's "Next home".
+- 2026-12-31: A small "i" where a client would wonder how (prototype Dec 27 to 30): seven of the seasonal upkeep lines, the HVAC
+  filter and alarm reminders, three first-year lines, "Before you hire anyone" on People Zack trusts, and one on the listing's
+  reach for what views and saves mean. Thirteen new answers in Ask Zack anything. **Zack reads these before they go live**, with
+  the five from Dec 30. Changed from the prototype on purpose: one "i" on the reach card and not one per number.
+
 ## There are two prototypes
 Since Dec 30 the newer one is the one to match (Zack: "Yes, switch").
 The one this list was built from (2fee4317) hasn't changed since Nov 18. A copy titled "... (Nov 19)" (3f618251, private
@@ -130,14 +142,16 @@ to Zack) gets new screens almost every night. Compared for the first time Dec 30
 below. Each build stays on the test site until he says so, as always.
 
 ## Next up (no decision needed)
-1. Getting pre-approved, step by step (a short card for a buyer in their first step). Lender rules: general and no pick.
-2. Home toolkit after closing: ask what it would sell for (goes to Zack), and plain guides on refinancing, renovating
+1. Getting ready for each step under contract (newest in the prototype, Dec 31): the inspection, the appraisal, agreed repairs,
+   moving out and the final walk-through for a seller; the loan application, the walk-through and sending closing money for a
+   buyer. Small "i"s on the checklist. His read before live.
+2. The seller's getting-ready pages: picking a list price, what goes in a description, photos and getting photo-ready, the yard
+   sign and lockbox, and the questionnaire's harder questions (termite bond, flood zone, easements, permits, leased equipment).
+3. Home toolkit after closing: ask what it would sell for (goes to Zack), and plain guides on refinancing, renovating
    and renting it out. The guides need his read before live.
-3. Answers on insurance and warranties, and HOAs. Same: his read before live.
-4. How the home search works, and how to read a listing (new in the prototype Dec 25): small "i" sheets on Homes. Check the
+4. Answers on insurance and warranties, and HOAs. Same: his read before live.
+5. How the home search works, and how to read a listing (new in the prototype Dec 25): small "i" sheets on Homes. Check the
    words against ValleyMLS's rules when the feed is in.
-5. A small "i" on Online views and Saves (prototype Dec 28), and on the seasonal list and first-year items after closing
-   (storm prep, shutoffs, dryer vent, hiring a pro; prototype Dec 27 to 30). Same: his read before live.
 
 ## Zack said no (don't build these again)
 - The new-address box on the seller's wrap-up ("Where should Zack reach you?", prototype "sold"). It was on the test site for

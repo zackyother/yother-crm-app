@@ -415,3 +415,13 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - The review before going live also fixed: a closing saved with no time was stored as 9:00 AM (now a whole day; no real deal had one), and a checklist closing left on an old day no longer beats the deal's own closing date under Key dates.
 - Checks: node --experimental-strip-types scripts/check-calendar.mjs, and the calendar part of verify/client.mjs. Not tested on a real iPhone, or from a page saved to the Home Screen.
 - Went live Dec 31, about 11:40 AM CT, alone: nothing else from staging, no database change. To undo: in Vercel, promote the deployment for main 7df3a31 again (Instant Rollback).
+
+## Dec 31 nightly catch-up: getting pre-approved, and a small "i" where they'd wonder how (test site only)
+- Getting pre-approved: `/deal?tab=loan` (src/app/deal/loan.tsx), every rule and word in src/lib/loan.ts. Open for a purchase until a home is under contract (loanOpen). The card on Home shows only while the step is called "Pre-approval" (loanCard) and goes away when a checklist step with pre-approval or proof of funds in its name is ticked. It reads their own answer to "Are you pre-approved?" on the wish list (FormState.pre). No migration.
+- It takes no papers and no amount. "Tell Zack" opens a text from their own phone and asks them to keep account numbers out of it. Lenders come from People Zack trusts, so one hidden on a deal stays hidden.
+- Small "i"s: seasonal upkeep (SEASON_TASKS now carries an answer id), reminders, first year, vendors, and the listing's reach. HUB_TIPS names every answer the after-closing screen opens. Seasonal ticks are kept by place in the list, so add lines only at the end.
+- InfoTip takes `name` (what a screen reader says) and `fine` (the small print), since "Your contract has the final word" doesn't fit a dryer vent.
+- Thirteen new answers in src/lib/answers.ts. Looked up Dec 31: a Loan Estimate is due in 3 business days and needs no signed contract, and mortgage credit checks within 45 days count as one (consumerfinance.gov); test smoke alarms monthly and replace them at 10 years (usfa.fema.gov). The rest follows the prototype's wording, shortened.
+- Checks run: scripts/check-loan.mjs and every other scripts/check-*.mjs that needs no packages; every state of the page, the card and the "i"s rendered in code. verify/walk.mjs and ready.mjs open and tap the new parts.
+- NOT done: verify/run.mjs (installs aren't allowed in unattended runs), so nobody has looked at these in a browser.
+- Going live, only on Zack's yes and after he reads the answers: merge. Nothing to run on the database. A real buyer in Pre-approval would see the card right away.

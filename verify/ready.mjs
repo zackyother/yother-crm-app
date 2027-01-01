@@ -80,6 +80,18 @@ export async function ready({ base, db, out }) {
     await cam.locator(".p-tabs").getByText("Tours").click(); check("Tours opens from the bar", await seen(cam.getByText("Coming up")), await text(cam));
     await cam.goto(at("/deal", D("c2"))); await cam.locator(".bg-tile", { hasText: "Offers" }).click(); check("offers open from Home", await seen(cam.getByText("The seller countered")), await text(cam));
 
+    // Getting pre-approved: a row while the wish list waits, its own page, and the small "i" opens.
+    if (has("loan.tsx")) {
+      await cam.goto(at("/deal", D("c2"))); check("one filled next step at a time", await cam.locator(".fc-go").count() === 1, await text(cam));
+      await cam.getByText("Get pre-approved").first().click(); check("getting pre-approved opens from Home", await seen(cam.getByText("Talk to two or three lenders")), await text(cam)); await shot(cam, "loan");
+      await cam.locator(".ln-steps .c-i").first().click(); check("its i opens", await seen(cam.locator("dialog[open]", { hasText: "pre-qualified" })), await text(cam)); await shot(cam, "loan-tip");
+      await db.query("update client_forms set answers = answers || '{\"pre\":\"Yes\"}' where deal_id = $1", [D("c2")]); await cam.goto(at("/deal?tab=loan", D("c2")));
+      check("someone who has the letter sees that first", (await cam.locator(".p-main section h2").first().innerText()).startsWith("Already have"), await text(cam));
+      await db.query("update client_forms set answers = answers || '{\"pre\":\"Paying cash\"}' where deal_id = $1", [D("c2")]); await cam.goto(at("/deal", D("c2")));
+      check("paying cash: no lender steps on Home", !(await text(cam)).includes("Get pre-approved"), await text(cam));
+      await db.query("update client_forms set answers = answers - 'pre' where deal_id = $1", [D("c2")]);
+    }
+
     // A listed home's numbers: each leads to the rest, and what isn't in is left out.
     await al.goto(at("/deal", HOME)); await al.locator(".sg-grid .bg-tile", { hasText: "Online views" }).click(); await al.waitForTimeout(200);
     check("the views tile goes to the views", await al.evaluate(() => { const y = document.querySelector("#reach").getBoundingClientRect().top; return y >= 0 && y < 200; }));

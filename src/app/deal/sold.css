@@ -11,8 +11,6 @@
 .sw-h { display:flex; align-items:center; gap:8px; }
 .sw-lead { margin:0; font-size:14px; line-height:1.5; } .sw-lead b { color:var(--ink); }
 .p-shell .p-card a.sw-go { flex:none; width:100%; }
-.sw-checks li { display:flex; align-items:center; gap:10px; }
-.p-card .sw-checks label { flex:1; min-width:0; }
 .sw-eyebrow { font-size:11.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#B9CCE0; }
 .p-shell .sw-life :is(a.p-btn2, button.hub-share) { flex:none; width:100%; min-height:48px; border:0; border-radius:12px; background:#fff; color:#16324F; font-size:15px; }
 .sw-life > p + .p-btn2 { margin-top:6px; }

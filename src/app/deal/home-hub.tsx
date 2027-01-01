@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { supabaseServer } from "@/lib/supabase-server";
 import { findAnswer } from "@/lib/answers";
-import { daysBetween, FIRST_YEAR, homeownerReminders, homesteadBy, seasonOf, todayCentral } from "@/lib/hub";
+import { daysBetween, FIRST_YEAR, homeownerReminders, HUB_TIPS, homesteadBy, SEASON_TASKS, seasonOf, todayCentral } from "@/lib/hub";
 import { InfoTip } from "./info-tip";
 import { HomesteadLine, Reminders, Seasonal, ShareZack } from "./hub-client";
 import { Avatar, Icon, ICON, ZACK_SMS } from "./card-bits";
@@ -30,7 +30,7 @@ function whenText(today: string, date: string): string {
 function tip(id: string, label: string) {
   const a = findAnswer(id);
   if (!a) return null;
-  return <InfoTip label={label} title={a.q} lines={a.short ?? a.a} answerId={id} topic="after" ask={`Hi Zack, a question about ${label.toLowerCase()}: `} />;
+  return <InfoTip label={label} title={a.q} lines={a.short ?? a.a} answerId={id} topic="after" name={a.q} fine="General information, not advice. Every home is a little different." ask={`Hi Zack, a question about ${label.toLowerCase()}: `} />;
 }
 
 // Buyer-only: reminders, first year, seasonal upkeep. Someone who bought land gets the dates that go
@@ -41,16 +41,13 @@ export function OwnerSections({ dealId, closingOn, land = false, keep, hasVendor
     const [, m, d] = r.date.split("-").map(Number);
     return { ...r, month: MON[m - 1], day: String(d), when: whenText(today, r.date) };
   });
-  const tips: Record<string, React.ReactNode> = {
-    homestead: tip("homestead", "Homestead exemption"),
-    "property-taxes": tip("property-taxes", "Property taxes"),
-    "first-payment": tip("first-payment", "First mortgage payment"),
-  };
+  // Each part is sent only the answers it can open.
+  const tipsFor = (rows: { tip?: string }[]): Record<string, React.ReactNode> => Object.fromEntries(rows.flatMap((r) => (r.tip ? [[r.tip, tip(r.tip, HUB_TIPS[r.tip])]] : [])));
   const since = closingOn ? daysBetween(closingOn, today) : null;
   const nextIdx = since == null ? -1 : FIRST_YEAR.findIndex((f) => f.at > since);
 
   return (<>
-    <Reminders dealId={dealId} items={items} today={today} tips={tips} land={land} />
+    <Reminders dealId={dealId} items={items} today={today} tips={tipsFor(items)} land={land} />
 
     {!land && closingOn && since != null && since >= 0 && since <= 400 && (
       <section className="p-card c-timeline hub-year" aria-labelledby="hub-year-h">
@@ -67,6 +64,7 @@ export function OwnerSections({ dealId, closingOn, land = false, keep, hasVendor
                 <div>
                   <span className="c-tl-label"><span><b className="hub-yr-when">{f.when}</b> · {f.what}</span>{isNext && <span className="c-now">Up next</span>}</span>
                 </div>
+                {f.tip && <span className="hub-yr-tip">{tip(f.tip, HUB_TIPS[f.tip])}</span>}
               </li>
             );
           })}
@@ -75,7 +73,7 @@ export function OwnerSections({ dealId, closingOn, land = false, keep, hasVendor
       </section>
     )}
 
-    {!land && <Seasonal start={seasonOf(today)} year={Number(today.slice(0, 4))} />}
+    {!land && <Seasonal start={seasonOf(today)} year={Number(today.slice(0, 4))} tips={tipsFor(Object.values(SEASON_TASKS).flat())} />}
     {hasVendors && <Link href={keep("/deal?tab=vendors")} className="p-card hs-near">
       <span className="c-empty-ic"><Icon d={ICON.phone} size={22} /></span>
       <span><b>Need help? Find a trusted pro</b><span className="p-sub">{land ? "Local pros that Zack trusts" : "Inspectors, HVAC, roofers and more that Zack trusts"}</span></span>

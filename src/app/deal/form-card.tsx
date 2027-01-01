@@ -5,15 +5,16 @@ import { Icon, ICON } from "./card-bits";
 import { NextRow } from "./stage-cards";
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
-export type FormState = { started: boolean; sentAt: string | null; page: number; pages: number };
+// `pre` is a buyer's own answer to "Are you pre-approved?"
+export type FormState = { started: boolean; sentAt: string | null; page: number; pages: number; pre: string | null };
 
 // Where the client is with their questionnaire. Null when this database doesn't have the
 // questionnaire table yet, so the card stays off until the live database gets it.
 export async function formState(sb: SB, dealId: string, kind: FormKind): Promise<FormState | null> {
   const { data, error } = await sb.from("client_forms").select("answers,step,submitted_at").eq("deal_id", dealId).eq("kind", kind).maybeSingle();
   if (error) return null;
-  const pages = visibleSteps(kind, cleanAnswers(kind, data?.answers)).length;
-  return { started: !!data, sentAt: (data?.submitted_at as string | null) ?? null, page: Math.min((data?.step ?? 0) + 1, pages), pages };
+  const said = cleanAnswers(kind, data?.answers), pages = visibleSteps(kind, said).length;
+  return { started: !!data, sentAt: (data?.submitted_at as string | null) ?? null, page: Math.min((data?.step ?? 0) + 1, pages), pages, pre: typeof said.pre === "string" ? said.pre : null };
 }
 
 // The prototype's to-do card on Home: a seller's property questionnaire while getting ready, a

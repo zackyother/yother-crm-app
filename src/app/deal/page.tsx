@@ -39,6 +39,8 @@ import { dealUpdates, EarlierUpdates, WireWarning } from "./updates";
 import { Happened, HappenedCard, happenedSub } from "./happened";
 import { HAPPENED } from "@/lib/happened";
 import { Sold, SoldCard } from "./sold";
+import { Loan, LoanCard } from "./loan";
+import { LOAN, loanCard, loanOpen } from "@/lib/loan";
 import { SOLD, wrapOpen } from "@/lib/sold";
 import { findAnswer } from "@/lib/answers";
 import { MarketSnapshot, MarketTip, OwnerSections, WhatsNext } from "./home-hub";
@@ -156,7 +158,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
   // What this deal's screen needs, all asked for at once: the rows several parts share (checklist,
   // offers, papers, showings), and the tab being opened.
   const buying = deal.kind === "buy" && !closed;
-  const plain = ["market", "docs", "vendors", "activity", ...(wrapOpen(deal) ? ["sold"] : []), ...(selling && !closed ? ["offers"] : []), ...(buying ? ["offers", "tours"] : [])].includes(tab) ? tab : null;
+  const plain = ["market", "docs", "vendors", "activity", ...(wrapOpen(deal) ? ["sold"] : []), ...(loanOpen(deal) ? ["loan"] : []), ...(selling && !closed ? ["offers"] : []), ...(buying ? ["offers", "tours"] : [])].includes(tab) ? tab : null;
   const forAsk = canWork();   // the assistant picks its questions from the same rows
   const rowsIf = <T,>(yes: boolean, q: PromiseLike<{ data: unknown; error: { message: string } | null }>) => (yes ? need(q).then((r) => (r ?? []) as T[]) : Promise.resolve<T[]>([]));
   const steps = rowsIf<Step>(!plain || forAsk, sb.from("deal_steps").select("id,label,due_at,done,done_at").eq("deal_id", deal.id).order("sort"));
@@ -183,6 +185,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
       : plain === "market" ? Market({ sb, area: deal.market_area, selling })
       : plain === "activity" ? Happened({ sb, deal, show, keep, showings: closed && selling ? sellerShowings(sb, deal.id) : shown, tours })
       : plain === "sold" ? Sold({ sb, deal, docs, offers, keep })
+      : plain === "loan" ? Loan({ sb, deal, keep })
       : plain === "vendors" ? Vendors({ sb, dealId: deal.id, bare: true, focus: closed ? null : stageNeed(deal.kind, stageNames(deal.kind, deal.stage_names)[Math.min(Math.max(deal.stage, 1), deal.stage_names?.length || 6) - 1]) })
       : null,
   ]);
@@ -194,7 +197,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
     me ? assistantInfo(sb, { ...forHelper, deal, showings, onPage: { steps: stepRows, offers: offerRows, papers: docRows.length } }) : null,
     current === "home" ? homeFirst ?? home() : null,
   ]);
-  const title = { offers: buying ? OFFERS.title : "Offers", tours: TOURS.title, showings: "Showings", docs: "Your documents", market: "Your market", vendors: "People Zack trusts", activity: HAPPENED.title, sold: closed ? SOLD.title : SOLD.titleSoon }[current];
+  const title = { offers: buying ? OFFERS.title : "Offers", tours: TOURS.title, showings: "Showings", docs: "Your documents", market: "Your market", vendors: "People Zack trusts", activity: HAPPENED.title, sold: closed ? SOLD.title : SOLD.titleSoon, loan: LOAN.title }[current];
   const sub = {
     offers: buying ? OFFERS.sub : "Presented by Zack Yother",
     tours: current === "tours" ? say(TOURS.sub, who(await getMlsSettings(sb))) : "",
@@ -204,12 +207,13 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
     vendors: "Local pros for every step",
     activity: happenedSub(selling, closed),
     sold: closed ? SOLD.sub : SOLD.subSoon,
+    loan: LOAN.sub,
   }[current];
 
   return (
     <div className="p-shell" data-theme={themeAttr}>
       {banner}
-      {!viewAs && <TrackView action={current === "tours" || current === "activity" || current === "sold" ? "home" : current} deal={deal.id} />}
+      {!viewAs && <TrackView action={["tours", "activity", "sold", "loan"].includes(current) ? "home" : current} deal={deal.id} />}
       {current !== "home" && (
         <header className="p-head">
           <div><span className="c-kicker">{dashboardName(firstName)}</span><h1>{title}</h1><span className="p-sub">{sub}</span></div>
@@ -224,7 +228,7 @@ export default async function DealPage({ searchParams }: { searchParams: Promise
         {current === "vendors" && !tabBody && <section className="p-card c-empty-sm"><span className="c-empty-ic"><Icon d={ICON.phone} size={22} /></span><h2>Coming soon</h2><p className="p-sub">Zack&rsquo;s go-to lenders, inspectors and movers will show up here.</p></section>}
       </main>
       {helper && current !== "home" && <Assistant info={helper} />}
-      <PortalTabs current={(current === "showings" && !showingsTab) || (current === "tours" && !toursTab) || myOffers || current === "activity" || current === "sold" ? "home" : current} selling={selling && !closed} showings={showingsTab} tours={toursTab} dealParam={deal.id !== deals[0]?.id ? deal.id : undefined} extraParam={asQ || undefined} />
+      <PortalTabs current={(current === "showings" && !showingsTab) || (current === "tours" && !toursTab) || myOffers || current === "activity" || current === "sold" || current === "loan" ? "home" : current} selling={selling && !closed} showings={showingsTab} tours={toursTab} dealParam={deal.id !== deals[0]?.id ? deal.id : undefined} extraParam={asQ || undefined} />
     </div>
   );
 }
@@ -275,7 +279,7 @@ async function homeRows({ sb, deal, steps, offers, tours, contactId, keep }: { s
     // doesn't have them yet, and then nothing new shows.
     prepping ? listingCopy(sb, deal.id) : null,
     prepping ? priceReport(sb, deal.id) : null,
-    prepping || underContract ? getMlsSettings(sb) : null,
+    prepping || underContract || loanOpen(deal) ? getMlsSettings(sb) : null,
     !selling && !closed && stageIdx < 2 ? BuyerGlance({ sb, contactId, tours, offers, keep }) : null,
     !closed && selling ? reachRows(sb, deal.id) : null,
     clientVendors(sb, deal.id),
@@ -302,6 +306,7 @@ function Home({ rows, deal, deals, offers, steps, docs, firstName, keep, viewAs,
   const formWaits = !!form && !form.sentAt && !formByZack;
   const pricing = priceWaits(priced, steps.some((s) => s.done && PLAN_MATCH.price.test(s.label)));
   const toDo = copyWaits(copy, deal.price);
+  const loan = loanOpen(deal) ? loanCard(stage, steps, form?.pre ?? null) : null;
   const formHref = withAs(`/deal/questionnaire?deal=${deal.id}`);
   const copyHref = (path: string) => withAs(`${path}?deal=${deal.id}`);
   const [street, town] = searching ? ["Your next home", "Search in progress"] : splitAddress(deal.address);
@@ -427,6 +432,7 @@ function Home({ rows, deal, deals, offers, steps, docs, firstName, keep, viewAs,
 
     {toDo === "listing" && w && <CopyCard waits="listing" who={w} href={copyHref} />}
     {formWaits && form && <FormCard kind={formKind} state={form} href={formHref} quiet={toDo === "listing"} />}
+    {loan && w && <LoanCard kind={loan} who={w} href={keep("/deal?tab=loan")} quiet={formWaits} />}
     {pricing && w && <PriceCard who={w} href={copyHref("/deal/price")} quiet={formWaits || toDo === "listing"} />}
     {toDo === "words" && w && <CopyCard waits="words" who={w} href={copyHref} quiet={formWaits || pricing} />}
     {prepping && <LaunchPlan steps={steps} docs={docs} form={form} formHref={formHref} copy={copy} report={priced} price={deal.price} copyHref={copyHref} />}

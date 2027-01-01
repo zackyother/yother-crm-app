@@ -81,7 +81,7 @@ export function HomesteadLine({ dealId, when, what, by, past, isNext }: { dealId
   );
 }
 
-export function Seasonal({ start, year }: { start: Season; year: number }) {
+export function Seasonal({ start, year, tips }: { start: Season; year: number; tips: Record<string, React.ReactNode> }) {
   const [season, setSeason] = useState<Season>(start);
   const [store, setStore] = useState<Store>({});
   useEffect(() => { setStore(loadTicks()); }, []);
@@ -99,11 +99,12 @@ export function Seasonal({ start, year }: { start: Season; year: number }) {
       </div>
       <ul className="hub-checks">
         {tasks.map((t, i) => (
-          <li key={t}>
+          <li key={t.text}>
             <label>
               <input type="checkbox" checked={!!store[k(i)]} onChange={() => toggle(i)} />
-              <span>{t}</span>
+              <span>{t.text}</span>
             </label>
+            {t.tip && tips[t.tip]}
           </li>
         ))}
       </ul>

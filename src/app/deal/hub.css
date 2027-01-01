@@ -25,13 +25,15 @@
 .p-shell .p-card .hub-seg button.on, .p-shell .p-card .hub-seg button.on:hover:not(:disabled) { background:var(--card); color:var(--accent-ink); box-shadow:0 1px 3px rgba(20,32,43,.12); }
 .p-shell .p-card .hub-seg button:hover:not(:disabled) { background:var(--line2); }
 .hub-checks { list-style:none; margin:0; padding:0; }
+.hub-checks li { display:flex; align-items:center; gap:10px; }
 .hub-checks li + li { border-top:1px solid var(--line2); }
-.p-card .hub-checks label { display:flex; gap:12px; align-items:center; min-height:48px; margin:0; padding:6px 0; font-size:14.5px; line-height:1.4; cursor:pointer; }
+.p-card .hub-checks label { flex:1; min-width:0; display:flex; gap:12px; align-items:center; min-height:48px; margin:0; padding:6px 0; font-size:14.5px; line-height:1.4; cursor:pointer; }
 .hub-checks input { width:22px; height:22px; accent-color:var(--accent); flex:none; margin:0; }
 .hub-checks input:checked + span { color:var(--muted); text-decoration:line-through; }
 
 .hub-year .c-tl-label { font-weight:500; }
 .hub-yr-when { font-weight:700; }
+.hub-year li > .hub-yr-tip { flex:none; margin-left:auto; }
 .hub-year .c-reply { margin-top:4px; }
 
 .hub-tip-h { display:flex; align-items:center; gap:8px; min-width:0; }

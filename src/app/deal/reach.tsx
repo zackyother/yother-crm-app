@@ -1,5 +1,7 @@
 import { changeWords, n0, shortDay, summarizeReach, weekByDay, type ReachRow } from "@/lib/reach";
+import { findAnswer } from "@/lib/answers";
 import { everyRow } from "@/lib/every-row";
+import { InfoTip } from "./info-tip";
 import type { supabaseServer } from "@/lib/supabase-server";
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
@@ -20,11 +22,11 @@ export function ListingReach({ rows }: { rows: ReachRow[] }) {
   const days = weekByDay(rows), high = Math.max(...days.map((d) => d.views ?? 0), 1);
   const top = Math.max(...s.sources.map((x) => x.week || x.views), 1);
   const useWeek = s.sources.some((x) => x.week > 0);
-  const trend = changeWords(s.change);
+  const trend = changeWords(s.change), what = findAnswer("listing-views");
   return (
     <section className="p-card" id="reach" aria-labelledby="reach-h">
       <div className="p-row">
-        <h2 id="reach-h">Your listing&rsquo;s reach</h2>
+        <span className="hub-tip-h"><h2 id="reach-h">Your listing&rsquo;s reach</h2>{what && <InfoTip label="views and saves" title={what.q} lines={what.a} answerId={what.id} topic="selling" name={what.q} fine="General information, not advice. Each site counts a little differently." ask="Hi Zack, a question about my listing's views: " />}</span>
         {s.sample && <span className="p-sample">Sample numbers</span>}
       </div>
       <div className="p-reach-big">

@@ -1,5 +1,7 @@
 import { cache } from "react";
 import type { supabaseServer } from "@/lib/supabase-server";
+import { findAnswer } from "@/lib/answers";
+import { InfoTip } from "./info-tip";
 import { VendorButton } from "./vendor-button";
 
 type SB = Awaited<ReturnType<typeof supabaseServer>>;
@@ -28,6 +30,7 @@ export async function Vendors({ sb, dealId, limit, focus, bare, moreHref = "/dea
     const g = groups.find(([k]) => k === key);
     if (g) g[1].push(v); else groups.push([key, [v]]);
   }
+  const check = bare ? findAnswer("hiring-a-pro") : null;
   return (
     <section className="p-card c-vendors" aria-labelledby="vendors-h">
       <div className="p-row">
@@ -35,6 +38,7 @@ export async function Vendors({ sb, dealId, limit, focus, bare, moreHref = "/dea
         {limit && vendors.length > limit && <a className="c-more" href={moreHref}>See all {vendors.length}</a>}
       </div>
       <p className="p-sub c-lead">Local pros Zack has worked with and recommends. You&rsquo;re always free to choose your own.</p>
+      {check && <p className="c-vcheck">Before you hire anyone <InfoTip label="what to check before you hire" title={check.q} lines={check.short ?? check.a} answerId={check.id} topic="after" name={check.q} fine="General information, not advice." ask="Hi Zack, a question about hiring someone: " /></p>}
       {groups.map(([cat, list]) => (
         <div key={cat} className="c-vgroup">
           <span className="c-kicker">{cat}</span>

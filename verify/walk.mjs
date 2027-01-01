@@ -18,8 +18,8 @@ const CLIENT = {
   Ann: ["/deal", "/deal?tab=offers", "/deal?tab=showings", "/deal?tab=docs", "/deal?tab=activity", "/deal?tab=activity&show=doc", "/deal?tab=market", "/deal?tab=vendors", `/deal/questionnaire?deal=${D("0a")}`, `/deal/description?deal=${D("0a")}`, `/deal/approve?deal=${D("0a")}`, "/homes", "/homes/SAMPLE-1002", "/homes/SAMPLE-WITHHELD", "/answers"],
   Al: [`/deal?deal=${D("0e")}`, `/deal/price?deal=${D("0e")}`, `/deal/description?deal=${D("0e")}`, `/deal/approve?deal=${D("0e")}`,   // a sale that isn't listed yet
     `/deal?deal=${D("0f")}`, `/deal?tab=sold&deal=${D("0f")}`],   // and one that closed last week
-  Ben: ["/deal", "/deal?tab=docs", "/deal?tab=tours", "/deal?tab=offers", "/deal?tab=activity", "/homes", "/homes/snap", "/homes/compare"],
-  Cam: ["/deal", "/deal?tab=activity", `/deal?deal=${D("c2")}`, `/deal?tab=tours&deal=${D("c2")}`, `/deal?tab=offers&deal=${D("c2")}`, `/deal/questionnaire?deal=${D("c2")}`],
+  Ben: ["/deal", "/deal?tab=docs", "/deal?tab=tours", "/deal?tab=offers", "/deal?tab=activity", "/deal?tab=vendors", "/homes", "/homes/snap", "/homes/compare"],
+  Cam: ["/deal", "/deal?tab=activity", `/deal?deal=${D("c2")}`, `/deal?tab=tours&deal=${D("c2")}`, `/deal?tab=offers&deal=${D("c2")}`, `/deal?tab=loan&deal=${D("c2")}`, `/deal/questionnaire?deal=${D("c2")}`],
   Dee: ["/deal", "/deal?tab=market", "/homes", "/answers", "/welcome"],
 };
 const AGENT = ["/console", "/console/activity", "/console/assistant", "/console/backups", "/console/buyers", "/console/contacts", "/console/contacts?q=ann", "/console/deals", `/console/deals?open=${D("0a")}`, "/console/listings", "/console/market", "/console/messages", "/console/mls", "/console/reports", "/console/vendors", "/deal?as=10000000-0000-4000-8000-00000000000a", "/homes"];

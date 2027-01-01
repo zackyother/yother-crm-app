@@ -95,12 +95,12 @@ export function homeownerReminders(closingOn: string | null, today = todayCentra
 
   // HVAC filter: the 15th of this month, or next month once it has passed.
   const filter = t.d <= 15 ? str({ y: t.y, m: t.m, d: 15 }) : str({ y: t.m === 12 ? t.y + 1 : t.y, m: t.m === 12 ? 1 : t.m + 1, d: 15 });
-  out.push({ id: "hvac", date: filter, label: "Change your HVAC filter", repeats: true,
+  out.push({ id: "hvac", date: filter, label: "Change your HVAC filter", tip: "hvac-filter", repeats: true,
     note: "Every 1 to 3 months, more often with pets." });
 
   // Smoke and CO alarms: when the clocks change (2nd Sunday in March, 1st Sunday in November).
   const changes = [t.y, t.y + 1].flatMap((y) => [str({ y, m: 3, d: nthSunday(y, 3, 2) }), str({ y, m: 11, d: nthSunday(y, 11, 1) })]);
-  out.push({ id: "alarms", date: changes.find((d) => cmp(d, today) >= 0)!, label: "Test smoke and CO alarms", repeats: true,
+  out.push({ id: "alarms", date: changes.find((d) => cmp(d, today) >= 0)!, label: "Test smoke and CO alarms", tip: "alarms", repeats: true,
     note: "Easy rule: test them when the clocks change." });
 
   return soonest(out, today);
@@ -115,41 +115,50 @@ export function seasonOf(today = todayCentral()): Season {
   return m >= 3 && m <= 5 ? "Spring" : m >= 6 && m <= 8 ? "Summer" : m >= 9 && m <= 11 ? "Fall" : "Winter";
 }
 
-export const SEASON_TASKS: Record<Season, string[]> = {
+// The ticks are kept by place in the list, so add new ones at the end.
+export const SEASON_TASKS: Record<Season, { text: string; tip?: string }[]> = {
   Spring: [
-    "Check the roof and trim trees before storm season",
-    "Service the A/C before summer",
-    "Test smoke and CO alarms",
-    "Clean the dryer vent",
-    "Check sprinklers and outdoor faucets",
+    { text: "Check the roof and trim trees before storm season", tip: "storm-prep" },
+    { text: "Service the A/C before summer" },
+    { text: "Test smoke and CO alarms", tip: "alarms" },
+    { text: "Clean the dryer vent", tip: "dryer-vent" },
+    { text: "Check sprinklers and outdoor faucets" },
   ],
   Summer: [
-    "Change the HVAC filter (every 1 to 3 months)",
-    "Inspect the deck and fence; reseal if needed",
-    "Check for termite activity near the foundation",
-    "Clean the refrigerator coils",
+    { text: "Change the HVAC filter (every 1 to 3 months)", tip: "hvac-filter" },
+    { text: "Inspect the deck and fence; reseal if needed" },
+    { text: "Check for termite activity near the foundation", tip: "termites" },
+    { text: "Clean the refrigerator coils" },
   ],
   Fall: [
-    "Clean the gutters after the leaves drop",
-    "Service the heat before winter",
-    "Test smoke and CO alarms",
-    "Shut off and cover outdoor faucets before the first freeze",
-    "Review homeowners insurance before it renews",
+    { text: "Clean the gutters after the leaves drop" },
+    { text: "Service the heat before winter" },
+    { text: "Test smoke and CO alarms", tip: "alarms" },
+    { text: "Shut off and cover outdoor faucets before the first freeze", tip: "freeze-prep" },
+    { text: "Review homeowners insurance before it renews" },
   ],
   Winter: [
-    "Flush the water heater",
-    "Keep crawl space vents closed on hard freezes",
-    "Check the caulk around windows, tubs and showers",
-    "Watch for your mortgage interest statement (Form 1098) in January",
+    { text: "Flush the water heater" },
+    { text: "Keep crawl space vents closed on hard freezes", tip: "freeze-prep" },
+    { text: "Check the caulk around windows, tubs and showers" },
+    { text: "Watch for your mortgage interest statement (Form 1098) in January" },
   ],
 };
 
 // The first year in the home, as a list of check points from the closing date.
 export const FIRST_YEAR: { at: number; when: string; what: string; tip?: string }[] = [
   { at: 0, when: "Day 1", what: "Set up utilities and internet in your name", tip: "first-week" },
-  { at: 7, when: "Week 1", what: "Change the locks and find your shutoffs", tip: "first-week" },
+  { at: 7, when: "Week 1", what: "Change the locks and find your shutoffs", tip: "locks-shutoffs" },
   { at: 30, when: "Day 30", what: "Check on your homestead exemption", tip: "homestead" },
   { at: 90, when: "Day 90", what: "First maintenance walk-around" },
   { at: 182, when: "Month 6", what: "Review your insurance and home warranty" },
   { at: 365, when: "1 year", what: "Home anniversary: ask Zack for a value update", tip: "home-value" },
 ];
+
+// Every answer an "i" on this screen opens.
+export const HUB_TIPS: Record<string, string> = {
+  homestead: "Homestead exemption", "property-taxes": "Property taxes", "first-payment": "First mortgage payment",
+  "first-week": "Your first week", "locks-shutoffs": "Locks and shutoffs", "home-value": "Your home's value",
+  "hvac-filter": "HVAC filters", alarms: "Smoke and CO alarms", "storm-prep": "Storm season", "freeze-prep": "Freezing weather",
+  "dryer-vent": "Your dryer vent", termites: "Termites",
+};
