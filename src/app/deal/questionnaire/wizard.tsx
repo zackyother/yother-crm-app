@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { findAnswer } from "@/lib/answers";
 import { criteriaToQuery } from "@/lib/mls";
 import {
   APP_AGES, beforeLeadPaintRule, missingOn, visibleFields, visibleSteps, wishToCriteria,
@@ -15,7 +14,10 @@ import { saveForm, sendForm } from "./actions";
 type Props = {
   deal: string; kind: FormKind; initial: Answers; prefilled: string[]; startAt: number; sentAt: string | null;
   back: string; readOnly: boolean; matches: string | null; hasHomes: boolean;
+  help: Help;
 };
+// The answers behind the small "i"s, picked on the server so the whole list stays out of this page's code.
+export type Help = Record<string, { q: string; lines: string[] }>;
 
 // One page of questions at a time. Answers save about a second after each change and on every
 // Next or Back, so a client can close the page and pick up where they stopped, on any device.
@@ -141,11 +143,11 @@ export function Wizard(p: Props) {
         <p className="p-note q-sent"><Icon d={ICON.check} size={16} /><span>You sent this to Zack on {new Date(p.sentAt).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}. Change anything you like, then send it again on the last step.{p.matches && <> <Link href={p.matches}>See homes that match</Link></>}</span></p>
       )}
 
-      <div className="q-title"><div className="q-title-row"><h2>{S.t}</h2><Info tip={S.tip} label={S.t} /></div><span className="p-sub">{S.d}</span></div>
+      <div className="q-title"><div className="q-title-row"><h2>{S.t}</h2><Info tip={S.tip} label={S.t} help={p.help} /></div><span className="p-sub">{S.d}</span></div>
 
       <fieldset className="p-card q-card" disabled={p.readOnly} key={S.t}>
         <legend className="q-sr">{S.t}</legend>
-        {visibleFields(S, a).map((f) => <Row key={f.k} f={f} v={a[f.k]} bad={miss.includes(f.k)} set={(v) => set(f.k, v)} />)}
+        {visibleFields(S, a).map((f) => <Row key={f.k} f={f} v={a[f.k]} bad={miss.includes(f.k)} help={p.help} set={(v) => set(f.k, v)} />)}
       </fieldset>
 
       {p.kind === "sell" && S.f.some((f) => f.k === "built") && beforeLeadPaintRule(a) && (
@@ -164,16 +166,16 @@ export function Wizard(p: Props) {
 }
 
 // The small "i": plain words from the Ask Zack anything answers.
-function Info({ tip, label }: { tip?: Tip; label: string }) {
-  const a = tip ? findAnswer(tip.id) : null;
-  return a ? <InfoTip label={label.replace(/\?$/, "")} name={a.q} title={a.q} lines={a.short ?? a.a} answerId={a.id} topic={tip!.topic} ask="Hi Zack, a question about my form: " /> : null;
+function Info({ tip, label, help }: { tip?: Tip; label: string; help: Help }) {
+  const a = tip ? help[tip.id] : null;
+  return a ? <InfoTip label={label.replace(/\?$/, "")} name={a.q} title={a.q} lines={a.lines} answerId={tip!.id} topic={tip!.topic} ask="Hi Zack, a question about my form: " /> : null;
 }
 
-function Row({ f, v, bad, set }: { f: Field; v: Answer | undefined; bad: boolean; set: (v: Answer) => void }) {
+function Row({ f, v, bad, help, set }: { f: Field; v: Answer | undefined; bad: boolean; help: Help; set: (v: Answer) => void }) {
   const id = `q-${f.k}`;
   const text = typeof v === "string" ? v : "";
   const name = <>{f.l}{f.req && <b className="q-req" aria-hidden="true"> *</b>}</>;
-  const info = <Info tip={f.tip} label={f.l} />;
+  const info = <Info tip={f.tip} label={f.l} help={help} />;
   const cls = `q-f${f.half ? " is-half" : ""}${bad ? " is-bad" : ""}`;
 
   if (f.type === "app") {

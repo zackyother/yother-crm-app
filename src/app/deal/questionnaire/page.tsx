@@ -4,7 +4,8 @@ import { signedIn, signInCookie, supabaseServer } from "@/lib/supabase-server";
 import { criteriaToQuery, homesLoaded } from "@/lib/mls";
 import { cleanAnswers, FORM, visibleSteps, wishToCriteria, type Answers, type FormKind } from "@/lib/forms";
 import { Avatar, dashboardName, Icon, isSearchPlaceholder, splitAddress } from "../card-bits";
-import { Wizard } from "./wizard";
+import { findAnswer } from "@/lib/answers";
+import { Wizard, type Help } from "./wizard";
 import { TrackView } from "@/components/track";
 
 export const metadata = { title: "Tell Zack · Zack Yother" };
@@ -66,8 +67,14 @@ export default async function Questionnaire({ searchParams }: { searchParams: Pr
         startAt={form && !form.submitted_at ? Math.min(form.step ?? 0, total - 1) : 0}
         sentAt={form?.submitted_at ?? null} back={back} readOnly={agent}
         matches={hasHomes && form?.submitted_at ? `/homes?${criteriaToQuery(wishToCriteria(answers)).toString()}` : null}
-        hasHomes={hasHomes}
+        hasHomes={hasHomes} help={helpFor(kind)}
       />
     </div>
   );
+}
+
+// The answer behind each small "i" on this form.
+function helpFor(kind: FormKind): Help {
+  const tips = FORM[kind].steps.flatMap((s) => [s.tip, ...s.f.map((f) => f.tip)]);
+  return Object.fromEntries(tips.flatMap((t) => { const a = t && findAnswer(t.id); return a ? [[a.id, { q: a.q, lines: a.short ?? a.a }]] : []; }));
 }
