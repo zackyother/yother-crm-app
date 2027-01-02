@@ -266,7 +266,7 @@ function placeOf(deal: Deal) {
 
 // What only the Home tab needs. One round of questions, asked together.
 async function homeRows({ sb, deal, steps, offers, tours, contactId, keep }: { sb: SB; deal: Deal; steps: Promise<Step[]>; offers: Promise<Offer[]>; tours: Promise<Tour[]>; contactId: string | null; keep: (q: string) => string }) {
-  const { closed, selling, stage, stageIdx, prepping, searching, underContract } = placeOf(deal);
+  const { closed, selling, stage, stageIdx, prepping, searching } = placeOf(deal);
   const formKind = selling ? "sell" as const : "buy" as const;
   const [tourRows, listing, near, form, copy, priced, settings, glance, reach, vendors, vendorList, market, updates] = await Promise.all([
     tours,
