@@ -141,8 +141,8 @@ AI chat box: on the test site since Dec 24 (HANDOFF, "Page assistant"). Separate
   instructions" stays with the answer that is already live.
 - 2027-01-01: Small "i"s while a home gets ready: permits, termite bond, flood zone, leased equipment and easements on the seller's
   questionnaire, the three prices on the price report, what goes in a description, and photo day on the launch plan. Eight new
-  answers. **Zack reads all twenty before they go live**, with the 18 from Dec 30 and 31. Left out: the prototype's photo
-  packages and staging visit, which are his to decide, and the yard sign and lockbox (who can open it is his to say).
+  answers. **Zack reads all twenty before they go live**, with the 18 from Dec 30 and 31. Left out: the prototype's photo,
+  video and drone choices and the staging visit, which are his to decide, and the yard sign and lockbox (who can open it is his to say).
 
 ## There are two prototypes
 Since Dec 30 the newer one is the one to match (Zack: "Yes, switch").
