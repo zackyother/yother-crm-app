@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { supabaseServer } from "@/lib/supabase-server";
 import { countHomes, countNewSince, criteriaFromSaved, criteriaToQuery, homesLoaded } from "@/lib/mls";
+import { AnswerTip } from "./answer-tip";
 import { Icon, ICON, tileParts, ZACK_SMS } from "./card-bits";
 import type { FormState } from "./form-card";
 import { COPY, listingApproved, listingReady, type ListingCopy } from "@/lib/listing-copy";
@@ -100,16 +101,16 @@ export async function BuyerGlance({ sb, contactId, tours: seeing, offers: made, 
 // so nothing is ticked on a guess. "Goes live after you approve it": clients approve everything.
 export const TOLD_ZACK = /questionnaire|about (your|the) home|property info|seller('s)? disclosure/i;
 export const PLAN_MATCH = { told: TOLD_ZACK, price: /\bpric(e|ing)\b/i, photos: /photo/i };
-const PLAN: { label: string; match: RegExp }[] = [
+const PLAN: { label: string; match: RegExp; tip?: string }[] = [
   { label: "Listing agreement signed", match: /listing agreement|right to sell|agreement signed/i },
   { label: "You tell Zack about your home", match: TOLD_ZACK },
   { label: "You and Zack set the price", match: PLAN_MATCH.price },
-  { label: "Photo shoot", match: PLAN_MATCH.photos },
+  { label: "Photo shoot", match: PLAN_MATCH.photos, tip: "photo-day" },
   { label: "You approve the description", match: /description/i },
   { label: "You approve the listing", match: /approve.*listing|listing.*approv|final review/i },
 ];
 
-export function LaunchPlan({ steps, docs, form, formHref, copy = null, report = null, price = null, copyHref }: { steps: { label: string; due_at: string | null; done: boolean }[]; docs: { label: string | null }[]; form: FormState | null; formHref: string; copy?: ListingCopy | null; report?: PriceReport | null; price?: number | null; copyHref: (path: string) => string }) {
+export function LaunchPlan({ steps, docs, form, formHref, copy = null, report = null, price = null, copyHref, agent }: { steps: { label: string; due_at: string | null; done: boolean }[]; docs: { label: string | null }[]; form: FormState | null; formHref: string; copy?: ListingCopy | null; report?: PriceReport | null; price?: number | null; copyHref: (path: string) => string; agent?: string }) {
   const rows = PLAN.map((p, i) => {
     const step = steps.find((s) => p.match.test(s.label));
     const doc = i === 0 && docs.some((d) => p.match.test(d.label ?? ""));
@@ -118,9 +119,9 @@ export function LaunchPlan({ steps, docs, form, formHref, copy = null, report = 
     // Approved on their own page. While that record is here it decides these two, so a change or a new price unticks them.
     const okay = i === 2 ? priceIsSet(report, price) : i === 4 ? !!copy?.approved : i === 5 ? copy && listingApproved(copy, price) : false;
     const waiting = (i === 4 && !!copy?.agent && !copy.approved) || (i === 5 && !!copy?.ask && !okay);
-    return { label: p.label, done: !waiting && (!!step?.done || doc || sent || !!okay), due: !step?.done && step?.due_at ? step.due_at : null };
+    return { label: p.label, tip: p.tip, done: !waiting && (!!step?.done || doc || sent || !!okay), due: !step?.done && step?.due_at ? step.due_at : null };
   });
-  rows.push({ label: "Zack puts it live on ValleyMLS", done: false, due: null });
+  rows.push({ label: "Zack puts it live on ValleyMLS", tip: undefined, done: false, due: null });
   const next = rows.findIndex((r) => !r.done);
   const href = (i: number) => (i === 1 && form && !rows[1].done ? formHref : i === 2 && report?.report ? copyHref("/deal/price") : i === 4 && copy ? copyHref("/deal/description") : i === 5 && copy?.approved ? copyHref("/deal/approve") : null);
 
@@ -135,6 +136,7 @@ export function LaunchPlan({ steps, docs, form, formHref, copy = null, report = 
               <span>{href(i) ? <Link href={href(i)!}>{r.label}</Link> : r.label}{i === next && <span className="c-now">Up next</span>}</span>
               {r.due && <span className="p-sub">{when(r.due)}</span>}
             </span>
+            {r.tip && !r.done && <AnswerTip id={r.tip} agent={agent} />}
           </li>
         ))}
       </ol>

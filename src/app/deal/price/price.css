@@ -1,5 +1,6 @@
 /* ===== A seller's price report (prototype pricing) ===== */
 .pr-top { display:flex; flex-direction:column; gap:4px; }
+.pr-head { display:flex; align-items:center; gap:8px; }
 .pr-lab { display:flex; align-items:center; gap:8px; } .p-shell .pr-lab h2 { margin:0; font-size:15px; font-weight:600; color:var(--muted); }
 .pr-range { font-family:var(--font-display), sans-serif; font-size:26px; line-height:1.2; letter-spacing:-.02em; } .pr-range span { white-space:nowrap; }
 .pr-h3 { margin:4px 0 -6px; font-size:15px; }

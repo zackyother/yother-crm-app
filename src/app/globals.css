@@ -264,6 +264,7 @@ a.btn-sm { background:var(--accent); color:#fff; border-radius:8px; padding:.3re
 .c-timeline li.is-next .c-node { border-color:var(--gold); box-shadow:0 0 0 4px rgba(201,138,27,.18); }
 .c-timeline li > div { display:flex; flex-direction:column; gap:1px; min-width:0; padding-top:2px; }
 .c-tl-label { font-size:15px; font-weight:600; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.p-shell .c-timeline li > button.c-i { margin-left:auto; }   /* the "i" lines up at the right edge */
 .c-timeline li.is-done .c-tl-label { color:var(--muted); font-weight:500; }
 .c-now { font-size:11px; font-weight:700; letter-spacing:.03em; padding:2px 8px; border-radius:999px; background:rgba(201,138,27,.16); color:#8A5A07; }
 

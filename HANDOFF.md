@@ -425,3 +425,13 @@ Zack shares documents from Dotloop to his vault Gmail (yotherrealtyvault@gmail.c
 - Checks run: scripts/check-loan.mjs and every other scripts/check-*.mjs that needs no packages; every state of the page, the card and the "i"s rendered in code. verify/walk.mjs and ready.mjs open and tap the new parts.
 - NOT done: verify/run.mjs (installs aren't allowed in unattended runs), so nobody has looked at these in a browser.
 - Going live, only on Zack's yes and after he reads the answers: merge. Nothing to run on the database. A real buyer in Pre-approval would see the card right away.
+
+## Jan 1 nightly catch-up: a small "i" on each checklist step, and while a home gets ready (test site only)
+- Checklist: src/lib/checklist.ts turns a step's own words into an answer, first match wins. Put a narrower rule above a wider one ("inspection period" before "inspection"). Open steps only. House answers stay off a land deal.
+- AnswerTip (src/app/deal/answer-tip.tsx) is the short way to add an "i": give it an answer's id. Draw it on the server and hand it to a client component, as the price and description pages do, or the whole answers list lands in that page's code.
+- Questionnaire "i"s are the `tip` on a field in src/lib/forms.ts. Their name for a screen reader is now the question itself ("What is a termite bond?").
+- Home asked for the settings twice; now once, for every open deal.
+- Twenty new answers in src/lib/answers.ts, shortened from the prototype. Looked up Jan 1: a buyer is entitled to a copy of the appraisal before closing, and to go easy on credit until then (consumerfinance.gov); some termite contracts don't cover repairs (alabamarealtors.com); Huntsville wants a permit for work over $250, not for painting, fencing or floor covering (huntsvilleal.gov). FEMA's page wouldn't open, so the flood zone answer isn't checked against it.
+- Checks run: scripts/check-checklist.mjs and every other scripts/check-*.mjs that needs no packages; every state rendered in code. verify/ready.mjs taps the new part.
+- NOT done: verify/run.mjs (installs aren't allowed in unattended runs), so nobody has looked at these in a browser.
+- Going live, only on Zack's yes and after he reads the answers: merge. Nothing to run on the database. Real clients under contract would see the "i"s right away.

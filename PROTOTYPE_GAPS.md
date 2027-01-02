@@ -134,6 +134,15 @@ AI chat box: on the test site since Dec 24 (HANDOFF, "Page assistant"). Separate
   filter and alarm reminders, three first-year lines, "Before you hire anyone" on People Zack trusts, and one on the listing's
   reach for what views and saves mean. Thirteen new answers in Ask Zack anything. **Zack reads these before they go live**, with
   the five from Dec 30. Changed from the prototype on purpose: one "i" on the reach card and not one per number.
+- 2027-01-01: Small "i"s on the checklist, from the contract to closing (prototype "Your to-dos", both sides): each step still ahead
+  says what it asks of them and how to get ready. It goes by the words in the step (src/lib/checklist.ts), so a step nobody wrote an
+  answer for has none, a finished one drops its "i", and a land deal gets no house advice. Twelve new answers.
+  Changed from the prototype on purpose: no "Zack tracks" or buttons on the steps (his call, below); "Never trust emailed wiring
+  instructions" stays with the answer that is already live.
+- 2027-01-01: Small "i"s while a home gets ready: permits, termite bond, flood zone, leased equipment and easements on the seller's
+  questionnaire, the three prices on the price report, what goes in a description, and photo day on the launch plan. Eight new
+  answers. **Zack reads all twenty before they go live**, with the 18 from Dec 30 and 31. Left out: the prototype's photo
+  packages and staging visit, which are his to decide, and the yard sign and lockbox (who can open it is his to say).
 
 ## There are two prototypes
 Since Dec 30 the newer one is the one to match (Zack: "Yes, switch").
@@ -142,13 +151,12 @@ to Zack) gets new screens almost every night. Compared for the first time Dec 30
 below. Each build stays on the test site until he says so, as always.
 
 ## Next up (no decision needed)
-1. Getting ready for each step under contract (newest in the prototype, Dec 31): the inspection, the appraisal, agreed repairs,
-   moving out and the final walk-through for a seller; the loan application, the walk-through and sending closing money for a
-   buyer. Small "i"s on the checklist. His read before live.
-2. The seller's getting-ready pages: picking a list price, what goes in a description, photos and getting photo-ready, the yard
-   sign and lockbox, and the questionnaire's harder questions (termite bond, flood zone, easements, permits, leased equipment).
-3. Home toolkit after closing: ask what it would sell for (goes to Zack), and plain guides on refinancing, renovating
-   and renting it out. The guides need his read before live.
+1. The buyer's wish list: small "i"s on selling a home first, the monthly payment, school zones and property types (prototype
+   Dec 19). Same pattern as the seller's questionnaire.
+2. Seasonal upkeep: the water heater, and caulk and small leaks (newest in the prototype, Jan 1).
+3. Home toolkit after closing: ask what it would sell for (goes to Zack), and plain guides on refinancing, renovating (with
+   comparing bids and permits, new Jan 1) and renting it out (with a budget and property managers, new Jan 1). The guides need
+   his read before live.
 4. Answers on insurance and warranties, and HOAs. Same: his read before live.
 5. How the home search works, and how to read a listing (new in the prototype Dec 25): small "i" sheets on Homes. Check the
    words against ValleyMLS's rules when the feed is in.

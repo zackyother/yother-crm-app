@@ -2,6 +2,7 @@
 .q-ttl > .p-sub { font-size:13px; }
 .ld-card { gap:8px; }
 .ld-row { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.ld-lab { display:flex; align-items:center; gap:8px; }
 .p-shell .ld-row label { margin:0; font-size:14px; font-weight:600; color:var(--ink); }
 .ld-row .is-bad { color:#B42318; font-weight:600; }
 .ld-card textarea { margin:0; min-height:190px; max-height:60vh; field-sizing:content; font-size:16px; line-height:1.55; padding:12px; border-radius:10px; border:1px solid color-mix(in srgb, var(--muted) 45%, var(--card)); resize:vertical; }

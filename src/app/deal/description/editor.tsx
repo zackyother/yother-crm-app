@@ -7,7 +7,7 @@ import { say, telOf, type Who } from "@/lib/snap-wording";
 import { Avatar, Icon, ICON } from "../card-bits";
 import { saveListingCopy } from "../listing-copy-actions";
 
-type Props = { deal: string; copy: ListingCopy; start: string; starter: string; who: Who; back: string; next: "wait" | "ask" | "done"; approveHref: string; readOnly: boolean };
+type Props = { deal: string; copy: ListingCopy; start: string; starter: string; who: Who; back: string; next: "wait" | "ask" | "done"; approveHref: string; readOnly: boolean; help: React.ReactNode };
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" });
 
 // One text box, a few suggestions to tap, one button. What they type is kept about a second after
@@ -103,7 +103,7 @@ export function DescriptionEditor(p: Props) {
 
       <section className="p-card ld-card">
         <div className="ld-row">
-          <label htmlFor="ld-text">{S(agent ? COPY.theirs : COPY.yours)}</label>
+          <span className="ld-lab"><label htmlFor="ld-text">{S(agent ? COPY.theirs : COPY.yours)}</label>{p.help}</span>
           <span aria-live="polite" className={`p-sub${note === "failed" ? " is-bad" : ""}`}>{p.readOnly ? "" : note === "saving" ? "Saving…" : note === "failed" ? "Not saved yet" : note === "saved" ? "Saved" : "Saves as you go"}</span>
         </div>
         <textarea id="ld-text" ref={box} rows={7} maxLength={MAX_COPY} value={text} readOnly={p.readOnly} placeholder={COPY.placeholder} onChange={(e) => set(e.target.value)} onBlur={() => void flush()} />

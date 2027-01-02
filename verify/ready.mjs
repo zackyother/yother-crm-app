@@ -118,6 +118,11 @@ export async function ready({ base, db, out }) {
       // The wiring warning shows from the contract on, and not before.
       const ben = await open("ben"); await ben.goto(at("/deal", D("0b"))); check("a buyer under contract sees the wiring warning", /Before you wire any money/.test(await text(ben)), await text(ben));
       await ben.locator(".u-wire .c-i").click(); check("its i opens the longer answer", await seen(ben.getByRole("dialog").getByText(/number you looked up yourself/))); await shot(ben, "wire");
+      // The checklist explains a step still ahead, and leaves a finished one alone.
+      const step = (w) => ben.locator(".c-timeline li", { hasText: w });
+      check("a finished step has no i", !(await step("agreement").locator(".c-i").count()) && (await step("inspection").locator(".c-i").count()) === 1, await ben.locator(".c-timeline").innerText());
+      await ben.keyboard.press("Escape"); await step("inspection").locator(".c-i").click(); check("the inspection's i says what happens", await seen(ben.getByRole("dialog").getByText(/written report with photos/))); await shot(ben, "checklist-tip");
+      await ben.keyboard.press("Escape"); await ben.locator(".c-timeline").screenshot({ path: join(out, "ready-checklist.png") });
       check("a home that's only listed has no wiring warning", !(await al.locator(".u-wire").count()));
     }
 

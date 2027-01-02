@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PRICE, PRICE_TIPS, soldWhen } from "@/lib/price-report";
 import { say, telOf } from "@/lib/snap-wording";
 import { Icon, ICON } from "../card-bits";
+import { AnswerTip } from "../answer-tip";
 import { CopyShell } from "../copy-head";
 import { InfoTip } from "../info-tip";
 import { openPricePage } from "../price-report-data";
@@ -37,7 +38,7 @@ export default async function PricePage({ searchParams }: { searchParams: Promis
   const now = p.deal.price;
   return (
     <CopyShell p={p} theme={sp.theme} title={PRICE.title} sub={`${S(PRICE.sub)} · ${day(r.at)}`}>
-      <PricePicker key={`${r.at}${pick?.at ?? ""}`} deal={p.deal.id} seen={r.at} r={p.price} who={p.w} back={p.back} readOnly={p.agent}>
+      <PricePicker key={`${r.at}${pick?.at ?? ""}`} deal={p.deal.id} seen={r.at} r={p.price} who={p.w} back={p.back} readOnly={p.agent} tip={<AnswerTip id="pick-a-price" agent={p.w.agent} />}>
         {pick && (
           <section className="p-card ld-ok" role="status">
             <span className="q-done-ic"><Icon d={ICON.check} size={24} /></span>

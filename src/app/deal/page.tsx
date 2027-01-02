@@ -35,6 +35,7 @@ import { PORTAL_LINK } from "@/lib/text-context";
 import { FormCard, formState } from "./form-card";
 import { clientVendors, Vendors } from "./vendors";
 import { InfoTip } from "./info-tip";
+import { AnswerTip } from "./answer-tip";
 import { dealUpdates, EarlierUpdates, WireWarning } from "./updates";
 import { Happened, HappenedCard, happenedSub } from "./happened";
 import { HAPPENED } from "@/lib/happened";
@@ -42,6 +43,7 @@ import { Sold, SoldCard } from "./sold";
 import { Loan, LoanCard } from "./loan";
 import { LOAN, loanCard, loanOpen } from "@/lib/loan";
 import { SOLD, wrapOpen } from "@/lib/sold";
+import { stepAnswer } from "@/lib/checklist";
 import { findAnswer } from "@/lib/answers";
 import { MarketSnapshot, MarketTip, OwnerSections, WhatsNext } from "./home-hub";
 import { NO_DEAL_LINES, NoDealHome } from "./no-deal";
@@ -266,7 +268,7 @@ function placeOf(deal: Deal) {
 async function homeRows({ sb, deal, steps, offers, tours, contactId, keep }: { sb: SB; deal: Deal; steps: Promise<Step[]>; offers: Promise<Offer[]>; tours: Promise<Tour[]>; contactId: string | null; keep: (q: string) => string }) {
   const { closed, selling, stage, stageIdx, prepping, searching, underContract } = placeOf(deal);
   const formKind = selling ? "sell" as const : "buy" as const;
-  const [tourRows, listing, near, form, copy, priced, settings, glance, reach, vendors, vendorList, market, updates, forCal] = await Promise.all([
+  const [tourRows, listing, near, form, copy, priced, settings, glance, reach, vendors, vendorList, market, updates] = await Promise.all([
     tours,
     deal.listing_key ? ownListing(sb, deal.listing_key) : null,
     // Homes near yours (sellers mid-deal). Hidden until there are listings to show; until then the
@@ -279,17 +281,16 @@ async function homeRows({ sb, deal, steps, offers, tours, contactId, keep }: { s
     // doesn't have them yet, and then nothing new shows.
     prepping ? listingCopy(sb, deal.id) : null,
     prepping ? priceReport(sb, deal.id) : null,
-    prepping || underContract || loanOpen(deal) ? getMlsSettings(sb) : null,
+    closed ? null : getMlsSettings(sb),
     !selling && !closed && stageIdx < 2 ? BuyerGlance({ sb, contactId, tours, offers, keep }) : null,
     !closed && selling ? reachRows(sb, deal.id) : null,
     clientVendors(sb, deal.id),
     Vendors({ sb, dealId: deal.id, limit: 4, moreHref: keep("/deal?tab=vendors"), focus: closed ? null : stageNeed(deal.kind, stage) }),
     closed ? MarketSnapshot({ sb, area: deal.market_area, keep }) : null,
     dealUpdates(sb, deal.id),
-    closed ? null : getMlsSettings(sb),
     steps,
   ]);
-  return { tours: tourRows, listing, near, form, formKind, copy, priced, w: settings && who(settings), glance, reach, hasVendors: vendors.length > 0, vendorList, market, updates, cal: forCal && calWho(forCal, `${PORTAL_LINK}/deal?deal=${deal.id}`) };
+  return { tours: tourRows, listing, near, form, formKind, copy, priced, w: settings && who(settings), glance, reach, hasVendors: vendors.length > 0, vendorList, market, updates, cal: settings && calWho(settings, `${PORTAL_LINK}/deal?deal=${deal.id}`) };
 }
 
 function Home({ rows, deal, deals, offers, steps, docs, firstName, keep, viewAs, withAs, showings, top }: { rows: Awaited<ReturnType<typeof homeRows>>; deal: Deal; deals: Deal[]; offers: Offer[]; steps: Step[]; docs: Doc[]; firstName: string | null; keep: (q: string) => string; viewAs: boolean; withAs: (q: string) => string; showings: SellerShowings | null; top: React.ReactNode }) {
@@ -435,7 +436,7 @@ function Home({ rows, deal, deals, offers, steps, docs, firstName, keep, viewAs,
     {loan && w && <LoanCard kind={loan} who={w} href={keep("/deal?tab=loan")} quiet={formWaits} />}
     {pricing && w && <PriceCard who={w} href={copyHref("/deal/price")} quiet={formWaits || toDo === "listing"} />}
     {toDo === "words" && w && <CopyCard waits="words" who={w} href={copyHref} quiet={formWaits || pricing} />}
-    {prepping && <LaunchPlan steps={steps} docs={docs} form={form} formHref={formHref} copy={copy} report={priced} price={deal.price} copyHref={copyHref} />}
+    {prepping && <LaunchPlan steps={steps} docs={docs} form={form} formHref={formHref} copy={copy} report={priced} price={deal.price} copyHref={copyHref} agent={w?.agent} />}
     {rows.glance}
     {glance}
     {form?.sentAt && <FormCard kind={formKind} state={form} href={formHref} />}
@@ -478,6 +479,7 @@ function Home({ rows, deal, deals, offers, steps, docs, firstName, keep, viewAs,
         <ol>
           {steps.map((s, i) => {
             const isNext = s === nextOpen;
+            const tip = s.done ? null : stepAnswer(deal.kind, s.label, !!deal.is_land);
             return (
               <li key={i} className={s.done ? "is-done" : isNext ? "is-next" : ""}>
                 <span className="c-node">{s.done && <Icon d={ICON.check} size={13} />}</span>
@@ -486,6 +488,7 @@ function Home({ rows, deal, deals, offers, steps, docs, firstName, keep, viewAs,
                   {s.done && s.done_at && <span className="p-sub">Done {new Date(s.done_at).toLocaleDateString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric" })}</span>}
                   {!s.done && s.due_at && <span className="p-sub">{[tileParts(s.due_at).weekday, `${tileParts(s.due_at).month} ${tileParts(s.due_at).day}`, tileParts(s.due_at).time].filter(Boolean).join(", ")}</span>}
                 </div>
+                {tip && <AnswerTip id={tip} agent={w?.agent} />}
               </li>
             );
           })}

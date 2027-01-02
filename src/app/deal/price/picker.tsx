@@ -14,7 +14,7 @@ const tip = (t: (typeof PRICE_TIPS)[keyof typeof PRICE_TIPS], who: Who) => <Info
 
 // "Pick your list price": tap a price to see what it could leave them with, then send it. Tapping a
 // price sends nothing. They can come back and change it until the home is listed.
-export function PricePicker({ deal, seen, r, who, back, readOnly, children }: { deal: string; seen: string; r: PriceReport; who: Who; back: string; readOnly: boolean; children: React.ReactNode }) {
+export function PricePicker({ deal, seen, r, who, back, readOnly, tip: help, children }: { deal: string; seen: string; r: PriceReport; who: Who; back: string; readOnly: boolean; tip: React.ReactNode; children: React.ReactNode }) {
   const router = useRouter();
   const options = r.report!.options;
   const [price, setPrice] = useState(firstChoice(r)!.price);
@@ -36,7 +36,7 @@ export function PricePicker({ deal, seen, r, who, back, readOnly, children }: { 
     <main className="p-main q-main">
       {children}
       <section className="p-card" aria-labelledby="pr-pick-h">
-        <div><h2 id="pr-pick-h">{PRICE.pick}</h2><span className="p-sub">{say(PRICE.pickSub, who)}</span></div>
+        <div><span className="pr-head"><h2 id="pr-pick-h">{PRICE.pick}</h2>{help}</span><span className="p-sub">{say(PRICE.pickSub, who)}</span></div>
         <div className="pr-opts" role="group" aria-labelledby="pr-pick-h">
           {options.map((x) => <button key={x.price} type="button" className={`pr-opt${x.price === o.price ? " on" : ""}`} aria-pressed={x.price === o.price} onClick={() => { setPrice(x.price); setErr(""); }}>{fmt(x.price)}</button>)}
         </div>

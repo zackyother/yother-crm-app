@@ -166,7 +166,7 @@ export function Wizard(p: Props) {
 // The small "i": plain words from the Ask Zack anything answers.
 function Info({ tip, label }: { tip?: Tip; label: string }) {
   const a = tip ? findAnswer(tip.id) : null;
-  return a ? <InfoTip label={label.replace(/\?$/, "")} title={a.q} lines={a.short ?? a.a} answerId={a.id} topic={tip!.topic} ask="Hi Zack, a question about my form: " /> : null;
+  return a ? <InfoTip label={label.replace(/\?$/, "")} name={a.q} title={a.q} lines={a.short ?? a.a} answerId={a.id} topic={tip!.topic} ask="Hi Zack, a question about my form: " /> : null;
 }
 
 function Row({ f, v, bad, set }: { f: Field; v: Answer | undefined; bad: boolean; set: (v: Answer) => void }) {
